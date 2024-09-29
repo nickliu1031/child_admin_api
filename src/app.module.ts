@@ -20,6 +20,11 @@ import { VerificationModule } from './entities/verification/verification.module'
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
+        console.log(configService.get<string>('DB_HOST'))
+        console.log(configService.get<string>('DB_PORT'))
+        console.log(configService.get<string>('DB_USERNAME'))
+        console.log(configService.get<string>('DB_PASSWORD'))
+        console.log(configService.get<string>('DB_DATABASE'))
         return {
           type: 'mssql',
           host: configService.get<string>('DB_HOST'),

@@ -17,6 +17,11 @@ export class ApplyJoinContactController {
     return this.applyJoinContactService.findAll();
   }
 
+  @Post('search')
+  async search(@Body() searchParams: any) {
+    return this.applyJoinContactService.search(searchParams);
+  }
+
   @Get('find')
   async findOne(
     @Query('caseNumber') caseNumber: string = '',

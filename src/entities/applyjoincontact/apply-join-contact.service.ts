@@ -69,6 +69,69 @@ export class ApplyJoinContactService {
       .getRawOne();
   }
 
+  async search(searchParams: any) {
+    const query = this.applyJoinContactRepository.createQueryBuilder('apply')
+      .leftJoinAndSelect('CODE_DTL', 'code', 'apply.ContactStatus = code.CODE_NO AND code.CODE_ID = :codeId', { 
+        codeId: 'CONTACT_STATUS' 
+      })
+      .select([
+        // 明確指定欄位別名，避免自動添加 apply_ 前綴
+        'apply.Sno AS Sno',
+        'apply.ContactName AS ContactName',
+        'apply.ContactTel AS ContactTel',
+        'apply.ContacteMail AS ContacteMail',
+        'apply.ContacCaseNO AS ContacCaseNO',
+        'apply.CaseVerifyCode AS CaseVerifyCode',
+        'apply.KidsBD AS KidsBD',
+        'apply.LivingCityCode AS LivingCityCode',
+        'apply.LivingAreaCode AS LivingAreaCode',
+        'apply.KidsHopsCode AS KidsHopsCode',
+        'apply.KidsHopsName AS KidsHopsName',
+        'apply.CreateDT AS CreateDT',
+        'apply.ContactStatus AS ContactStatus',
+        'apply.ContactNote AS ContactNote',
+        'apply.CloseReason AS CloseReason',
+        'apply.TransferHospsCode AS TransferHospsCode',
+        'apply.TransferHospsName AS TransferHospsName',
+        'apply.TransferHospsDT AS TransferHospsDT',
+        'apply.ProcessUnit AS ProcessUnit',
+        'apply.KidsPID AS KidsPID',
+        'apply.ModifyDT AS ModifyDT',
+        'apply.ModifyUser AS ModifyUser',
+        // 取得 CODE_DTL 的描述，並指定別名
+        'code.CODE_DTL_DESC AS ContactStatusDesc',
+      ]);
+  
+    // 加入過濾條件
+    if (searchParams.LivingAreaCode) {
+      query.andWhere('apply.LivingAreaCode = :LivingAreaCode', { LivingAreaCode: searchParams.LivingAreaCode });
+    }
+  
+    if (searchParams.ContactStatus) {
+      query.andWhere('apply.ContactStatus = :ContactStatus', { ContactStatus: searchParams.ContactStatus });
+    }
+  
+    if (searchParams.CloseReason) {
+      query.andWhere('apply.CloseReason = :CloseReason', { CloseReason: searchParams.CloseReason });
+    }
+  
+    if (searchParams.startDate && searchParams.endDate) {
+      query.andWhere('apply.CreateDT BETWEEN :startDate AND :endDate', {
+        startDate: searchParams.startDate,
+        endDate: searchParams.endDate,
+      });
+    }
+  
+    // 使用指定的別名進行排序
+    query.orderBy('ContacCaseNO', 'DESC');
+  
+    return query.getRawMany(); // 使用 getRawMany() 回傳手動指定的欄位
+
+  
+
+    
+  }
+
 
   // 插入或更新 ApplyJoinContact 資料
 //   async saveApplyJoinContact(data: Partial<ApplyJoinContact>): Promise<void> {
