@@ -1,0 +1,57 @@
+
+import { Controller, Get, Post, Query, Body, Param, NotFoundException } from '@nestjs/common';
+import { ApplyJoinContactService } from './apply-join-contact.service';
+import { ApplyJoinContact } from './apply-join-contact.entity';
+
+@Controller('applyjoincontact')
+export class ApplyJoinContactController {
+  constructor(private readonly applyJoinContactService: ApplyJoinContactService) {}
+
+  @Post()
+  async create(@Body() data: Partial<ApplyJoinContact>): Promise<ApplyJoinContact> {
+    return this.applyJoinContactService.create(data);
+  }
+
+  @Get()
+  async findAll(): Promise<ApplyJoinContact[]> {
+    return this.applyJoinContactService.findAll();
+  }
+
+  @Get('find')
+  async findOne(
+    @Query('caseNumber') caseNumber: string = '',
+    @Query('caseverificationCode') caseverificationCode: string = '',
+  ): Promise<{ success: boolean; message: string; object: ApplyJoinContact[] }> {
+    try {
+      const record = await this.applyJoinContactService.findOne(caseNumber, caseverificationCode);
+
+      // 如果找到記錄，回傳成功訊息和數據
+      if (record) {
+        return {
+          success: true,
+          message: '',
+          object: [record], // 將單筆記錄包裝為數組
+        };
+      } else {
+        // 找不到記錄，回傳錯誤訊息
+        return {
+          success: false,
+          message: 'Record not found',
+          object: [],
+        };
+      }
+    } catch (error) {
+      // 捕獲可能的例外，回傳錯誤訊息
+      return {
+        success: false,
+        message: error.message || 'An error occurred while fetching the record',
+        object: [],
+      };
+    }
+  }
+
+  // @Post('save-apply-join-contact')
+  // async saveApplyJoinContact(@Body() data: any): Promise<void> {
+  //   await this.applyJoinContactService.saveApplyJoinContact(data);
+  // }
+}
