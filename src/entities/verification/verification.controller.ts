@@ -12,18 +12,7 @@ export class VerificationController {
     await this.verificationService.sendVerificationCode(email);
   }
 
-//   @Post('submit')
-//   async onSubmit(
-//     @Body('email') email: string,
-//     @Body('verificationCode') verificationCode: string,
-//     @Body() applyJoinContactData: Partial<ApplyJoinContact>,
-//   ): Promise<void> {
-//     // 驗證信件驗證碼是否有效
-//     await this.verificationService.validateVerificationCode(email, verificationCode);
 
-//     // 儲存資料到 ApplyJoinContact
-//     await this.verificationService.saveApplyJoinContact(applyJoinContactData);
-//   }
 
     @Post('submit')
     async onSubmit(
@@ -41,5 +30,21 @@ export class VerificationController {
         console.error('提交資料時發生錯誤:', error);
         throw new BadRequestException('提交資料失敗，請檢查輸入');
     }
+    }
+
+    @Post('send-finish-email')
+    async sendFinishEmail(@Body() body: { email: string; ContacCaseNO: string; CaseVerifyCode: string }) {
+        const { email, ContacCaseNO, CaseVerifyCode } = body;
+
+        if (!email || !ContacCaseNO || !CaseVerifyCode) {
+        throw new BadRequestException('缺少必要的參數');
+        }
+
+        try {
+        await this.verificationService.sendFinishEmail(email, ContacCaseNO, CaseVerifyCode);
+        return { success: true, message: '完成信件已成功發送' };
+        } catch (error) {
+        throw new BadRequestException('發送完成信件失敗');
+        }
     }
 }

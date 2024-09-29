@@ -1,5 +1,5 @@
 
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as crypto from 'crypto'; // 用於生成隨機案件驗證碼
@@ -41,6 +41,28 @@ export class VerificationService {
       subject: '幼兒專責系統申請帳號驗證碼',
       text: `您的 幼兒專責系統 帳號驗證碼是：${verificationCode}`,
     });
+  }
+
+  // 發送完成信
+  async sendFinishEmail(email: string, ContacCaseNO: string, CaseVerifyCode: string): Promise<void> {
+    try {
+      await this.mailerService.sendMail({
+        to: email, // 接收者
+        subject: '幼兒專責系統案件申請完成通知', // 信件主題
+        text: `您的 幼兒專責系統 申請案件代碼：${ContacCaseNO}, 驗證代碼：${CaseVerifyCode}，以便您後續追蹤處理進度。
+               我們將盡速與您聯繫，請您留意近日之來電。謝謝您!`,
+        //若有範本可直接套用
+        // template: './finish-email', // 對應到 templates 資料夾內的 finish-email.hbs
+        // context: {
+        //   ContacCaseNO,      
+        //   CaseVerifyCode,    
+        // },
+      });
+      console.log('完成信件已成功發送');
+    } catch (error) {
+      console.error('發送完成信件失敗:', error);
+      throw new InternalServerErrorException('無法發送完成信件，請稍後再試。');
+    }
   }
 
   // 檢查驗證碼是否在有效期內
@@ -88,6 +110,7 @@ export class VerificationService {
       LivingCityCode: data.LivingCityCode || null,
       LivingAreaCode: data.LivingAreaCode || null,
       KidsHopsCode: data.KidsHopsCode || null,
+      KidsHopsName: data.KidsHopsName || null,
       ContactName: data.ContactName ? data.ContactName.trim() : '',
       ContactTel: data.ContactTel ? data.ContactTel.trim() : '',
     };

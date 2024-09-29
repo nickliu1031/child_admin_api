@@ -14,13 +14,13 @@ export class ApplyJoinContact {
   @Column({ type: 'nvarchar', length: 200 })
   ContacteMail: string;
 
-  @Column({ type: 'varchar', length: 10 })
+  @Column({ type: 'varchar', length: 14 })
   ContacCaseNO: string;
 
   @Column({ type: 'varchar', length: 6 })
   CaseVerifyCode: string;
 
-  @Column({ type: 'datetime2' })
+  @Column({ type: 'date' })
   KidsBD: Date;
 
   @Column({ type: 'varchar', length: 10 })

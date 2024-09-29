@@ -29,6 +29,7 @@ import { VerificationModule } from './entities/verification/verification.module'
           database: configService.get<string>('DB_DATABASE'),
           entities: [__dirname + '/**/*.entity{.ts,.js}'],
           synchronize: false, 
+          logging: true,
           options: {
             encrypt: false, 
             enableArithAbort: true,
@@ -40,7 +41,7 @@ import { VerificationModule } from './entities/verification/verification.module'
       transport: {
         host: 'smtp.gmail.com', // Gmail SMTP 伺服器
         port: 465, // 使用 SSL
-        secure: true, // 465 使用 SSL，587 使用 TLS（此處設為 false 表示使用 TLS）
+        secure: true, 
         auth: {
           user: 'newdocforkids@gmail.com', 
           pass: 'mvyd lslo wijk btws', //需輸入gmail應用程式密碼
