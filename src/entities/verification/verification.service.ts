@@ -39,7 +39,7 @@ export class VerificationService {
     await this.mailerService.sendMail({
       to: email,
       subject: '幼兒專責系統申請帳號驗證碼',
-      text: `您的 幼兒專責系統 帳號驗證碼是：${verificationCode}`,
+      text: `您的 幼兒專責系統 帳號驗證碼是：${verificationCode}，此信件認證碼將於10分鐘後失效，敬請儘速完成申請作業。此為系統自動發送，請勿直接回覆。 `,
     });
   }
 
@@ -48,7 +48,7 @@ export class VerificationService {
     try {
       await this.mailerService.sendMail({
         to: email, // 接收者
-        subject: '幼兒專責系統案件申請完成通知', // 信件主題
+        subject: `幼兒專責系統案件代碼[${ContacCaseNO}]申請完成通知`, // 信件主題
         text: `您的 幼兒專責系統 申請案件代碼：${ContacCaseNO}, 驗證代碼：${CaseVerifyCode}，以便您後續追蹤處理進度。
                我們將盡速與您聯繫，請您留意近日之來電。謝謝您!`,
         //若有範本可直接套用
@@ -115,7 +115,7 @@ export class VerificationService {
       ContactTel: data.ContactTel ? data.ContactTel.trim() : '',
     };
   
-    console.log('完整的資料:', completeData); // 輸出日誌檢查資料內容
+    //console.log('完整的資料:', completeData); // 輸出日誌檢查資料內容
   
     const existingRecord = await this.applyJoinContactRepository.findOneBy({
       ContacCaseNO: completeData.ContacCaseNO,
