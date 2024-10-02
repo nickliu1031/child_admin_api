@@ -23,12 +23,23 @@ export class VerificationController {
         if (!applyJoinContactData.ContactName || !applyJoinContactData.ContacteMail) {
         throw new BadRequestException('必填欄位缺失');
         }
-        
+        // 檢查是否唯一約束
+      const existingContact = await this.verificationService.findApplyJoinContact(
+        applyJoinContactData.ContacteMail,
+        applyJoinContactData.KidsBD,
+        applyJoinContactData.Parity,
+      );
+      if (existingContact) {
+        throw new BadRequestException('相同聯絡人信箱、幼兒生日、胎次已存在，請確認之前是否已使用過家長選擇工具。');
+      }
         // 呼叫服務儲存資料
         return this.verificationService.saveApplyJoinContact(applyJoinContactData);
     } catch (error) {
-        console.error('提交資料時發生錯誤:', error);
+      if (error instanceof BadRequestException) {
+        throw error;
+      } else {
         throw new BadRequestException('提交資料失敗，請檢查輸入');
+      }
     }
     }
 

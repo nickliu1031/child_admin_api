@@ -1,6 +1,7 @@
-import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, Unique } from 'typeorm';
 
 @Entity('ApplyJoinContact')
+@Unique(['ContacteMail', 'KidsBD', 'Parity']) // 添加唯一約束
 export class ApplyJoinContact {
   @PrimaryGeneratedColumn('uuid')
   Sno: string;
@@ -67,4 +68,7 @@ export class ApplyJoinContact {
 
   @Column({ type: 'nvarchar', length: 20, nullable: true })
   ModifyUser: string;
+
+  @Column({ type: 'numeric', precision: 5, scale: 0, nullable: true })
+  Parity: number;
 }

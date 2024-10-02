@@ -1,5 +1,4 @@
-
-import { Controller, Get, Post, Query, Body, Param, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Query, Body } from '@nestjs/common';
 import { ApplyJoinContactService } from './apply-join-contact.service';
 import { ApplyJoinContact } from './apply-join-contact.entity';
 

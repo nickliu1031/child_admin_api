@@ -61,6 +61,7 @@ export class ApplyJoinContactService {
             'apply.KidsPID AS KidsPID',
             'apply.ModifyDT AS ModifyDT',
             'apply.ModifyUser AS ModifyUser',
+            'apply.parity AS Parity',
             // 取得 CODE_DTL 的描述，並指定別名
             'code.CODE_DTL_DESC AS ContactStatusDesc',
       ])
@@ -98,6 +99,7 @@ export class ApplyJoinContactService {
         'apply.KidsPID AS KidsPID',
         'apply.ModifyDT AS ModifyDT',
         'apply.ModifyUser AS ModifyUser',
+        'apply.parity AS Parity',
         // 取得 CODE_DTL 的描述，並指定別名
         'code.CODE_DTL_DESC AS ContactStatusDesc',
       ]);

@@ -92,6 +92,13 @@ export class VerificationService {
     }
   }
 
+  // 檢查是否已存在相同email,kidsBD,parity的記錄
+  async findApplyJoinContact(email: string, kidsBD: Date, parity: number): Promise<ApplyJoinContact | undefined> {
+    return this.applyJoinContactRepository.findOne({
+      where: { ContacteMail: email, KidsBD: kidsBD, Parity: parity },
+    });
+  }
+
   // 儲存資料到 ApplyJoinContact
   async saveApplyJoinContact(data: Partial<ApplyJoinContact>): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
     // 生成 ContacCaseNO 和 CaseVerifyCode
