@@ -1,7 +1,6 @@
-
 import { Entity, Column, PrimaryColumn } from 'typeorm';
 
-@Entity('CODE_DTL') 
+@Entity('CODE_DTL')
 export class CodeDtl {
   @PrimaryColumn({ name: 'CODE_ID', type: 'nvarchar', length: 50 })
   codeId: string;
@@ -18,12 +17,20 @@ export class CodeDtl {
   @Column({ name: 'CREATED_BY', type: 'numeric', precision: 10, scale: 0 })
   createdBy: number;
 
-  @Column({ name: 'DATE_CREATED', type: 'datetime', default: () => 'getdate()' })
+  @Column({
+    name: 'DATE_CREATED',
+    type: 'datetime',
+    default: () => 'getdate()',
+  })
   dateCreated: Date;
 
   @Column({ name: 'LAST_UPDATED_BY', type: 'numeric', precision: 10, scale: 0 })
   lastUpdatedBy: number;
 
-  @Column({ name: 'LAST_UPDATED', type: 'datetime', default: () => 'getdate()' })
+  @Column({
+    name: 'LAST_UPDATED',
+    type: 'datetime',
+    default: () => 'getdate()',
+  })
   lastUpdated: Date;
 }

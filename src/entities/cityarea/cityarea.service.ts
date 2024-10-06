@@ -13,5 +13,5 @@ export class CityAreaService {
   // 取得所有城市清單
   findAll(): Promise<CityArea[]> {
     return this.cityareaRepository.find();
-  }    
+  }
 }

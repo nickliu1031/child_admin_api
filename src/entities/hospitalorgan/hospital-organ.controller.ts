@@ -1,4 +1,3 @@
-
 import { Controller, Get, Query } from '@nestjs/common';
 import { HospitalOrganService } from './hospital-organ.service';
 import { HospitalOrgan } from './hospital-organ.entity';
@@ -15,7 +14,9 @@ export class HospitalOrganController {
 
   // 根據 OrganAreaCode 查找 HospitalOrgan
   @Get('byareacode')
-  async getByAreaCode(@Query('areaCode') areaCode: string): Promise<HospitalOrgan[]> {
+  async getByAreaCode(
+    @Query('areaCode') areaCode: string,
+  ): Promise<HospitalOrgan[]> {
     return this.hospitalOrganService.findByAreaCode(areaCode);
   }
 }

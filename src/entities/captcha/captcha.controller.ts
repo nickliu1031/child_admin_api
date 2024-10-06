@@ -1,4 +1,3 @@
-
 import { Controller, Get, Post, Body } from '@nestjs/common';
 import { CaptchaService } from './captcha.service';
 
@@ -22,7 +21,10 @@ export class CaptchaController {
   // 驗證驗證碼
   @Post('validate')
   validateCaptcha(@Body() body: { input: string; token: string }) {
-    const isValid = this.captchaService.validateCaptcha(body.input, this.currentCaptcha);
+    const isValid = this.captchaService.validateCaptcha(
+      body.input,
+      this.currentCaptcha,
+    );
     if (isValid) {
       return { valid: true, message: '驗證碼正確' };
     } else {

@@ -1,4 +1,3 @@
-
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -18,8 +17,8 @@ export class HospitalOrganService {
 
   // 根據 OrganAreaCode 查找 HospitalOrgan
   async findByAreaCode(areaCode: string): Promise<HospitalOrgan[]> {
-    return this.hospitalOrganRepository.find({ where: { OrganAreaCode: areaCode } });
+    return this.hospitalOrganRepository.find({
+      where: { OrganAreaCode: areaCode },
+    });
   }
-
-
 }

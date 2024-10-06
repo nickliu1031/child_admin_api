@@ -5,7 +5,7 @@ import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
 export class CityArea {
   @PrimaryGeneratedColumn() // 自動增長的主鍵欄位
   sno: number;
-  
+
   @Column({ type: 'char', length: 1, nullable: true })
   areaType: string;
 

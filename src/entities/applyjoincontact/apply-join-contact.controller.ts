@@ -4,10 +4,14 @@ import { ApplyJoinContact } from './apply-join-contact.entity';
 
 @Controller('applyjoincontact')
 export class ApplyJoinContactController {
-  constructor(private readonly applyJoinContactService: ApplyJoinContactService) {}
+  constructor(
+    private readonly applyJoinContactService: ApplyJoinContactService,
+  ) {}
 
   @Post()
-  async create(@Body() data: Partial<ApplyJoinContact>): Promise<ApplyJoinContact> {
+  async create(
+    @Body() data: Partial<ApplyJoinContact>,
+  ): Promise<ApplyJoinContact> {
     return this.applyJoinContactService.create(data);
   }
 
@@ -25,9 +29,16 @@ export class ApplyJoinContactController {
   async findOne(
     @Query('caseNumber') caseNumber: string = '',
     @Query('caseverificationCode') caseverificationCode: string = '',
-  ): Promise<{ success: boolean; message: string; object: ApplyJoinContact[] }> {
+  ): Promise<{
+    success: boolean;
+    message: string;
+    object: ApplyJoinContact[];
+  }> {
     try {
-      const record = await this.applyJoinContactService.findOne(caseNumber, caseverificationCode);
+      const record = await this.applyJoinContactService.findOne(
+        caseNumber,
+        caseverificationCode,
+      );
 
       // 如果找到記錄，回傳成功訊息和數據
       if (record) {

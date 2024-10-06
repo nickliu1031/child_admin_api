@@ -1,8 +1,7 @@
-
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CodeDtl } from './code-dtl.entity'; 
+import { CodeDtl } from './code-dtl.entity';
 
 @Injectable()
 export class CodeDtlService {
@@ -12,7 +11,10 @@ export class CodeDtlService {
   ) {}
 
   // 查詢 CODE_DTL
-  async findByCodeIdAndCodeNo(codeId: string, codeNo: string): Promise<CodeDtl> {
+  async findByCodeIdAndCodeNo(
+    codeId: string,
+    codeNo: string,
+  ): Promise<CodeDtl> {
     return this.codeDtlRepository.findOne({
       where: {
         codeId: codeId,

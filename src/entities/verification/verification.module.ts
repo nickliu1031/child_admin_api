@@ -1,4 +1,3 @@
-
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { VerificationService } from './verification.service';
@@ -7,7 +6,7 @@ import { ApplyJoinContact } from '../../entities/applyjoincontact/apply-join-con
 import { VerificationCodeLog } from '../../entities/verificationcodelog/verification-code-log.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ApplyJoinContact,VerificationCodeLog])],
+  imports: [TypeOrmModule.forFeature([ApplyJoinContact, VerificationCodeLog])],
   controllers: [VerificationController],
   providers: [VerificationService],
 })

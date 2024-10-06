@@ -4,10 +4,10 @@ import { CityArea } from './cityarea.entity';
 
 @Controller('cityarea')
 export class CityAreaController {
-    constructor(private readonly cityareaService: CityAreaService) {}
+  constructor(private readonly cityareaService: CityAreaService) {}
 
-    @Get()
-    findAll(): Promise<CityArea[]> {
-      return this.cityareaService.findAll();
-    }
+  @Get()
+  findAll(): Promise<CityArea[]> {
+    return this.cityareaService.findAll();
+  }
 }

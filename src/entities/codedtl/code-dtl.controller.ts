@@ -1,4 +1,3 @@
-
 import { Controller, Get, Query } from '@nestjs/common';
 import { CodeDtlService } from './code-dtl.service';
 import { CodeDtl } from './code-dtl.entity';

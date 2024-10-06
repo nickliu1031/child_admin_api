@@ -1,10 +1,13 @@
-
-import { Injectable, BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as crypto from 'crypto'; // 用於生成隨機案件驗證碼
 import { ApplyJoinContact } from '../applyjoincontact/apply-join-contact.entity';
-import { MailerService } from '@nestjs-modules/mailer'; 
+import { MailerService } from '@nestjs-modules/mailer';
 import { VerificationCodeLog } from '../verificationcodelog/verification-code-log.entity';
 
 @Injectable()
@@ -25,15 +28,14 @@ export class VerificationService {
   // 發送驗證碼
   async sendVerificationCode(email: string): Promise<void> {
     const verificationCode = this.generateVerificationCode();
-    
+
     // 記錄到 VerificationCodeLog
     await this.verificationCodeLogRepository.save({
-        Email: email,
-        VerificationCode: verificationCode,
-        CreatedAt: new Date(),
-        IsValid: true, // 初始設定為有效
-      });
-    
+      Email: email,
+      VerificationCode: verificationCode,
+      CreatedAt: new Date(),
+      IsValid: true, // 初始設定為有效
+    });
 
     // 發送 Email
     await this.mailerService.sendMail({
@@ -44,7 +46,11 @@ export class VerificationService {
   }
 
   // 發送完成信
-  async sendFinishEmail(email: string, ContacCaseNO: string, CaseVerifyCode: string): Promise<void> {
+  async sendFinishEmail(
+    email: string,
+    ContacCaseNO: string,
+    CaseVerifyCode: string,
+  ): Promise<void> {
     try {
       await this.mailerService.sendMail({
         to: email, // 接收者
@@ -54,8 +60,8 @@ export class VerificationService {
         //若有範本可直接套用
         // template: './finish-email', // 對應到 templates 資料夾內的 finish-email.hbs
         // context: {
-        //   ContacCaseNO,      
-        //   CaseVerifyCode,    
+        //   ContacCaseNO,
+        //   CaseVerifyCode,
         // },
       });
       console.log('完成信件已成功發送');
@@ -66,7 +72,10 @@ export class VerificationService {
   }
 
   // 檢查驗證碼是否在有效期內
-  async validateVerificationCode(email: string, verificationCode: string): Promise<void> {
+  async validateVerificationCode(
+    email: string,
+    verificationCode: string,
+  ): Promise<void> {
     const log = await this.verificationCodeLogRepository.findOne({
       where: {
         Email: email,
@@ -93,23 +102,31 @@ export class VerificationService {
   }
 
   // 檢查是否已存在相同email,kidsBD,parity的記錄
-  async findApplyJoinContact(email: string, kidsBD: Date, parity: number): Promise<ApplyJoinContact | undefined> {
+  async findApplyJoinContact(
+    email: string,
+    kidsBD: Date,
+    parity: number,
+  ): Promise<ApplyJoinContact | undefined> {
     return this.applyJoinContactRepository.findOne({
       where: { ContacteMail: email, KidsBD: kidsBD, Parity: parity },
     });
   }
 
   // 儲存資料到 ApplyJoinContact
-  async saveApplyJoinContact(data: Partial<ApplyJoinContact>): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
+  async saveApplyJoinContact(
+    data: Partial<ApplyJoinContact>,
+  ): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
     // 生成 ContacCaseNO 和 CaseVerifyCode
     const contacCaseNO = await this.generateContacCaseNO();
-    const caseVerifyCode = data.CaseVerifyCode ? data.CaseVerifyCode.substring(0, 6) : this.generateVerificationCode(); // 確保不超過6個字元//this.generateVerificationCode();
+    const caseVerifyCode = data.CaseVerifyCode
+      ? data.CaseVerifyCode.substring(0, 6)
+      : this.generateVerificationCode(); // 確保不超過6個字元//this.generateVerificationCode();
     // 檢查 KidsBD 是否為 Date，並處理日期格式轉換
     const formattedKidsBD = this.formatDateToYyyyMmDd(new Date(data.KidsBD));
-  
+
     // 確保傳入資料的完整性
     const completeData: Partial<ApplyJoinContact> = {
-        ...data,
+      ...data,
       ContacCaseNO: contacCaseNO,
       CaseVerifyCode: caseVerifyCode,
       CreateDT: new Date(),
@@ -121,21 +138,24 @@ export class VerificationService {
       ContactName: data.ContactName ? data.ContactName.trim() : '',
       ContactTel: data.ContactTel ? data.ContactTel.trim() : '',
     };
-  
+
     //console.log('完整的資料:', completeData); // 輸出日誌檢查資料內容
-  
+
     const existingRecord = await this.applyJoinContactRepository.findOneBy({
       ContacCaseNO: completeData.ContacCaseNO,
     });
-  
+
     if (existingRecord) {
       // 更新資料
-      await this.applyJoinContactRepository.update(existingRecord.Sno, completeData);
+      await this.applyJoinContactRepository.update(
+        existingRecord.Sno,
+        completeData,
+      );
     } else {
       // 插入新資料
       await this.applyJoinContactRepository.insert(completeData);
     }
-  
+
     // 回傳 ContacCaseNO 和 CaseVerifyCode
     return { ContacCaseNO: contacCaseNO, CaseVerifyCode: caseVerifyCode };
   }
@@ -146,14 +166,20 @@ export class VerificationService {
     const year = now.getFullYear().toString().slice(-2); // 年末兩碼
     const month = (now.getMonth() + 1).toString().padStart(2, '0'); // 月份，補零
     const day = now.getDate().toString().padStart(2, '0'); // 日期，補零
-    const time = now.getHours().toString().padStart(2, '0') + now.getMinutes().toString().padStart(2, '0'); // 時間 HHMM
+    const time =
+      now.getHours().toString().padStart(2, '0') +
+      now.getMinutes().toString().padStart(2, '0'); // 時間 HHMM
 
     // 查詢當天的最大流水號
     const today = `${now.getFullYear()}-${month}-${day}`; // 格式為 YYYY-MM-DD
     const maxSequence = await this.applyJoinContactRepository
       .createQueryBuilder('apply')
-      .where('apply.CreateDT >= :startOfDay', { startOfDay: `${today} 00:00:00` })
-      .andWhere('apply.CreateDT <= :endOfDay', { endOfDay: `${today} 23:59:59` })
+      .where('apply.CreateDT >= :startOfDay', {
+        startOfDay: `${today} 00:00:00`,
+      })
+      .andWhere('apply.CreateDT <= :endOfDay', {
+        endOfDay: `${today} 23:59:59`,
+      })
       .orderBy('apply.ContacCaseNO', 'DESC')
       .getOne();
 
@@ -168,13 +194,10 @@ export class VerificationService {
     return `${year}${month}${day}P${time}${sequenceStr}`; // 組合完整編號
   }
 
-
   private formatDateToYyyyMmDd(date: Date): string {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0'); // 月份從 0 開始
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
   }
-
-  
 }

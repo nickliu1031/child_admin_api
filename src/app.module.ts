@@ -9,22 +9,21 @@ import { join } from 'path';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { VerificationModule } from './entities/verification/verification.module';
 
-
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true, // 設置為全局使用，所有模組可直接使用
-      envFilePath: join(__dirname, '../src/.env'), 
+      envFilePath: join(__dirname, '../src/.env'),
     }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
-        console.log(configService.get<string>('DB_HOST'))
-        console.log(configService.get<string>('DB_PORT'))
-        console.log(configService.get<string>('DB_USERNAME'))
-        console.log(configService.get<string>('DB_PASSWORD'))
-        console.log(configService.get<string>('DB_DATABASE'))
+        console.log(configService.get<string>('DB_HOST'));
+        console.log(configService.get<string>('DB_PORT'));
+        console.log(configService.get<string>('DB_USERNAME'));
+        console.log(configService.get<string>('DB_PASSWORD'));
+        console.log(configService.get<string>('DB_DATABASE'));
         return {
           type: 'mssql',
           host: configService.get<string>('DB_HOST'),
@@ -33,10 +32,10 @@ import { VerificationModule } from './entities/verification/verification.module'
           password: configService.get<string>('DB_PASSWORD'),
           database: configService.get<string>('DB_DATABASE'),
           entities: [__dirname + '/**/*.entity{.ts,.js}'],
-          synchronize: false, 
+          synchronize: false,
           logging: true,
           options: {
-            encrypt: false, 
+            encrypt: false,
             enableArithAbort: true,
           },
         };
@@ -46,9 +45,9 @@ import { VerificationModule } from './entities/verification/verification.module'
       transport: {
         host: 'smtp.gmail.com', // Gmail SMTP 伺服器
         port: 465, // 使用 SSL
-        secure: true, 
+        secure: true,
         auth: {
-          user: 'newdocforkids@gmail.com', 
+          user: 'newdocforkids@gmail.com',
           pass: 'mvyd lslo wijk btws', //需輸入gmail應用程式密碼
         },
       },
@@ -60,9 +59,7 @@ import { VerificationModule } from './entities/verification/verification.module'
     HospitalOrganModule,
     ApplyJoinContactModule,
     CaptchaModule,
-    VerificationModule
-
+    VerificationModule,
   ],
 })
-
 export class AppModule {}
