@@ -71,4 +71,40 @@ export class ApplyJoinContact {
 
   @Column({ type: 'numeric', precision: 5, scale: 0, nullable: true })
   Parity: number;
+
+  @Column({ type: 'nvarchar', length: 10, nullable: true })
+  Relation: string;
+
+  @Column({ type: 'nvarchar', length: 50, nullable: true })
+  RelationOther: string;
+
+  @Column({ type: 'nvarchar', length: 50, nullable: true })
+  ChildName: string;
+
+  @Column({ type: 'nvarchar', length: 10, nullable: true })
+  ChildIdno: string;
+
+  @Column({ type: 'nvarchar', length: 1, nullable: true })
+  ChildSex: string;
+
+  @Column({ type: 'date', nullable: true })
+  ChildBrDt: Date;
+
+  @Column({ type: 'nvarchar', length: 10, nullable: true })
+  LivingAdressZip: string;
+
+  @Column({ type: 'nvarchar', length: 100, nullable: true })
+  LivingAdress: string;
+
+  @Column({ type: 'nvarchar', length: 1, nullable: true })
+  Nationality: string;
+
+  @Column({ type: 'nvarchar', length: 50, nullable: true })
+  NationalityOther: string;
+
+  @Column({ type: 'nvarchar', length: 20, nullable: true })
+  OldCaseId: string;
+
+  @Column({ type: 'nvarchar', length: 10, nullable: true })
+  MomIdno: string;
 }
