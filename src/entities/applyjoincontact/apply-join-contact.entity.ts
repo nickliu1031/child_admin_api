@@ -87,9 +87,6 @@ export class ApplyJoinContact {
   @Column({ type: 'nvarchar', length: 1, nullable: true })
   ChildSex: string;
 
-  @Column({ type: 'date', nullable: true })
-  ChildBrDt: Date;
-
   @Column({ type: 'nvarchar', length: 10, nullable: true })
   LivingAdressZip: string;
 
