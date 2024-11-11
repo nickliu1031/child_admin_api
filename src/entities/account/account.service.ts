@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Account } from './account.entity';
+// import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class AccountService {
@@ -10,8 +11,19 @@ export class AccountService {
     private accountRepository: Repository<Account>,
   ) {}
 
+  // async create(data: Partial<Account>): Promise<Account> {
+  //   const newAccount = this.accountRepository.create(data);
+  //   return this.accountRepository.save(newAccount);
+  // }
   async create(data: Partial<Account>): Promise<Account> {
-    const newAccount = this.accountRepository.create(data);
+    console.log(data);
+    // const salt = await bcrypt.genSalt();
+    // const hashedPassword = await bcrypt.hash(data.passwordHash, salt);
+    const newAccount = this.accountRepository.create({
+      ...data,
+      PASSWORD_HASH: data.PASSWORD_HASH,
+      PASSWORD_SALT: data.PASSWORD_SALT,
+    });
     return this.accountRepository.save(newAccount);
   }
 
@@ -20,7 +32,16 @@ export class AccountService {
   }
 
   async findOne(accountId: number): Promise<Account> {
-    return this.accountRepository.findOneBy({ accountId });
+    return this.accountRepository.findOneBy({ ACCOUNT_ID: accountId });
+  }
+
+  async findByUsername(
+    username: string,
+    pass: string,
+  ): Promise<Account | undefined> {
+    return this.accountRepository.findOne({
+      where: { USERNAME: username, PASSWORD_HASH: pass },
+    });
   }
 
   async search(searchParams: any) {
@@ -35,5 +56,16 @@ export class AccountService {
     }
 
     return query.getMany();
+  }
+
+  async validateUser(username: string, password: string): Promise<any> {
+    const user = await this.findByUsername(username, password);
+    console.log(user);
+    if (user) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { PASSWORD_HASH, PASSWORD_SALT, ...result } = user;
+      return result;
+    }
+    return null;
   }
 }

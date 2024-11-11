@@ -1,61 +1,64 @@
-import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
+import { Entity, Column, PrimaryColumn } from 'typeorm';
 
 @Entity('ACCOUNT')
 export class Account {
-  @PrimaryGeneratedColumn('increment')
-  accountId: number;
+  @PrimaryColumn({ type: 'numeric', precision: 5, scale: 0 })
+  ACCOUNT_ID: number;
 
   @Column({ type: 'numeric', precision: 5, scale: 0 })
-  version: number;
+  VERSION: number;
 
   @Column({ type: 'numeric', precision: 10, scale: 0 })
-  createdBy: number;
+  CREATED_BY: number;
 
   @Column({ type: 'datetime' })
-  dateCreated: Date;
+  DATE_CREATED: Date;
 
   @Column({ type: 'numeric', precision: 10, scale: 0 })
-  lastUpdatedBy: number;
+  LAST_UPDATED_BY: number;
 
   @Column({ type: 'datetime' })
-  lastUpdated: Date;
+  LAST_UPDATED: Date;
 
   @Column({ type: 'numeric', precision: 10, scale: 0 })
-  unitId: number;
+  UNIT_ID: number;
 
   @Column({ type: 'nvarchar', length: 100 })
-  username: string;
+  USERNAME: string;
 
   @Column({ type: 'nvarchar', length: 100 })
-  cName: string;
+  C_NAME: string;
 
   @Column({ type: 'nvarchar', length: 10 })
-  idNo: string;
+  IDNO: string;
 
   @Column({ type: 'nvarchar', length: 128 })
-  email: string;
+  EMAIL: string;
 
   @Column({ type: 'nvarchar', length: 128 })
-  cellPhone: string;
+  CELLPHONE: string;
 
   @Column({ type: 'nvarchar', length: 100 })
-  passwordHash: string;
+  PASSWORD_HASH: string;
 
   @Column({ type: 'nvarchar', length: 100 })
-  passwordSalt: string;
+  PASSWORD_SALT: string;
 
   @Column({ type: 'datetime' })
-  endDt: Date;
+  ENDDT: Date;
 
   @Column({ type: 'integer' })
-  status: number;
+  STATUS: number;
 
   @Column({ type: 'nvarchar', length: 10 })
-  tinCode: string;
-
-  @Column({ type: 'nvarchar', length: 10 })
-  vilgCode: string;
+  VILGCODE: string;
 
   @Column({ type: 'nvarchar', length: 200 })
-  addr: string;
+  ADDR: string;
+
+  @Column({ type: 'bit' })
+  IS_FIRST: boolean;
+
+  @Column({ type: 'nvarchar', length: 10 })
+  ROLE_TYPE: string;
 }

@@ -8,6 +8,13 @@ export class AccountController {
 
   @Post()
   async create(@Body() data: Partial<Account>): Promise<Account> {
+    console.log(data);
+    return this.accountService.create(data);
+  }
+
+  @Post('change-password')
+  async chPassword(@Body() data: Partial<Account>): Promise<Account> {
+    console.log(data);
     return this.accountService.create(data);
   }
 

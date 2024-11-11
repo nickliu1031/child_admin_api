@@ -8,6 +8,7 @@ import { CaptchaModule } from './entities/captcha/captcha.module';
 import { join } from 'path';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { VerificationModule } from './entities/verification/verification.module';
+import { AuthModule } from './auth/auth.module'; // 匯入 AuthModule
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { VerificationModule } from './entities/verification/verification.module'
     ApplyJoinContactModule,
     CaptchaModule,
     VerificationModule,
+    AuthModule,
   ],
 })
 export class AppModule {}
