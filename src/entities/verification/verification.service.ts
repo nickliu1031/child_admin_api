@@ -9,6 +9,7 @@ import * as crypto from 'crypto'; // 用於生成隨機案件驗證碼
 import { ApplyJoinContact } from '../applyjoincontact/apply-join-contact.entity';
 import { MailerService } from '@nestjs-modules/mailer';
 import { VerificationCodeLog } from '../verificationcodelog/verification-code-log.entity';
+import { SmsService } from '../../common/sms.service';
 
 @Injectable()
 export class VerificationService {
@@ -18,14 +19,16 @@ export class VerificationService {
     @InjectRepository(VerificationCodeLog)
     private readonly verificationCodeLogRepository: Repository<VerificationCodeLog>,
     private readonly mailerService: MailerService, // 使用 NestJS 的 MailerService 發送郵件
-  ) {}
+    private smsService: SmsService
+  ) {
+  }
 
   // 生成隨機驗證碼
   private generateVerificationCode(): string {
     return crypto.randomInt(100000, 999999).toString(); // 生成六位隨機數字驗證碼
   }
 
-  // 發送驗證碼
+  // 發送email驗證碼
   async sendVerificationCode(email: string): Promise<void> {
     const verificationCode = this.generateVerificationCode();
 
@@ -45,31 +48,317 @@ export class VerificationService {
     });
   }
 
-  // 發送完成信
-  async sendFinishEmail(
+
+  /**
+   * 發送手機驗證碼
+   * @param to 接收者的手機號碼
+   * @param message 要發送的簡訊內容
+   */
+  async sendPhoneVerificationCode(to: string): Promise<void> {
+    const verificationCode = this.generateVerificationCode();
+    const message = `您的 幼兒專責系統 手機驗證碼是：${verificationCode}，此認證碼將於10分鐘後失效，敬請儘速完成申請作業。此為系統自動發送，請勿直接回覆。 `;
+    await this.smsService.sendSms(to, message);
+
+  }
+
+
+  //發送信件
+  /**
+   * 發送通知信件
+   * @param email 接收者郵件
+   * @param ContacCaseNO 案件號碼
+   * @param UserType 類型 
+   * @param HospName 醫院名稱
+   * @param ListContent 收案清單<table></table>
+   * @param StartDate 每7天發送的起日
+   * @param EndDate 每7天發送的迄日
+   * @param AppointmentListContent 預約清單
+   * @param SuccessListContent 成功收案清單
+   * @param PenddingListContent 待媒合清單
+   * @param NotPairListContent 比對不一致清單
+   */
+  async sendEmail(
     email: string,
-    ContacCaseNO: string,
-    CaseVerifyCode: string,
+    ContacCaseNO: string, 
+    UserType: string, 
+    HospName: string, 
+    ListContent: string, 
+    StartDate: string, 
+    EndDate: string,
+    AppointmentListContent: string,
+    SuccessListContent: string,
+    PenddingListContent: string,
+    NotPairListContent: string
   ): Promise<void> {
     try {
+      const { subject, html } = this.getEmailContent(
+        ContacCaseNO, 
+        UserType,
+        HospName, 
+        ListContent, 
+        StartDate, 
+        EndDate,
+        AppointmentListContent,
+        SuccessListContent,
+        PenddingListContent,
+        NotPairListContent
+      );
+
+      // 發送郵件
       await this.mailerService.sendMail({
-        to: email, // 接收者
-        subject: `幼兒專責系統案件代碼[${ContacCaseNO}]申請完成通知`, // 信件主題
-        text: `您的 幼兒專責系統 申請案件代碼：${ContacCaseNO}, 驗證代碼：${CaseVerifyCode}，以便您後續追蹤處理進度。
-               我們將盡速與您聯繫，請您留意近日之來電。謝謝您!`,
-        //若有範本可直接套用
-        // template: './finish-email', // 對應到 templates 資料夾內的 finish-email.hbs
-        // context: {
-        //   ContacCaseNO,
-        //   CaseVerifyCode,
-        // },
+        to: email,
+        subject: subject,
+        html: html,
       });
+
       console.log('完成信件已成功發送');
     } catch (error) {
       console.error('發送完成信件失敗:', error);
       throw new InternalServerErrorException('無法發送完成信件，請稍後再試。');
     }
   }
+
+
+  private getEmailContent(
+    ContacCaseNO: string, 
+    UserType: string, 
+    HospName: string, 
+    ListContent: string, 
+    StartDate: string, 
+    EndDate: string,
+    AppointmentListContent: string,
+    SuccessListContent: string,
+    PenddingListContent: string,
+    NotPairListContent: string
+  ): 
+  { subject: string; html: string } 
+  {
+    let subject = '';
+    let html = '';
+
+    switch (UserType) {
+      /***前台家長送出後發送***/
+      //1.to家長-收到申請完成通知信件(含案號)
+      case 'FinishToParent':
+        subject = `【幼兒專責醫師制度計畫通知】案件編號${ContacCaseNO}申請預約幼兒專責醫師照護服務通知`;
+        html = `
+          <p>敬愛的家長您好：</p>
+          <p>感謝您於幼兒專責醫師媒合平台申請預約加入幼兒專責醫師制度計畫之照護服務，<br>
+          您的<strong style="font-weight:bolder;">申請案件編號</strong>為<strong style="font-weight:bolder;">${ContacCaseNO}</strong>。</p>
+
+          <p>我們已依您所選填之醫療機構志願序，通知醫療機構確認，後續將再發信通知您預約媒合的結果，<br>
+          請耐心等候，<strong style="color:red;">您亦可依透過聯絡人手機驗證進行媒合進度查詢</string>，謝謝您！</p>
+          
+          <p>提醒：此信件為系統自動發送，請勿直接回覆</p>
+          <p>祝您平安順心<br>
+          幼兒專責醫師制度計畫管理團隊 敬上</p>
+        `;
+        break;
+
+      /***前台家長送出後發送及啟動下一志願時***/
+      //2.to醫療院所-收到待收案通知信件
+      case 'FinishToHosp':
+        subject = `【幼兒專責醫師制度計畫通知】案件編號${ContacCaseNO}申請預約加入貴院/診所`;
+        html = `
+          <p>敬愛的幼兒專責醫師制度計畫夥伴您好：</p>
+          <p>通知您，有民眾申請預約加入貴院/診所之幼兒專責醫師制度計畫照護服務【案件編號${ContacCaseNO}】，<br>
+            請登入衛生福利部「幼兒專責醫師媒合平台」（路徑：衛生福利部官網-宣傳訊息-幼兒專責醫師媒合平台）進行收案作業；
+            <strong style="color:red;">如未能同意收案</strong>，請協助說明原因。<br></p>
+
+          您的<strong style="font-weight:bolder;">申請案件編號</strong>為<strong style="font-weight:bolder;">${ContacCaseNO}</strong>。</p>
+
+          <p>若貴院/診所同意收案，後續請協助<strong style="font-weight:bolder;">取得「通知函」後</strong>至「衛生福利部幼兒專責醫師
+            個案管理資訊系統」匯入幼兒個案資料檔案，以完成收案作業，謝謝您！</p>
+          <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
+          <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆</strong></p>
+          <p>感謝您為幼兒專責醫師制度計畫的付出，</p>
+          <p>祝您平安順心<br>
+          幼兒專責醫師制度計畫管理團隊 敬上</p>
+        `;
+        break;
+      
+      /***後台按下"同意"後發送***/
+      //3.to醫療院所同意收案後，系統發送予家長通知媒合成功之信件內容
+      case 'AgreeToParent':
+        subject = `【幼兒專責醫師制度計畫通知】案件編號${ContacCaseNO}幼兒專責醫師申請預約媒合成功通知`;
+        html = `
+          <p>敬愛的家長您好：</p>
+          <p>您申請加入幼兒專責醫師制度計畫照護服務【案件編號${ContacCaseNO}】，<br>
+            已成功預約媒合至${HospName}，<strong style="color:red;">您</strong>可持「兒童健康手冊」逕至該院/診所簽署通知函以確認<br>
+            擇定專責醫師，或者該院/診所將與您聯繫，請您留意近日來電。謝謝您！</p>
+          <br>
+          <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆</strong></p>
+          <br>
+
+          <p>祝您平安順心<br>
+          幼兒專責醫師制度計畫管理團隊 敬上</p>
+        `;
+        break;
+      
+      /***當無下一家醫療院所時發送或排程檢查超過48小時***/
+      //4.to衛生局-即時通知衛生局無法媒合案件列表
+      case 'NonAgreeToBureau':
+        subject = `【幼兒專責醫師制度計畫通知】無法媒合案件，請貴局協助`;
+        html = `
+          <p>敬愛的縣市衛生局夥伴您好：</p>
+          <p>通知您，以下為貴轄內申請預約加入幼兒專責醫師制度計畫照護服務，但無法成功媒合的個
+             案，個案詳細資料及媒合情形，請登入衛生福利部「幼兒專責醫師媒合平台」（路徑：衛生
+             福利部官網-宣傳資料-幼兒專責醫師媒合平台）查看。請於預約狀態選擇「待協助媒合」並
+             查詢，點選功能操作>檢視進到該個案管理頁面，並請於「協助媒合院所資訊」欄位選擇協助
+             個案媒合之幼兒專責醫師後送出媒合，謝謝。
+            已成功預約媒合至${HospName}，<strong style="color:red;">您</strong>可持「兒童健康手冊」逕至該院/診所簽署通知函以確認<br>
+            擇定專責醫師，或者該院/診所將與您聯繫，請您留意近日來電。謝謝您！</p>
+          <br>
+          ${ListContent}
+          <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
+          <br>
+          <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆<strong></p>
+          <p>感謝您為幼兒專責醫師制度計畫的付出，<br>
+             祝您平安順心<br>
+          幼兒專責醫師制度計畫管理團隊 敬上</p>
+        `;
+        break;
+
+      /***變更幼兒專責醫師***/
+      //5.to衛生局-即時通知衛生局家長申請變更幼兒專責醫師
+      case 'ChangeToBureau':
+        subject = `【幼兒專責醫師制度計畫通知】申請變更幼兒專責醫師案件`;
+        html = `
+          <p>敬愛的縣市衛生局夥伴您好：</p>
+          <p>通知您，以下為貴局轄內申請變更幼兒專責醫師之個案，請至衛生福利部「幼兒專責醫師個
+             案管理資訊系統」協助原收案醫療機構結案。</p>
+          <br>
+          ${ListContent}
+          <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
+          <br>
+          <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆<strong></p>
+          <p>感謝您為幼兒專責醫師制度計畫的付出，<br>
+             祝您平安順心<br>
+          幼兒專責醫師制度計畫管理團隊 敬上</p>
+        `;
+        break;
+      
+      /***變更幼兒專責醫師***/
+      //6.to醫療院所-即時通知原 (舊)醫療院所家長申請變更幼兒專責醫師（成案後）
+      case 'ChangeToHosp':
+        subject = `【幼兒幼兒專責醫師制度計畫通知】案件編號${ContacCaseNO}申請變更幼兒專責醫師`;
+        html = `
+          <p>敬愛的幼兒專責醫師制度計畫夥伴您好：</p>
+          <p>通知您，有民眾申請終止與貴院/診所之幼兒專責醫師制度計畫照護服務【案件編號${ContacCaseNO}】，後續可至衛生福利部「幼兒專責醫師媒合平台」
+            （路徑：衛生福利部官網-宣傳資料-幼兒專責醫師媒合平台）查看個案狀態。</p>
+             案管理資訊系統」協助原收案醫療機構結案。</p>
+
+          <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
+          <br>
+          <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆<strong></p>
+          <p>感謝您為幼兒專責醫師制度計畫的付出，<br>
+             祝您平安順心<br>
+             幼兒專責醫師制度計畫管理團隊 敬上</p>
+        `;
+        break;
+
+
+      /***後台排程-比對與舊系統資料比對***/
+      //7.to家長-(情境-家長使用媒合平台申請幼兒專責醫師後，又自行前往鄰近診所被收案)
+      case 'NonPairToParent':
+        subject = `【幼兒專責醫師制度計畫通知】案件編號${ContacCaseNO}已收案通知`;
+        html = `
+          <p>敬愛的家長您好：</p>
+          <p>您曾於衛生福利部「幼兒專責醫師媒合平台」申請預約加入幼兒專責醫師制度計畫照護服務，因為得知您的寶寶在預約後另於${HospName}收案，
+             系統已將您的寶寶正式登錄於${HospName}收案。</p>
+          <br>
+          <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
+          <br>
+          <br>
+          <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆<strong></p>
+          <p>祝您平安順心<br>
+             幼兒專責醫師制度計畫管理團隊 敬上</p>
+        `;
+        break;
+      
+      //8.to醫療院所-醫療院所(情境-家長使用媒合平台申請幼兒專責醫師後，又前往鄰近診所被收案)
+      case 'NonPairToHosp':
+        subject = `【幼兒專責醫師制度計畫通知】案件編號${ContacCaseNO}已於其他醫療院所收案`;
+        html = `
+          <p>敬愛的幼兒專責醫師制度計畫夥伴您好：</p>
+          <p>通知您，案件編號${ContacCaseNO}已自行由其他醫療機構收案，將終止貴院/診所對該個案之相關管理流程。詳請可登入衛生福利部「幼兒專責醫師媒合平台」（路徑：
+             衛生福利部官網-宣傳資料-幼兒專責醫師媒合平台）查看。</p>
+          <br>
+          <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
+          <br>
+          <br>
+          <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆<strong></p>
+          <p>感謝您為幼兒專責醫師制度計畫的付出，
+             祝您平安順心<br>
+             幼兒專責醫師制度計畫管理團隊 敬上</p>
+        `;
+        break;
+      
+      
+      /***後台排程-每7天彙整一次***/
+      //9.to衛生局-每7天彙整一次民眾使用幼兒專責醫師媒合平台狀況予各縣市政府衛生局
+      case 'WeeklyToBureau':
+        subject = `【幼兒專責醫師制度系統通知】${StartDate}-${EndDate}幼兒專責醫師媒合平台申請案件報表`;
+        html = `
+          <p>敬愛的衛生局夥伴您好：</p>
+          <p>預約貴局轄內醫療院所之民眾於${StartDate}-${EndDate}期間使用衛生福利部「幼兒專責醫師媒合平台」之申請案報表如下，
+             請至「幼兒專責醫師媒合平台」（路徑：衛生福利部官網-宣傳資料-幼兒專責醫師媒合平台）了解個案狀況，謝謝您！</p>
+          
+          <br>
+          <p>一、申請預約加入貴轄合約醫療機構接受幼兒專責醫師照護服務案件：</p>
+          ${AppointmentListContent}
+          <br>
+          <p>二、預約媒合成功案件：</p>
+          ${SuccessListContent}
+          <br>
+          <p>三、預約媒合中案件：（系統將持續依民眾選填志願序媒合）：</p>
+          ${PenddingListContent}
+          <br>
+          <p>四、比對民眾申請預約媒合醫療機構與實際被收案院所不一致之案件：</p>
+          ${NotPairListContent}
+          <br>
+          <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
+          <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆<strong></p>
+          <p>感謝您為幼兒專責醫師制度計畫的付出，
+             祝您平安順心<br>
+             幼兒專責醫師制度計畫管理團隊 敬上</p>
+        `;
+        break;
+
+    }
+
+    return { subject, html };
+  }
+
+  // 發送完成信-家長
+  // async sendFinishEmail(
+  //   email: string,
+  //   ContacCaseNO: string,
+  //   //CaseVerifyCode: string,
+  // ): Promise<void> {
+  //   try {
+  //     await this.mailerService.sendMail({
+  //       to: email, // 接收者
+  //       subject: ``, // 信件主題
+  //       html: `
+               
+  //              `,
+
+  //       //若有範本可直接套用
+  //       // template: './finish-email', // 對應到 templates 資料夾內的 finish-email.hbs
+  //       // context: {
+  //       //   ContacCaseNO,
+  //       //   CaseVerifyCode,
+  //       // },
+  //     });
+  //     console.log('完成信件已成功發送');
+  //   } catch (error) {
+  //     console.error('發送完成信件失敗:', error);
+  //     throw new InternalServerErrorException('無法發送完成信件，請稍後再試。');
+  //   }
+  // }
+
+
 
   // 檢查驗證碼是否在有效期內
   async validateVerificationCode(

@@ -1,0 +1,34 @@
+{
+    "database": {
+      "type": "mssql",
+      "host": "CONNIEKANG\\MSSQLSERVER01",
+      "port": 1433,
+      "username": "sa",
+      "password": "700528kK",
+      "database": "ChildDB",
+      "synchronize": true,
+      "logging": false,
+      "options": {
+        "encrypt": true,
+        "enableArithAbort": true
+      }
+    },
+    "mailer": {
+      "transport": {
+        "host": "smtp.gmail.com", 
+        "port": 465, 
+        "auth": {
+          "user": "newdocforkids@gmail.com",
+          "pass": "mvyd lslo wijk btws" 
+        }
+      },
+      "defaults": {
+        "from": "\"幼兒專責系統\" <newdocforkids@gmail.com>"
+      }
+    },   
+    "sms": {
+      "accountSid": "ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+      "authToken": "auth_token",
+      "phoneNumber": "0911517465"
+    }
+  }

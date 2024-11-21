@@ -11,6 +11,11 @@ export class VerificationController {
     await this.verificationService.sendVerificationCode(email);
   }
 
+  // @Post('send-phoneverification-code')
+  // async sendPhoneVerificationCode(@Body('phonenumber') phonenumber: string): Promise<void> {
+  //   await this.verificationService.sendPhoneVerificationCode(phonenumber);
+  // }
+
   @Post('submit')
   async onSubmit(
     @Body() applyJoinContactData: Partial<ApplyJoinContact>,
@@ -48,30 +53,92 @@ export class VerificationController {
     }
   }
 
-  @Post('send-finish-email')
-  async sendFinishEmail(
+  @Post('sendemail')
+  async sendEmail(
     @Body()
     body: {
       email: string;
       ContacCaseNO: string;
-      CaseVerifyCode: string;
+      UserType: string;
+      HospName: string;
+      ListContent: string;
+      StartDate: string;
+      EndDate: string;
+      AppointmentListContent: string;
+      SuccessListContent: string;
+      PenddingListContent: string;
+      NotPairListContent: string;
     },
   ) {
-    const { email, ContacCaseNO, CaseVerifyCode } = body;
+    const { 
+      email,
+      ContacCaseNO,
+      UserType,
+      HospName,
+      ListContent,
+      StartDate,
+      EndDate,
+      AppointmentListContent,
+      SuccessListContent,
+      PenddingListContent,
+      NotPairListContent, 
+    } = body;
 
-    if (!email || !ContacCaseNO || !CaseVerifyCode) {
+    if (!email) {
       throw new BadRequestException('缺少必要的參數');
     }
-
+    
     try {
-      await this.verificationService.sendFinishEmail(
+      //發送信件
+      await this.verificationService.sendEmail(
         email,
         ContacCaseNO,
-        CaseVerifyCode,
+        UserType,
+        HospName,
+        ListContent,
+        StartDate,
+        EndDate,
+        AppointmentListContent,
+        SuccessListContent,
+        PenddingListContent,
+        NotPairListContent,
+
       );
+
       return { success: true, message: '完成信件已成功發送' };
     } catch {
       throw new BadRequestException('發送完成信件失敗');
     }
+
   }
+
+  // @Post('send-finish-email')
+  // async sendFinishEmail(
+  //   @Body()
+  //   body: {
+  //     email: string;
+  //     ContacCaseNO: string;
+  //     CaseVerifyCode: string;
+  //   },
+  // ) {
+  //   const { email, ContacCaseNO, CaseVerifyCode } = body;
+
+  //   if (!email || !ContacCaseNO || !CaseVerifyCode) {
+  //     throw new BadRequestException('缺少必要的參數');
+  //   }
+    
+  //   try {
+  //     //發送申請完成信-家長
+  //     await this.verificationService.sendEmail(
+  //       email,
+  //       ContacCaseNO,
+  //       CaseVerifyCode,
+  //     );
+
+  //     return { success: true, message: '完成信件已成功發送' };
+  //   } catch {
+  //     throw new BadRequestException('發送完成信件失敗');
+  //   }
+
+  // }
 }

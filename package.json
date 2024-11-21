@@ -28,6 +28,7 @@
     "@nestjs/passport": "^10.0.3",
     "@nestjs/platform-express": "^10.4.4",
     "@nestjs/typeorm": "^10.0.2",
+    "axios": "^1.7.7",
     "bcrypt": "^5.1.1",
     "dotenv": "^16.4.5",
     "mssql": "^10.0.4",
@@ -37,6 +38,7 @@
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.1",
     "svg-captcha": "^1.4.0",
+    "twilio": "^5.3.6",
     "typeorm": "^0.3.20"
   },
   "devDependencies": {

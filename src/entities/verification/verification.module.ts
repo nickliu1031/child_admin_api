@@ -4,9 +4,13 @@ import { VerificationService } from './verification.service';
 import { VerificationController } from './verification.controller';
 import { ApplyJoinContact } from '../../entities/applyjoincontact/apply-join-contact.entity';
 import { VerificationCodeLog } from '../../entities/verificationcodelog/verification-code-log.entity';
+import { CommonModule } from '../../common/common.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ApplyJoinContact, VerificationCodeLog])],
+  imports: [
+    TypeOrmModule.forFeature([ApplyJoinContact, VerificationCodeLog]),
+    CommonModule,
+  ],
   controllers: [VerificationController],
   providers: [VerificationService],
 })
