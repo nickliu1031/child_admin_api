@@ -22,4 +22,14 @@ export class CodeDtlService {
       },
     });
   }
+  // 查詢 CODE_DTL
+  async findByCodeId(
+    codeId: string,
+  ): Promise<any> {
+    return this.codeDtlRepository.find({
+      where: {
+        codeId: codeId,
+      },
+    });
+  }
 }

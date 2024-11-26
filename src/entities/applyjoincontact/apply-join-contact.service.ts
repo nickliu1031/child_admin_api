@@ -8,7 +8,7 @@ export class ApplyJoinContactService {
   constructor(
     @InjectRepository(ApplyJoinContact)
     private applyJoinContactRepository: Repository<ApplyJoinContact>,
-  ) {}
+  ) { }
 
   // 創建新記錄
   async create(data: Partial<ApplyJoinContact>): Promise<ApplyJoinContact> {
@@ -90,9 +90,7 @@ export class ApplyJoinContactService {
       .getRawOne();
   }
 
-  async findPhonenumber(
-    phonenumber: string,
-  ): Promise<any> {
+  async findPhonenumber(phonenumber: string): Promise<any> {
     return this.applyJoinContactRepository
       .createQueryBuilder('apply')
       .leftJoinAndSelect(
@@ -152,10 +150,23 @@ export class ApplyJoinContactService {
       .leftJoinAndSelect(
         'CODE_DTL',
         'code',
-        'apply.ContactStatus = code.CODE_NO AND code.CODE_ID = :codeId',
+        'apply.ContactStatus = code.CODE_NO AND code.CODE_ID = :codeId1',
         {
-          codeId: 'CONTACT_STATUS',
+          codeId1: 'CONTACT_STATUS',
         },
+      )
+      .leftJoinAndSelect(
+        'CODE_DTL',
+        'code1',
+        'apply.caseType = code1.CODE_NO AND code1.CODE_ID = :codeId2',
+        {
+          codeId2: 'CASE_ACCEPT_LIST_STATUS',
+        },
+      )
+      .leftJoinAndSelect(
+        'hospitalorgan',
+        'hosp',
+        'apply.KidsHopsCode = hosp.OrganCode'
       )
       .select([
         // 明確指定欄位別名，避免自動添加 apply_ 前綴
@@ -195,31 +206,77 @@ export class ApplyJoinContactService {
         'apply.MomIdno AS MomIdno',
         // 取得 CODE_DTL 的描述，並指定別名
         'code.CODE_DTL_DESC AS ContactStatusDesc',
+        // 取得 CODE_DTL 的描述，並指定別名
+        'code1.CODE_DTL_DESC AS STATUS_DESC',
+        // 取得 hospitalorgan 的代碼
+        'hosp.OrganCode AS OrganCode',
+        'apply.case_type_desc AS STATUS_OTHER',
       ]);
 
-    // 加入過濾條件
-    if (searchParams.LivingAreaCode) {
+    if (searchParams.city_area_a) {
+      query.andWhere('apply.LivingCityCode = :LivingCityCode', {
+        LivingCityCode: searchParams.city_area_a,
+      });
+    }
+    if (searchParams.city_area_b) {
       query.andWhere('apply.LivingAreaCode = :LivingAreaCode', {
-        LivingAreaCode: searchParams.LivingAreaCode,
+        LivingAreaCode: searchParams.city_area_a,
       });
     }
 
-    if (searchParams.ContactStatus) {
-      query.andWhere('apply.ContactStatus = :ContactStatus', {
-        ContactStatus: searchParams.ContactStatus,
+    if (searchParams.match_hosp_code) {
+      query.andWhere('hosp.OrganCode = :OrganCode', {
+        OrganCode: searchParams.match_hosp_code,
       });
     }
 
-    if (searchParams.CloseReason) {
-      query.andWhere('apply.CloseReason = :CloseReason', {
-        CloseReason: searchParams.CloseReason,
+    if (searchParams.child_born_sdate && searchParams.child_born_edate) {
+      query.andWhere('apply.KidsBD BETWEEN :child_born_sdate AND :child_born_edate', {
+        child_born_sdate: searchParams.child_born_sdate,
+        child_born_edate: searchParams.child_born_edate,
       });
     }
 
-    if (searchParams.startDate && searchParams.endDate) {
-      query.andWhere('apply.CreateDT BETWEEN :startDate AND :endDate', {
-        startDate: searchParams.startDate,
-        endDate: searchParams.endDate,
+    if (searchParams.application_sdate && searchParams.application_edate) {
+      query.andWhere('apply.CreateDT BETWEEN :application_sdate AND :application_edate', {
+        application_sdate: searchParams.application_sdate,
+        application_edate: searchParams.application_edate,
+      });
+    }
+
+    if (searchParams.parents_idno) {
+      query.andWhere('apply.ContactIdno = :ContactIdno', {
+        ContactIdno: searchParams.parents_idno,
+      });
+    }
+
+    if (searchParams.caseno) {
+      query.andWhere('apply.ContacCaseNO = :ContacCaseNO', {
+        ContacCaseNO: searchParams.caseno,
+      });
+    }
+
+    if (searchParams.parity) {
+      query.andWhere('apply.parity = :parity', {
+        parity: searchParams.parity,
+      });
+    }
+
+    if (searchParams.parity_num) {
+      query.andWhere('apply.parity_num = :parity_num', {
+        parity_num: searchParams.parity_num,
+      });
+    }
+
+    if (searchParams.reserve_status.length > 0) {
+      query.andWhere('apply.ContactStatus IN (:...reserve_status)', {
+        reserve_status: searchParams.reserve_status,
+      });
+    }
+
+    if (searchParams.ccase_status.length > 0) {
+      query.andWhere('apply.caseType IN (:...ccase_status)', {
+        ccase_status: searchParams.ccase_status,
       });
     }
 

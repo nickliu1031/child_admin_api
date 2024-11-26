@@ -12,8 +12,13 @@ export class CodeDtlController {
     @Query('codeId') codeId: string,
     @Query('codeNo') codeNo: string,
   ): Promise<CodeDtl> {
-    const codelist = this.codeDtlService.findByCodeIdAndCodeNo(codeId, codeNo);
-    //return this.codeDtlService.findByCodeIdAndCodeNo(codeId, codeNo);
-    return codelist;
+    return this.codeDtlService.findByCodeIdAndCodeNo(codeId, codeNo);
+  }
+
+  @Get('code_id')
+  async find_code_id(
+    @Query('codeId') codeId: string,
+  ): Promise<CodeDtl> {
+    return this.codeDtlService.findByCodeId(codeId);
   }
 }

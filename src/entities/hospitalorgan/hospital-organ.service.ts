@@ -21,4 +21,13 @@ export class HospitalOrganService {
       where: { OrganAreaCode: areaCode },
     });
   }
+
+  async data_get_host_list(data_import: any): Promise<any[]> {
+    const cityCode = data_import.cityCode;
+    const areaCode = data_import.areaCode;
+
+    return this.hospitalOrganRepository.find({
+      where: { OrganCityCode: cityCode, OrganAreaCode: areaCode },
+    });
+  }
 }

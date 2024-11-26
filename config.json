@@ -1,10 +1,10 @@
 {
     "database": {
       "type": "mssql",
-      "host": "CONNIEKANG\\MSSQLSERVER01",
+      "host": "localhost",
       "port": 1433,
       "username": "sa",
-      "password": "700528kK",
+      "password": "sa@123456",
       "database": "ChildDB",
       "synchronize": true,
       "logging": false,

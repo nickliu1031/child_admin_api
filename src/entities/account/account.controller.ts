@@ -4,7 +4,7 @@ import { Account } from './account.entity';
 
 @Controller('account')
 export class AccountController {
-  constructor(private readonly accountService: AccountService) {}
+  constructor(private readonly accountService: AccountService) { }
 
   @Post()
   async create(@Body() data: Partial<Account>): Promise<Account> {

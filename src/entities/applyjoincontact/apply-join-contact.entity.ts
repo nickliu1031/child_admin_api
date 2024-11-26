@@ -104,4 +104,7 @@ export class ApplyJoinContact {
 
   @Column({ type: 'nvarchar', length: 10, nullable: true })
   MomIdno: string;
+
+  @Column({ nullable: true })
+  case_type_desc: string;
 }

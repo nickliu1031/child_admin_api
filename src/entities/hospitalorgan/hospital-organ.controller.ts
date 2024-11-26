@@ -4,7 +4,7 @@ import { HospitalOrgan } from './hospital-organ.entity';
 
 @Controller('hospitalorgan')
 export class HospitalOrganController {
-  constructor(private readonly hospitalOrganService: HospitalOrganService) {}
+  constructor(private readonly hospitalOrganService: HospitalOrganService) { }
 
   // 取得所有 HospitalOrgan
   @Get()
@@ -18,5 +18,14 @@ export class HospitalOrganController {
     @Query('areaCode') areaCode: string,
   ): Promise<HospitalOrgan[]> {
     return this.hospitalOrganService.findByAreaCode(areaCode);
+  }
+
+  @Get('host_list')
+  async get_host_list(
+    @Query('cityCode') cityCode: string,
+    @Query('areaCode') areaCode: string,
+  ): Promise<any[]> {
+    const data_import = { cityCode: cityCode, areaCode: areaCode };
+    return this.hospitalOrganService.data_get_host_list(data_import);
   }
 }
