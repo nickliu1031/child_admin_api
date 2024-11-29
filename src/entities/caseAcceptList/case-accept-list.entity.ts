@@ -21,6 +21,7 @@ export class CaseAcceptList {
   applyJoinContactId: number;
 
   @Column({ type: 'numeric', precision: 10, scale: 0 })
+
   priorityListId: number;
 
   @Column({ type: 'nvarchar', length: 1 })

@@ -32,9 +32,10 @@ export class ApplyJoinContactService {
   // 查詢 ApplyJoinContact 並 JOIN CODE_DTL 取得 ContactStatus 的描述
   async findOne(
     caseNumber: string,
-    caseVerificationCode: string,
+    //caseVerificationCode: string,
   ): Promise<any> {
-    return this.applyJoinContactRepository
+    //return this.applyJoinContactRepository
+    const result = await this.applyJoinContactRepository
       .createQueryBuilder('apply')
       .leftJoinAndSelect(
         'CODE_DTL',
@@ -44,14 +45,37 @@ export class ApplyJoinContactService {
           codeId: 'CONTACT_STATUS',
         },
       )
+      .leftJoin(
+        'PRIORITY_LIST',
+        'priority',
+        'apply.Sno = priority.APPLY_JOIN_CONTACT_ID',
+      )
+      .leftJoin(
+        'CASE_ACCEPT_LIST',
+        'caseAccept',
+        'priority.PRIORITY_LIST_ID = caseAccept.PRIORITY_LIST_ID',
+      )
+      .leftJoin(
+        'CODE_DTL',
+        'caseStatusCode',
+        'caseAccept.STATUS = caseStatusCode.CODE_NO AND caseStatusCode.CODE_ID = :caseAcceptStatusId',
+        {
+          caseAcceptStatusId: 'CASE_ACCEPT_LIST_STATUS',
+        },
+      )
       .select([
         // 明確指定欄位別名，避免自動添加 apply_ 前綴
         'apply.Sno AS Sno',
+        'apply.ContactRelation AS ContactRelation',
         'apply.ContactName AS ContactName',
+        'apply.Nationality AS MonNationality',
+        'apply.MonIdno AS Kidmontherid',
         'apply.ContactTel AS ContactTel',
+        'apply.ContactTelVerify AS ContactTelVerify',
         'apply.ContacteMail AS ContacteMail',
-        'apply.ContacCaseNO AS ContacCaseNO',
         'apply.CaseVerifyCode AS CaseVerifyCode',
+        'apply.'
+        'apply.ContacCaseNO AS ContacCaseNO',
         'apply.KidsBD AS KidsBD',
         'apply.LivingCityCode AS LivingCityCode',
         'apply.LivingAreaCode AS LivingAreaCode',
@@ -63,6 +87,7 @@ export class ApplyJoinContactService {
         'apply.CloseReason AS CloseReason',
         'apply.TransferHospsCode AS TransferHospsCode',
         'apply.TransferHospsName AS TransferHospsName',
+        'apply.TransferHospsEmail AS TransferHospsEmail',
         'apply.TransferHospsDT AS TransferHospsDT',
         'apply.ProcessUnit AS ProcessUnit',
         'apply.KidsPID AS KidsPID',
@@ -80,15 +105,92 @@ export class ApplyJoinContactService {
         'apply.NationalityOther AS NationalityOther',
         'apply.OldCaseId AS OldCaseId',
         'apply.MomIdno AS MomIdno',
+        'apply.ContactIdno AS ContactIdno',
+        'apply.ChildBrDt AS ChildBrDt',
+        'apply.caseType AS caseType',
+        'apply.ChildName AS ChildName',
         // 取得 CODE_DTL 的描述，並指定別名
         'code.CODE_DTL_DESC AS ContactStatusDesc',
+        // PRIORITY_LIST
+        'priority.PRIORITY_LIST_ID AS PriorityListId',
+        'priority.SEQ AS Seq',
+        'priority.KIDS_HOPS_CODE AS KidsHopsCode',
+        'priority.KIDS_HOPS_NAME AS KidsHopsName',
+        'priority.KIDS_DOCTOR_CODE AS KidsDoctorCode',
+        'priority.KIDS_DOCTOR_NAME AS KidsDoctorName',
+        // CASE_ACCEPT_LIST
+        'caseAccept.STATUS AS CaseAcceptStatus',
+        'caseAccept.STATUS_OTHER AS StatusOther',
+        'caseAccept.CREATED_BY_HEALTH AS CreatedByHealth',
+        'caseStatusCode.CODE_DTL_DESC AS CaseAcceptStatusDesc',
       ])
       .where('apply.ContacCaseNO = :caseNumber', { caseNumber })
-      .andWhere('apply.CaseVerifyCode = :caseVerificationCode', {
-        caseVerificationCode,
-      })
-      .getRawOne();
+      // .andWhere('apply.CaseVerifyCode = :caseVerificationCode', {
+      //   caseVerificationCode,
+      // })
+      //.getRawOne();
+      .getRawMany();
+
+      const priorityList = result.reduce((acc, row) => {
+        if (row.PriorityListId) {
+          acc.push({
+            PriorityListId: row.PriorityListId,
+            KidsHopsCode: row.KidsHopsCode,
+            KidsHopsName: row.KidsHopsName,
+            KidsDoctorCode: row.KidsDoctorCode,
+            KidsDoctorName: row.KidsDoctorName,
+            Status: row.CaseAcceptStatus,
+            StatusDesc: row.CaseAcceptStatusDesc,
+            StatusOther: row.StatusOther,
+            CreatedByHealth: row.CreatedByHealth,
+          });
+        }
+        return acc;
+      }, []);
+
+      const mainApplyData = result[0];
+
+      return {
+        Sno: mainApplyData.Sno,
+        ContactName: mainApplyData.ContactName,
+        ContactTel: mainApplyData.ContactTel,
+        ContacteMail: mainApplyData.ContacteMail,
+        ContacCaseNO: mainApplyData.ContacCaseNO,
+        CaseVerifyCode: mainApplyData.CaseVerifyCode,
+        KidsBD: mainApplyData.KidsBD,
+        LivingCityCode: mainApplyData.LivingCityCode,
+        LivingAreaCode: mainApplyData.LivingAreaCode,
+        KidsHopsCode: mainApplyData.KidsHopsCode,
+        KidsHopsName: mainApplyData.KidsHopsName,
+        CreateDT: mainApplyData.CreateDT,
+        ContactStatus: mainApplyData.ContactStatus,
+        ContactNote: mainApplyData.ContactNote,
+        CloseReason: mainApplyData.CloseReason,
+        TransferHospsCode: mainApplyData.TransferHospsCode,
+        TransferHospsName: mainApplyData.TransferHospsName,
+        TransferHospsDT: mainApplyData.TransferHospsDT,
+        ProcessUnit: mainApplyData.ProcessUnit,
+        KidsPID: mainApplyData.KidsPID,
+        ModifyDT: mainApplyData.ModifyDT,
+        ModifyUser: mainApplyData.ModifyUser,
+        Parity: mainApplyData.Parity,
+        Relation: mainApplyData.Relation,
+        RelationOther: mainApplyData.RelationOther,
+        ChildName: mainApplyData.ChildName,
+        ChildIdno: mainApplyData.ChildIdno,
+        ChildSex: mainApplyData.ChildSex,
+        LivingAdressZip: mainApplyData.LivingAdressZip,
+        LivingAdress: mainApplyData.LivingAdress,
+        Nationality: mainApplyData.Nationality,
+        NationalityOther: mainApplyData.NationalityOther,
+        OldCaseId: mainApplyData.OldCaseId,
+        MomIdno: mainApplyData.MomIdno,
+        ContactStatusDesc: mainApplyData.ContactStatusDesc,
+        PriorityList: priorityList,
+      };
   }
+
+  
 
   async findPhonenumber(phonenumber: string): Promise<any> {
     return this.applyJoinContactRepository
@@ -104,6 +206,7 @@ export class ApplyJoinContactService {
       .select([
         // 明確指定欄位別名，避免自動添加 apply_ 前綴
         'apply.Sno AS Sno',
+        'apply.contactRelation AS ContactRelation',
         'apply.ContactName AS ContactName',
         'apply.ContactTel AS ContactTel',
         'apply.ContacteMail AS ContacteMail',
@@ -144,6 +247,7 @@ export class ApplyJoinContactService {
       .getRawMany();
   }
 
+  //後台管理查詢清單
   async search(searchParams: any) {
     const query = this.applyJoinContactRepository
       .createQueryBuilder('apply')

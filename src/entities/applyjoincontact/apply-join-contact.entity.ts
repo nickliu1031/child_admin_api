@@ -1,10 +1,10 @@
 import { Entity, Column, PrimaryGeneratedColumn, Unique } from 'typeorm';
 
 @Entity('ApplyJoinContact')
-@Unique(['ContacteMail', 'KidsBD', 'Parity']) // 添加唯一約束
+@Unique(['ContacteMail', 'KidsBD', 'Parity']) // 增加唯一約束
 export class ApplyJoinContact {
-  @PrimaryGeneratedColumn('uuid')
-  Sno: string;
+  @Column({ type: 'numeric', precision: 10, scale: 0, primary: true })
+  Sno: number;
 
   @Column({ type: 'nvarchar', length: 400 })
   ContactName: string;
