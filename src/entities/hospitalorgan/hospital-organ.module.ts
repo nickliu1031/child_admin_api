@@ -1,11 +1,12 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { HospitalOrgan } from './hospital-organ.entity';
+import { HospitalDoctor } from './HospitalDoctor.entity';
 import { HospitalOrganService } from './hospital-organ.service';
 import { HospitalOrganController } from './hospital-organ.controller';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([HospitalOrgan])],
+  imports: [TypeOrmModule.forFeature([HospitalOrgan, HospitalDoctor])],
   providers: [HospitalOrganService],
   controllers: [HospitalOrganController],
 })

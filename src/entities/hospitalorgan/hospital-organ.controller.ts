@@ -28,4 +28,12 @@ export class HospitalOrganController {
     const data_import = { cityCode: cityCode, areaCode: areaCode };
     return this.hospitalOrganService.data_get_host_list(data_import);
   }
+
+  @Get('host_doc')
+  async get_host_doc(
+    @Query('hosp_code') hosp_code: string,
+  ): Promise<any[]> {
+    const data_import = { hosp_code: hosp_code };
+    return this.hospitalOrganService.data_get_host_doc(data_import);
+  }
 }

@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { HospitalOrgan } from './hospital-organ.entity';
+import { HospitalDoctor } from './HospitalDoctor.entity';
 
 @Injectable()
 export class HospitalOrganService {
   constructor(
     @InjectRepository(HospitalOrgan)
     private hospitalOrganRepository: Repository<HospitalOrgan>,
+    private HospitalDoctorRepository: Repository<HospitalDoctor>,
   ) {}
 
   // 取得所有 HospitalOrgan
@@ -28,6 +30,14 @@ export class HospitalOrganService {
 
     return this.hospitalOrganRepository.find({
       where: { OrganCityCode: cityCode, OrganAreaCode: areaCode },
+    });
+  }
+
+  async data_get_host_doc(data_import: any): Promise<any[]> {
+    const hosp_code = data_import.hosp_code;
+
+    return this.HospitalDoctorRepository.find({
+      where: { OrganCode: hosp_code },
     });
   }
 }
