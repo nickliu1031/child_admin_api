@@ -11,10 +11,10 @@ export class VerificationController {
     await this.verificationService.sendVerificationCode(email);
   }
 
-  // @Post('send-phoneverification-code')
-  // async sendPhoneVerificationCode(@Body('phonenumber') phonenumber: string): Promise<void> {
-  //   await this.verificationService.sendPhoneVerificationCode(phonenumber);
-  // }
+  @Post('send-phoneverification-code')
+  async sendPhoneVerificationCode(@Body('phonenumber') phonenumber: string): Promise<void> {
+    await this.verificationService.sendPhoneVerificationCode(phonenumber);
+  }
 
   @Post('submit')
   async onSubmit(

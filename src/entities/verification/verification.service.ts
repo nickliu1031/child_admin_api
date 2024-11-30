@@ -9,6 +9,7 @@ import * as crypto from 'crypto'; // 用於生成隨機案件驗證碼
 import { ApplyJoinContact } from '../applyjoincontact/apply-join-contact.entity';
 import { MailerService } from '@nestjs-modules/mailer';
 import { VerificationCodeLog } from '../verificationcodelog/verification-code-log.entity';
+import { PhoneVerificationCodeLog } from '../Phoneverificationcodelog/phoneverification-code-log.entity';
 import { SmsService } from '../../common/sms.service';
 
 @Injectable()
@@ -18,6 +19,8 @@ export class VerificationService {
     private readonly applyJoinContactRepository: Repository<ApplyJoinContact>,
     @InjectRepository(VerificationCodeLog)
     private readonly verificationCodeLogRepository: Repository<VerificationCodeLog>,
+    @InjectRepository(PhoneVerificationCodeLog)
+    private readonly phoneverificationCodeLogRepository: Repository<PhoneVerificationCodeLog>,
     private readonly mailerService: MailerService, // 使用 NestJS 的 MailerService 發送郵件
     private smsService: SmsService
   ) {
@@ -56,7 +59,15 @@ export class VerificationService {
    */
   async sendPhoneVerificationCode(to: string): Promise<void> {
     const verificationCode = this.generateVerificationCode();
-    const message = `您的 幼兒專責系統 手機驗證碼是：${verificationCode}，此認證碼將於10分鐘後失效，敬請儘速完成申請作業。此為系統自動發送，請勿直接回覆。 `;
+    // 記錄到 phoneverificationCodeLogRepository
+    await this.phoneverificationCodeLogRepository.save({
+      PhoneNumber: to,
+      VerificationCode: verificationCode,
+      CreatedAt: new Date(),
+      IsValid: true, // 初始設定為有效
+    });
+
+    const message = `【幼兒專責醫師制度系統身分驗證】 親愛的使用者您好，您的手機驗證碼是：${verificationCode}。請於10分鐘內輸入並完成驗證，謝謝。 `;
     await this.smsService.sendSms(to, message);
 
   }

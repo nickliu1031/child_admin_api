@@ -27,8 +27,9 @@
       }
     },   
     "sms": {
-      "accountSid": "ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
-      "authToken": "auth_token",
-      "phoneNumber": "0911517465"
+      "account": "17465",
+      "password": "6$ApEb5m",
+      "phoneNumber": "0911517465",
+      "apiUrl": "https://imsp.cht.com.tw:4443/imsp/sms/servlet/SubmitSM"
     }
   }
