@@ -107,7 +107,9 @@ export class AppModule {
           secret: 'uCGTj0RLkokF7RWLAk1dKPvsOvjOxV976Koil9MPewTl3IIqqnFPEvnLM6gSV+egVBfllh368kTy+z/OeJnIKVf8y0B2GdL+PA6cEIor8qCRgTwz5Iygv5N+HqiyerKl', // 替換為安全的密鑰
           resave: false, // 不強制儲存 Session
           saveUninitialized: false, // 不存空的 Session
-          cookie: { secure: false }, // HTTPS 設定時需要設為 true
+          cookie: {
+            maxAge: 10 * 1000, // 設置 Session 過期時間（30 分鐘，單位為毫秒） 
+            secure: false }, // HTTPS 設定時需要設為 true
         }),
       )
       .forRoutes('*');

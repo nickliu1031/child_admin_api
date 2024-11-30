@@ -14,6 +14,7 @@ export class ApplyJoinContactModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(SessionMiddleware) // 使用 Session 中間件
+      // .exclude('applyjoincontact/public') // 豁免路徑
       .forRoutes(ApplyJoinContactController); // 應用於該控制器的所有路由
   }
 }

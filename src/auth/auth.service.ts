@@ -18,15 +18,7 @@ export class AuthService {
   }
 
   async login(user: any) {
-    const payload = {
-      username: user.USERNAME,
-      userId: user.ACCOUNT_ID,
-      cName: user.C_NAME,
-      unitId: user.UNIT_ID,
-      roleType: user.ROLE_TYPE,
-    };
     return {
-      // access_token: this.jwtService.sign(payload),
       username: user.USERNAME,
       userId: user.ACCOUNT_ID,
       cName: user.C_NAME,
