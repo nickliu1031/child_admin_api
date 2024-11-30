@@ -9,6 +9,8 @@ export class HospitalOrganService {
   constructor(
     @InjectRepository(HospitalOrgan)
     private hospitalOrganRepository: Repository<HospitalOrgan>,
+
+    @InjectRepository(HospitalDoctor)
     private HospitalDoctorRepository: Repository<HospitalDoctor>,
   ) {}
 

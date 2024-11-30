@@ -422,8 +422,8 @@ export class VerificationService {
       KidsBD: new Date(formattedKidsBD),
       LivingCityCode: data.LivingCityCode || null,
       LivingAreaCode: data.LivingAreaCode || null,
-      KidsHopsCode: data.KidsHopsCode || null,
-      KidsHopsName: data.KidsHopsName || null,
+      //KidsHopsCode: data.KidsHopsCode || null,
+      //KidsHopsName: data.KidsHopsName || null,
       ContactName: data.ContactName ? data.ContactName.trim() : '',
       ContactTel: data.ContactTel ? data.ContactTel.trim() : '',
     };

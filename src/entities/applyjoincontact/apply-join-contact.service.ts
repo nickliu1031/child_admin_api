@@ -66,45 +66,39 @@ export class ApplyJoinContactService {
       .select([
         // 明確指定欄位別名，避免自動添加 apply_ 前綴
         'apply.Sno AS Sno',
-        'apply.ContactRelation AS ContactRelation',
+        'apply.ContacCaseNO AS ContacCaseNO',
+        'apply.Relation AS ContactRelation',
         'apply.ContactName AS ContactName',
         'apply.Nationality AS MonNationality',
-        'apply.MonIdno AS Kidmontherid',
+        'apply.MomIdno AS Kidmontherid',
         'apply.ContactTel AS ContactTel',
-        'apply.ContactTelVerify AS ContactTelVerify',
+        'apply.CaseVerifyCode AS ContactTelVerify',
         'apply.ContacteMail AS ContacteMail',
         'apply.CaseVerifyCode AS CaseVerifyCode',
-        'apply.'
-        'apply.ContacCaseNO AS ContacCaseNO',
-        'apply.KidsBD AS KidsBD',
+        'apply.isborn AS IsBorn',
+        'apply.ChildName AS KidName',
+        'apply.ChildIdno AS KidId',
+        'apply.kid_no_census AS KidNoCensus',
+        'apply.KidsBD AS kidbirthdate',
+        'apply.parity AS Parity',
+        'apply.parity_num AS ParityNum',
         'apply.LivingCityCode AS LivingCityCode',
         'apply.LivingAreaCode AS LivingAreaCode',
-        'apply.KidsHopsCode AS KidsHopsCode',
-        'apply.KidsHopsName AS KidsHopsName',
+        'apply.LivingAdress AS LivingAdress',
+        'apply.RegCityCode AS RegCityCode',
+        'apply.RegAreaCode AS RegAreaCode',
+        'apply.RegAddress AS RegAddress',
         'apply.CreateDT AS CreateDT',
         'apply.ContactStatus AS ContactStatus',
-        'apply.ContactNote AS ContactNote',
         'apply.CloseReason AS CloseReason',
         'apply.TransferHospsCode AS TransferHospsCode',
         'apply.TransferHospsName AS TransferHospsName',
-        'apply.TransferHospsEmail AS TransferHospsEmail',
         'apply.TransferHospsDT AS TransferHospsDT',
         'apply.ProcessUnit AS ProcessUnit',
-        'apply.KidsPID AS KidsPID',
         'apply.ModifyDT AS ModifyDT',
         'apply.ModifyUser AS ModifyUser',
-        'apply.parity AS Parity',
-        'apply.Relation AS Relation',
-        'apply.RelationOther AS RelationOther',
-        'apply.ChildName AS ChildName',
-        'apply.ChildIdno AS ChildIdno',
-        'apply.ChildSex AS ChildSex',
-        'apply.LivingAdressZip AS LivingAdressZip',
-        'apply.LivingAdress AS LivingAdress',
-        'apply.Nationality AS Nationality',
-        'apply.NationalityOther AS NationalityOther',
+        //'apply.ChildSex AS ChildSex', 
         'apply.OldCaseId AS OldCaseId',
-        'apply.MomIdno AS MomIdno',
         'apply.ContactIdno AS ContactIdno',
         'apply.ChildBrDt AS ChildBrDt',
         'apply.caseType AS caseType',
@@ -148,45 +142,217 @@ export class ApplyJoinContactService {
         return acc;
       }, []);
 
+      if (result.length <= 0 ) throw { success: true, message: 'no data', object: [] }
+
       const mainApplyData = result[0];
 
       return {
         Sno: mainApplyData.Sno,
-        ContactName: mainApplyData.ContactName,
-        ContactTel: mainApplyData.ContactTel,
-        ContacteMail: mainApplyData.ContacteMail,
         ContacCaseNO: mainApplyData.ContacCaseNO,
+        ContactRelation: mainApplyData.Contactrelation,
+        ContactName: mainApplyData.ContactName,
+        MomNationality: mainApplyData.MomNationality,
+        Kidmontherid: mainApplyData.Kidmontherid,
+        ContactTel: mainApplyData.ContactTel,
+        ContactTelVerify: mainApplyData.ContactTelVerify,
+        ContacteMail: mainApplyData.ContacteMail,
         CaseVerifyCode: mainApplyData.CaseVerifyCode,
-        KidsBD: mainApplyData.KidsBD,
+        IsBorn: mainApplyData.IsBorn,
+        KidName: mainApplyData.KidName,
+        KidId: mainApplyData.KidId,
+        KidNoCensus: mainApplyData.KidNoCensus,
+        kidbirthdate: mainApplyData.kidbirthdate,
+        Parity: mainApplyData.Parity,
+        ParityNum: mainApplyData.ParityNum,
         LivingCityCode: mainApplyData.LivingCityCode,
         LivingAreaCode: mainApplyData.LivingAreaCode,
-        KidsHopsCode: mainApplyData.KidsHopsCode,
-        KidsHopsName: mainApplyData.KidsHopsName,
+        LivingAdress: mainApplyData.LivingAdress,
+        RegCityCode: mainApplyData.RegCityCode,
+        RegAreaCode: mainApplyData.RegAreaCode,
+        RegAddress: mainApplyData.RegAddress,
         CreateDT: mainApplyData.CreateDT,
         ContactStatus: mainApplyData.ContactStatus,
-        ContactNote: mainApplyData.ContactNote,
         CloseReason: mainApplyData.CloseReason,
         TransferHospsCode: mainApplyData.TransferHospsCode,
         TransferHospsName: mainApplyData.TransferHospsName,
         TransferHospsDT: mainApplyData.TransferHospsDT,
         ProcessUnit: mainApplyData.ProcessUnit,
-        KidsPID: mainApplyData.KidsPID,
         ModifyDT: mainApplyData.ModifyDT,
         ModifyUser: mainApplyData.ModifyUser,
-        Parity: mainApplyData.Parity,
-        Relation: mainApplyData.Relation,
-        RelationOther: mainApplyData.RelationOther,
+        //RelationOther: mainApplyData.RelationOther,
+        OldCaseId: mainApplyData.OldCaseId,
         ChildName: mainApplyData.ChildName,
         ChildIdno: mainApplyData.ChildIdno,
-        ChildSex: mainApplyData.ChildSex,
+        //ChildSex: mainApplyData.ChildSex,
+        ChildBrDt: mainApplyData.ChildBrDt, //預產日期
+        CaseType: mainApplyData.caseType,
         LivingAdressZip: mainApplyData.LivingAdressZip,
-        LivingAdress: mainApplyData.LivingAdress,
-        Nationality: mainApplyData.Nationality,
-        NationalityOther: mainApplyData.NationalityOther,
-        OldCaseId: mainApplyData.OldCaseId,
-        MomIdno: mainApplyData.MomIdno,
         ContactStatusDesc: mainApplyData.ContactStatusDesc,
         PriorityList: priorityList,
+      };
+  }
+
+  async findHosp(
+    hospCode: string,
+    caseNumber: string,
+    //caseVerificationCode: string,
+  ): Promise<any> {
+    //return this.applyJoinContactRepository
+    const result = await this.applyJoinContactRepository
+      .createQueryBuilder('apply')
+      .leftJoinAndSelect(
+        'CODE_DTL',
+        'code',
+        'apply.ContactStatus = code.CODE_NO AND code.CODE_ID = :codeId',
+        {
+          codeId: 'CONTACT_STATUS',
+        },
+      )
+      .leftJoin(
+        'PRIORITY_LIST',
+        'priority',
+        'apply.Sno = priority.APPLY_JOIN_CONTACT_ID',
+      )
+      .leftJoin(
+        'CASE_ACCEPT_LIST',
+        'caseAccept',
+        'priority.PRIORITY_LIST_ID = caseAccept.PRIORITY_LIST_ID',
+      )
+      .leftJoin(
+        'CODE_DTL',
+        'caseStatusCode',
+        'caseAccept.STATUS = caseStatusCode.CODE_NO AND caseStatusCode.CODE_ID = :caseAcceptStatusId',
+        {
+          caseAcceptStatusId: 'CASE_ACCEPT_LIST_STATUS',
+        },
+      )
+      .select([
+        // 明確指定欄位別名，避免自動添加 apply_ 前綴
+        'apply.Sno AS Sno',
+        'apply.ContacCaseNO AS ContacCaseNO',
+        'apply.Relation AS ContactRelation',
+        'apply.ContactName AS ContactName',
+        'apply.Nationality AS MonNationality',
+        'apply.MomIdno AS Kidmontherid',
+        'apply.ContactTel AS ContactTel',
+        'apply.CaseVerifyCode AS ContactTelVerify',
+        'apply.ContacteMail AS ContacteMail',
+        'apply.CaseVerifyCode AS CaseVerifyCode',
+        'apply.isborn AS IsBorn',
+        'apply.ChildName AS KidName',
+        'apply.ChildIdno AS KidId',
+        'apply.kid_no_census AS KidNoCensus',
+        'apply.KidsBD AS kidbirthdate',
+        'apply.parity AS Parity',
+        'apply.parity_num AS ParityNum',
+        'apply.LivingCityCode AS LivingCityCode',
+        'apply.LivingAreaCode AS LivingAreaCode',
+        'apply.LivingAdress AS LivingAdress',
+        'apply.RegCityCode AS RegCityCode',
+        'apply.RegAreaCode AS RegAreaCode',
+        'apply.RegAddress AS RegAddress',
+        'apply.CreateDT AS CreateDT',
+        'apply.ContactStatus AS ContactStatus',
+        'apply.CloseReason AS CloseReason',
+        'apply.TransferHospsCode AS TransferHospsCode',
+        'apply.TransferHospsName AS TransferHospsName',
+        'apply.TransferHospsDT AS TransferHospsDT',
+        'apply.ProcessUnit AS ProcessUnit',
+        'apply.ModifyDT AS ModifyDT',
+        'apply.ModifyUser AS ModifyUser',
+        //'apply.ChildSex AS ChildSex', 
+        'apply.OldCaseId AS OldCaseId',
+        'apply.ContactIdno AS ContactIdno',
+        'apply.ChildBrDt AS ChildBrDt',
+        'apply.caseType AS caseType',
+        'apply.ChildName AS ChildName',
+        // 取得 CODE_DTL 的描述，並指定別名
+        'code.CODE_DTL_DESC AS ContactStatusDesc',
+        // PRIORITY_LIST
+        'priority.PRIORITY_LIST_ID AS PriorityListId',
+        'priority.SEQ AS Seq',
+        'priority.KIDS_HOPS_CODE AS KidsHopsCode',
+        'priority.KIDS_HOPS_NAME AS KidsHopsName',
+        'priority.KIDS_DOCTOR_CODE AS KidsDoctorCode',
+        'priority.KIDS_DOCTOR_NAME AS KidsDoctorName',
+        // CASE_ACCEPT_LIST
+        'caseAccept.STATUS AS CaseAcceptStatus',
+        'caseAccept.STATUS_OTHER AS StatusOther',
+        'caseAccept.CREATED_BY_HEALTH AS CreatedByHealth',
+        'caseStatusCode.CODE_DTL_DESC AS CaseAcceptStatusDesc',
+      ])
+      .where('apply.ContacCaseNO = :caseNumber', { caseNumber })
+      .andWhere('priority.kids_hops_code = :hospCode', { hospCode })
+      // .andWhere('apply.CaseVerifyCode = :caseVerificationCode', {
+      //   caseVerificationCode,
+      // })
+      //.getRawOne();
+      .getRawMany();
+
+      
+
+      if (result.length <= 0 ) throw { success: true, message: 'no data', object: [] }
+
+      const mainApplyData = result[0];
+
+      return {
+        Sno: mainApplyData.Sno,
+        ContacCaseNO: mainApplyData.ContacCaseNO,
+        contactRelation: mainApplyData.Contactrelation,
+        contactName: mainApplyData.ContactName,
+        momNationality: mainApplyData.MomNationality,
+        momIdno: mainApplyData.Kidmontherid,
+        contactPhone: mainApplyData.ContactTel,
+        contactPhoneVerify: mainApplyData.ContactTelVerify,
+        contactEmail: mainApplyData.ContacteMail,
+        caseVerifyCode: mainApplyData.CaseVerifyCode,
+        isborn: mainApplyData.IsBorn,
+        childBornDate: mainApplyData.ChildBrDt, //預產日期
+        childName: mainApplyData.KidName,
+        childId: mainApplyData.KidId,
+        childBirthDate: mainApplyData.kidbirthdate,
+        multipleBirths: mainApplyData.Parity,
+        birthOrder: mainApplyData.ParityNum,
+        childCity: mainApplyData.LivingCityCode,
+        childDistrict: mainApplyData.LivingAreaCode,
+        childAddress: mainApplyData.LivingAdress,
+        childRegCity: mainApplyData.RegCityCode,
+        childRegDistrict: mainApplyData.RegAreaCode,
+        childRegAddress: mainApplyData.RegAddress,
+        KidNoCensus: mainApplyData.KidNoCensus,
+
+        
+        
+
+
+        CreateDT: mainApplyData.CreateDT,
+        ContactStatus: mainApplyData.ContactStatus,
+        CloseReason: mainApplyData.CloseReason,
+        TransferHospsCode: mainApplyData.TransferHospsCode,
+        TransferHospsName: mainApplyData.TransferHospsName,
+        TransferHospsDT: mainApplyData.TransferHospsDT,
+        ProcessUnit: mainApplyData.ProcessUnit,
+        ModifyDT: mainApplyData.ModifyDT,
+        ModifyUser: mainApplyData.ModifyUser,
+        //RelationOther: mainApplyData.RelationOther,
+        OldCaseId: mainApplyData.OldCaseId,
+        ChildName: mainApplyData.ChildName,
+        ChildIdno: mainApplyData.ChildIdno,
+        //ChildSex: mainApplyData.ChildSex,
+        
+        CaseType: mainApplyData.caseType,
+        LivingAdressZip: mainApplyData.LivingAdressZip,
+        ContactStatusDesc: mainApplyData.ContactStatusDesc,
+        PriorityListId: mainApplyData.PriorityListId,
+        Seq: mainApplyData.Seq,
+        KidsHopsCode: mainApplyData.KidsHopsCode,
+        KidsHopsName: mainApplyData.KidsHopsName,
+        KidsDoctorCode: mainApplyData.KidsDoctorCode,
+        KidsDoctorName: mainApplyData.KidsDoctorName,
+        Status: mainApplyData.CaseAcceptStatus,
+        StatusDesc: mainApplyData.CaseAcceptStatusDesc,
+        StatusOther: mainApplyData.StatusOther,
+        CreatedByHealth: mainApplyData.CreatedByHealth,
       };
   }
 
@@ -215,17 +381,15 @@ export class ApplyJoinContactService {
         'apply.KidsBD AS KidsBD',
         'apply.LivingCityCode AS LivingCityCode',
         'apply.LivingAreaCode AS LivingAreaCode',
-        'apply.KidsHopsCode AS KidsHopsCode',
-        'apply.KidsHopsName AS KidsHopsName',
+        // 'apply.KidsHopsCode AS KidsHopsCode',
+        // 'apply.KidsHopsName AS KidsHopsName',
         'apply.CreateDT AS CreateDT',
         'apply.ContactStatus AS ContactStatus',
-        'apply.ContactNote AS ContactNote',
         'apply.CloseReason AS CloseReason',
         'apply.TransferHospsCode AS TransferHospsCode',
         'apply.TransferHospsName AS TransferHospsName',
         'apply.TransferHospsDT AS TransferHospsDT',
         'apply.ProcessUnit AS ProcessUnit',
-        'apply.KidsPID AS KidsPID',
         'apply.ModifyDT AS ModifyDT',
         'apply.ModifyUser AS ModifyUser',
         'apply.parity AS Parity',
@@ -251,6 +415,16 @@ export class ApplyJoinContactService {
   async search(searchParams: any) {
     const query = this.applyJoinContactRepository
       .createQueryBuilder('apply')
+      .leftJoin(
+        'CASE_ACCEPT_LIST',
+        'caseAccept',
+        'apply.Sno = caseAccept.APPLY_JOIN_CONTACT_ID'
+      )
+      .leftJoin(
+          'PRIORITY_LIST',
+          'priority',
+          'caseAccept.PRIORITY_LIST_ID = priority.PRIORITY_LIST_ID'
+      )
       .leftJoinAndSelect(
         'CODE_DTL',
         'code',
@@ -267,11 +441,6 @@ export class ApplyJoinContactService {
           codeId2: 'CASE_ACCEPT_LIST_STATUS',
         },
       )
-      .leftJoinAndSelect(
-        'hospitalorgan',
-        'hosp',
-        'apply.KidsHopsCode = hosp.OrganCode'
-      )
       .select([
         // 明確指定欄位別名，避免自動添加 apply_ 前綴
         'apply.Sno AS Sno',
@@ -283,17 +452,13 @@ export class ApplyJoinContactService {
         'apply.KidsBD AS KidsBD',
         'apply.LivingCityCode AS LivingCityCode',
         'apply.LivingAreaCode AS LivingAreaCode',
-        'apply.KidsHopsCode AS KidsHopsCode',
-        'apply.KidsHopsName AS KidsHopsName',
         'apply.CreateDT AS CreateDT',
         'apply.ContactStatus AS ContactStatus',
-        'apply.ContactNote AS ContactNote',
         'apply.CloseReason AS CloseReason',
         'apply.TransferHospsCode AS TransferHospsCode',
         'apply.TransferHospsName AS TransferHospsName',
         'apply.TransferHospsDT AS TransferHospsDT',
         'apply.ProcessUnit AS ProcessUnit',
-        'apply.KidsPID AS KidsPID',
         'apply.ModifyDT AS ModifyDT',
         'apply.ModifyUser AS ModifyUser',
         'apply.parity AS Parity',
@@ -312,9 +477,8 @@ export class ApplyJoinContactService {
         'code.CODE_DTL_DESC AS ContactStatusDesc',
         // 取得 CODE_DTL 的描述，並指定別名
         'code1.CODE_DTL_DESC AS STATUS_DESC',
-        // 取得 hospitalorgan 的代碼
-        'hosp.OrganCode AS OrganCode',
-        'apply.case_type_desc AS STATUS_OTHER',
+        // 從 PRIORITY_LIST 取得 KIDS_HOPS_NAME
+        'priority.KIDS_HOPS_NAME AS KidsHopsName'
       ]);
 
     if (searchParams.city_area_a) {
@@ -329,8 +493,8 @@ export class ApplyJoinContactService {
     }
 
     if (searchParams.match_hosp_code) {
-      query.andWhere('hosp.OrganCode = :OrganCode', {
-        OrganCode: searchParams.match_hosp_code,
+      query.andWhere('priority.KIDS_HOPS_CODE = :KidsHopsCode', {
+        KidsHopsCode: searchParams.match_hosp_code,
       });
     }
 

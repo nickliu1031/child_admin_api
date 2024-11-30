@@ -28,7 +28,6 @@ export class ApplyJoinContactController {
   @Get('find')
   async findOne(
     @Query('caseNumber') caseNumber: string = '',
-    @Query('caseverificationCode') caseverificationCode: string = '',
   ): Promise<{
     success: boolean;
     message: string;
@@ -37,7 +36,48 @@ export class ApplyJoinContactController {
     try {
       const record = await this.applyJoinContactService.findOne(
         caseNumber,
-        caseverificationCode,
+        //caseverificationCode,
+      );
+
+      // 如果找到記錄，回傳成功訊息和數據
+      if (record) {
+        return {
+          success: true,
+          message: '',
+          object: [record], // 將單筆記錄包裝為數組
+        };
+      } else {
+        // 找不到記錄，回傳錯誤訊息
+        return {
+          success: false,
+          message: 'Record not found',
+          object: [],
+        };
+      }
+    } catch (error) {
+      // 捕獲可能的例外，回傳錯誤訊息
+      return {
+        success: false,
+        message: error.message || 'An error occurred while fetching the record',
+        object: [],
+      };
+    }
+  }
+
+  @Get('findhosp')
+  async findHosp(
+    @Query('hospCode') hospCode: string = '',
+    @Query('caseNumber') caseNumber: string = '',
+  ): Promise<{
+    success: boolean;
+    message: string;
+    object: ApplyJoinContact[];
+  }> {
+    try {
+      const record = await this.applyJoinContactService.findHosp(
+        hospCode,
+        caseNumber,
+        //caseverificationCode,
       );
 
       // 如果找到記錄，回傳成功訊息和數據
