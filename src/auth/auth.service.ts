@@ -1,12 +1,12 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { AccountService } from '../entities/account/account.service';
-import { JwtService } from '@nestjs/jwt';
+// import { JwtService } from '@nestjs/jwt';
 
 @Injectable()
 export class AuthService {
   constructor(
     private accountService: AccountService,
-    private jwtService: JwtService,
+    // private jwtService: JwtService,
   ) {}
 
   async validateUser(username: string, pass: string): Promise<any> {
@@ -26,7 +26,7 @@ export class AuthService {
       roleType: user.ROLE_TYPE,
     };
     return {
-      access_token: this.jwtService.sign(payload),
+      // access_token: this.jwtService.sign(payload),
       username: user.USERNAME,
       userId: user.ACCOUNT_ID,
       cName: user.C_NAME,

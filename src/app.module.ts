@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { MiddlewareConsumer } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CityAreaModule } from './entities/cityarea/cityarea.module';
 import { HospitalOrganModule } from './entities/hospitalorgan/hospital-organ.module';
@@ -20,6 +22,7 @@ import { ProxyService } from './proxy.service';
 import { CommonModule } from './common/common.module';
 import { CommonService } from './common/common.service';
 
+import * as session from 'express-session';
 
 
 
@@ -89,10 +92,24 @@ import { CommonService } from './common/common.service';
     {
       provide: VerificationService, 
       useFactory: (commonService: CommonService) => {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const config = commonService.getSmsConfig(); 
       },
       inject: [CommonService],     
     },
   ],
 })
-export class AppModule {}
+export class AppModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(
+        session({
+          secret: 'uCGTj0RLkokF7RWLAk1dKPvsOvjOxV976Koil9MPewTl3IIqqnFPEvnLM6gSV+egVBfllh368kTy+z/OeJnIKVf8y0B2GdL+PA6cEIor8qCRgTwz5Iygv5N+HqiyerKl', // 替換為安全的密鑰
+          resave: false, // 不強制儲存 Session
+          saveUninitialized: false, // 不存空的 Session
+          cookie: { secure: false }, // HTTPS 設定時需要設為 true
+        }),
+      )
+      .forRoutes('*');
+  }
+}

@@ -1,12 +1,19 @@
-import { Module } from '@nestjs/common';
+import { Module, MiddlewareConsumer } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ApplyJoinContactService } from './apply-join-contact.service';
 import { ApplyJoinContactController } from './apply-join-contact.controller';
 import { ApplyJoinContact } from './apply-join-contact.entity';
+import { SessionMiddleware } from '../../auth/auth.middleware'; // 導入中間件
 
 @Module({
   imports: [TypeOrmModule.forFeature([ApplyJoinContact])],
   controllers: [ApplyJoinContactController],
   providers: [ApplyJoinContactService],
 })
-export class ApplyJoinContactModule {}
+export class ApplyJoinContactModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(SessionMiddleware) // 使用 Session 中間件
+      .forRoutes(ApplyJoinContactController); // 應用於該控制器的所有路由
+  }
+}

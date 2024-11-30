@@ -1,12 +1,13 @@
-import { Controller, Post, Body, UnauthorizedException } from '@nestjs/common';
+import { Controller, Post, Body, Session, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(private authService: AuthService) { }
 
   @Post('login')
-  async login(@Body() body: { username: string; password: string }) {
+  async login(@Body() body: { username: string; password: string },
+    @Session() session: Record<string, any>,) {
     // console.log(body);
     const user = await this.authService.validateUser(
       body.username,
@@ -15,6 +16,19 @@ export class AuthController {
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
     }
+
+    session.user = {
+      id: user.ACCOUNT_ID,
+      username: user.USERNAME,
+      cName: user.C_NAME,
+    };
+
     return this.authService.login(user);
+  }
+
+  @Post('logout')
+  async logout(@Session() session: Record<string, any>) {
+    session.destroy(() => {});
+    return { message: 'Logout successful' };
   }
 }

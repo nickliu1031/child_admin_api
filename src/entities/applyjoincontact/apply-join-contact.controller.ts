@@ -21,7 +21,7 @@ export class ApplyJoinContactController {
   }
 
   @Post('search')
-  async search(@Body() searchParams: any) {
+  async search(@Body() searchParams: any,) {
     return this.applyJoinContactService.search(searchParams);
   }
 
