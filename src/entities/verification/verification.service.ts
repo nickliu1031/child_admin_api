@@ -10,6 +10,7 @@ import { ApplyJoinContact } from '../applyjoincontact/apply-join-contact.entity'
 import { MailerService } from '@nestjs-modules/mailer';
 import { VerificationCodeLog } from '../verificationcodelog/verification-code-log.entity';
 import { PhoneVerificationCodeLog } from '../Phoneverificationcodelog/phoneverification-code-log.entity';
+import { PriorityList } from '../PriorityList/priority-list.entity';
 import { SmsService } from '../../common/sms.service';
 
 @Injectable()
@@ -21,6 +22,8 @@ export class VerificationService {
     private readonly verificationCodeLogRepository: Repository<VerificationCodeLog>,
     @InjectRepository(PhoneVerificationCodeLog)
     private readonly phoneverificationCodeLogRepository: Repository<PhoneVerificationCodeLog>,
+    @InjectRepository(PriorityList)
+    private readonly priorityListRepository: Repository<PriorityList>,
     private readonly mailerService: MailerService, // 使用 NestJS 的 MailerService 發送郵件
     private smsService: SmsService
   ) {
@@ -57,7 +60,11 @@ export class VerificationService {
    * @param to 接收者的手機號碼
    * @param message 要發送的簡訊內容
    */
-  async sendPhoneVerificationCode(to: string): Promise<void> {
+  async sendPhoneVerificationCode(to: string): Promise<{
+    success: boolean;
+    message: string;
+    object: PhoneVerificationCodeLog[];
+  }> {
     const verificationCode = this.generateVerificationCode();
     // 記錄到 phoneverificationCodeLogRepository
     await this.phoneverificationCodeLogRepository.save({
@@ -68,7 +75,20 @@ export class VerificationService {
     });
 
     const message = `【幼兒專責醫師制度系統身分驗證】 親愛的使用者您好，您的手機驗證碼是：${verificationCode}。請於10分鐘內輸入並完成驗證，謝謝。 `;
-    await this.smsService.sendSms(to, message);
+    const smsResult = await this.smsService.sendSms(to, message);
+    if (smsResult.success) {
+      return {
+        success: true,
+        message: smsResult.message,
+        object: smsResult.object
+      };
+    } else {
+      return {
+        success: false,
+        message: smsResult.message,
+        object: []
+      };
+    }
 
   }
 
@@ -122,9 +142,9 @@ export class VerificationService {
         html: html,
       });
 
-      console.log('完成信件已成功發送');
+      //console.log('完成信件已成功發送');
     } catch (error) {
-      console.error('發送完成信件失敗:', error);
+      //console.error('發送完成信件失敗:', error);
       throw new InternalServerErrorException('無法發送完成信件，請稍後再試。');
     }
   }
@@ -401,20 +421,50 @@ export class VerificationService {
     }
   }
 
+  // 檢查驗證碼是否在有效期內
+  async validatePhoneVerificationCode(
+    phonenumber: string,
+    verificationCode: string,
+  ): Promise<void> {
+    const log = await this.phoneverificationCodeLogRepository.findOne({
+      where: {
+        PhoneNumber: phonenumber,
+        VerificationCode: verificationCode,
+        IsValid: true,
+      },
+      order: {
+        CreatedAt: 'DESC', // 按照最新的記錄進行檢查
+      },
+    });
+
+    if (!log) {
+      throw new BadRequestException('手機驗證碼無效或已過期');
+    }
+
+    const now = new Date();
+    const createdAt = log.CreatedAt;
+
+    // 檢查是否超過 10 分鐘
+    const diff = (now.getTime() - createdAt.getTime()) / 1000 / 60; // 時間差（分鐘）
+    if (diff > 10) {
+      throw new BadRequestException('手機驗證碼已過期');
+    }
+  }
+
   // 檢查是否已存在相同email,kidsBD,parity的記錄
   async findApplyJoinContact(
     email: string,
     kidsBD: Date,
-    parity: number,
+    parity: string,
   ): Promise<ApplyJoinContact | undefined> {
     return this.applyJoinContactRepository.findOne({
-      where: { ContacteMail: email, KidsBD: kidsBD, Parity: parity },
+      where: { ContacteMail: email, KidsBD: kidsBD, parity: parity },
     });
   }
 
   // 儲存資料到 ApplyJoinContact
   async saveApplyJoinContact(
-    data: Partial<ApplyJoinContact>,
+    data: any,
   ): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
     // 生成 ContacCaseNO 和 CaseVerifyCode
     const contacCaseNO = await this.generateContacCaseNO();
@@ -422,21 +472,40 @@ export class VerificationService {
       ? data.CaseVerifyCode.substring(0, 6)
       : this.generateVerificationCode(); // 確保不超過6個字元//this.generateVerificationCode();
     // 檢查 KidsBD 是否為 Date，並處理日期格式轉換
-    const formattedKidsBD = this.formatDateToYyyyMmDd(new Date(data.KidsBD));
+    const formattedKidsBD = this.formatDateToYyyyMmDd(new Date(data.childBirthDate));
 
     // 確保傳入資料的完整性
-    const completeData: Partial<ApplyJoinContact> = {
+    const completeData: any = {
       ...data,
       ContacCaseNO: contacCaseNO,
       CaseVerifyCode: caseVerifyCode,
+
+      Relation: data.contactRelation, //聯絡人關係
+      ContactName: data.contactName ? data.contactName.trim() : '', //聯絡人姓名
+      Nationality: data.momNationality, //媽媽身分證國籍
+      MomIdno: data.momIdno, //媽媽身分證字號
+      ContactTel: data.contactTel ? data.contactTel.trim() : '', //聯絡人手機
+      ContacteMail: data.contactEmail, //聯絡人信箱
+      isborn: data.isborn, //是否出生
+  
+      ChildBrDt: data.childBornDate, // 預產日期
+      ChildName: data.childName, // 預設幼兒姓名
+      ChildIdno: data.childId, // 預設幼兒身分證號碼
+      KidsBD: new Date(formattedKidsBD), // 預設幼兒出生日期
+      parity: data.parity, // 預設是否為多胞胎（否）
+      parity_num: data.parity_num, // 預設同胎次序
+  
+      LivingCityCode: data.livingCityCode || null, // 預設幼兒現居城市
+      LivingAreaCode: data.livingAreaCode || null, // 預設幼兒現居區域
+      LivingAdress: data.livingAddress || null, // 預設幼兒詳細地址
+  
+      RegCityCode: data.regCityCode || null, // 預設幼兒戶籍城市
+      RegAreaCode: data.regAreaCode || null, // 預設幼兒戶籍區域
+      RegAddress: data.regAddress || null, // 預設幼兒戶籍地址
+
+
       CreateDT: new Date(),
-      KidsBD: new Date(formattedKidsBD),
-      LivingCityCode: data.LivingCityCode || null,
-      LivingAreaCode: data.LivingAreaCode || null,
-      //KidsHopsCode: data.KidsHopsCode || null,
-      //KidsHopsName: data.KidsHopsName || null,
-      ContactName: data.ContactName ? data.ContactName.trim() : '',
-      ContactTel: data.ContactTel ? data.ContactTel.trim() : '',
+
     };
 
     //console.log('完整的資料:', completeData); // 輸出日誌檢查資料內容
@@ -445,16 +514,39 @@ export class VerificationService {
       ContacCaseNO: completeData.ContacCaseNO,
     });
 
+    let applyJoinContactId: number;
+
     if (existingRecord) {
       // 更新資料
       await this.applyJoinContactRepository.update(
         existingRecord.Sno,
         completeData,
       );
+      applyJoinContactId = existingRecord.Sno;
     } else {
       // 插入新資料
-      await this.applyJoinContactRepository.insert(completeData);
+      //await this.applyJoinContactRepository.insert(completeData);
+      const result = await this.applyJoinContactRepository.save(completeData);
+      applyJoinContactId = result.Sno;
     }
+
+    // PriorityList 資料
+    const priorityListData: Partial<PriorityList> = {
+      VERSION: 1,
+      CREATED_BY: 1, // 這裡可以改為動態傳入
+      DATE_CREATED: new Date(),
+      LAST_UPDATED_BY: 1, // 這裡可以改為動態傳入
+      LAST_UPDATED: new Date(),
+      APPLY_JOIN_CONTACT_ID: applyJoinContactId,
+      KIDS_HOPS_CODE: data.kidsHopsCode || null,
+      KIDS_HOPS_NAME: data.kidsHopsName || null,
+      KIDS_DOCTOR_CODE: data.kidsDoctorCode || null,
+      KIDS_DOCTOR_NAME: data.kidsDoctorName || null,
+      SEQ: data.seq || 1,
+    };
+
+    // 儲存到 PriorityList
+    await this.priorityListRepository.save(priorityListData);
 
     // 回傳 ContacCaseNO 和 CaseVerifyCode
     return { ContacCaseNO: contacCaseNO, CaseVerifyCode: caseVerifyCode };

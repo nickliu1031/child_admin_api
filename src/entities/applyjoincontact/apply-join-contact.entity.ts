@@ -1,9 +1,9 @@
 import { Entity, Column, PrimaryGeneratedColumn, Unique } from 'typeorm';
 
 @Entity('ApplyJoinContact')
-@Unique(['ContacteMail', 'KidsBD', 'Parity']) // 增加唯一約束
+@Unique(['ContacteMail', 'KidsBD', 'parity']) // 增加唯一約束
 export class ApplyJoinContact {
-  @Column({ type: 'numeric', precision: 10, scale: 0, primary: true })
+  @PrimaryGeneratedColumn({ type: 'numeric' })
   Sno: number;
 
   @Column({ type: 'nvarchar', length: 400 })
@@ -30,13 +30,11 @@ export class ApplyJoinContact {
   @Column({ type: 'varchar', length: 10 })
   LivingAreaCode: string;
 
-
-  @Column({ type: 'datetime2', default: () => 'GETDATE()' })
+  @Column({ type: 'datetime2', precision: 7 })
   CreateDT: Date;
 
   @Column({ type: 'char', length: 2 })
   ContactStatus: string;
-
 
   @Column({ type: 'char', length: 1, nullable: true })
   CloseReason: string;
@@ -47,19 +45,19 @@ export class ApplyJoinContact {
   @Column({ type: 'nvarchar', length: 200, nullable: true })
   TransferHospsName: string;
 
-  @Column({ type: 'datetime2', nullable: true })
+  @Column({ type: 'datetime2', precision: 7, nullable: true })
   TransferHospsDT: Date;
 
   @Column({ type: 'char', length: 1, nullable: true })
   ProcessUnit: string;
 
-  @Column({ type: 'datetime2', nullable: true })
+  @Column({ type: 'datetime2', precision: 7, nullable: true })
   ModifyDT: Date;
 
   @Column({ type: 'nvarchar', length: 20, nullable: true })
   ModifyUser: string;
 
-  @Column({ type: 'nvarchar', length: 10, nullable: true })
+  @Column({ type: 'nvarchar', length: 2, nullable: true })
   Relation: string;
 
   @Column({ type: 'nvarchar', length: 50, nullable: true })
@@ -83,7 +81,7 @@ export class ApplyJoinContact {
   @Column({ type: 'nvarchar', length: 1, nullable: true })
   Nationality: string;
 
-  @Column({ type: 'nvarchar', length: 50, nullable: true })
+  @Column({ type: 'nvarchar', length: 200, nullable: true })
   NationalityOther: string;
 
   @Column({ type: 'nvarchar', length: 20, nullable: true })
@@ -95,13 +93,30 @@ export class ApplyJoinContact {
   @Column({ type: 'nvarchar', length: 10, nullable: true })
   ContactIdno: string;
 
+  @Column({ type: 'datetime2', precision: 7, nullable: true })
+  ChildBrDt: Date;
 
-  @Column({ type: 'numeric', precision: 5, scale: 0, nullable: true })
-  Parity: number;
+  @Column({ type: 'nvarchar', length: 2, nullable: true })
+  caseType: string;
 
-  
+  @Column({ type: 'nchar', length: 10, nullable: true })
+  parity: string;
 
-  
-  @Column({ nullable: true })
-  case_type_desc: string;
+  @Column({ type: 'numeric', precision: 2, scale: 0, nullable: true })
+  parity_num: number;
+
+  @Column({ type: 'bit', nullable: true })
+  isborn: boolean;
+
+  @Column({ type: 'bit', nullable: true })
+  kid_no_census: boolean;
+
+  @Column({ type: 'nchar', length: 10, nullable: true })
+  RegCityCode: string;
+
+  @Column({ type: 'nchar', length: 10, nullable: true })
+  RegAreaCode: string;
+
+  @Column({ type: 'nchar', length: 100, nullable: true })
+  RegAddress: string;
 }

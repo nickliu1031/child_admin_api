@@ -33,7 +33,7 @@ export class VerificationController {
         await this.verificationService.findApplyJoinContact(
           applyJoinContactData.ContacteMail,
           applyJoinContactData.KidsBD,
-          applyJoinContactData.Parity,
+          applyJoinContactData.parity,
         );
       if (existingContact) {
         throw new BadRequestException(

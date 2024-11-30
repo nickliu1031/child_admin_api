@@ -2,6 +2,7 @@ import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { CommonService } from './common.service';
 import axios, { AxiosRequestConfig } from 'axios';
 import * as https from 'https';
+import { PhoneVerificationCodeLog } from 'src/entities/Phoneverificationcodelog/phoneverification-code-log.entity';
 
 @Injectable()
 export class SmsService {
@@ -32,7 +33,12 @@ export class SmsService {
    * @param to 接收者的手機號碼
    * @param message 要發送的簡訊內容
    */
-  async sendSms(to: string, message: string): Promise<any> {
+  async sendSms(to: string, message: string): Promise<{
+    success: boolean;
+    message: string;
+    object: PhoneVerificationCodeLog[];
+  }
+  > {
     try {
       const encodedMessage = this.encodeToUTF16BE(message);
 
@@ -68,18 +74,19 @@ export class SmsService {
 
       // 發送請求
       const response = await axios(requestConfig);
-
-      // 成功發送
+      
       return {
-        status: 'success',
-        data: response.data,
-      };
+        success: true,
+        message: '',
+        object: [response.data]
+      }
+
     } catch (error) {
-      console.error('SMS 發送失敗:', error.message);
-      throw new InternalServerErrorException(
-        '無法發送簡訊，請稍後再試。',
-        error.response?.data || error.message,
-      );
+      return {
+        success: false,
+        message: 'SMS 發送失敗:' + error.message,
+        object: [],
+      };
     }
   }
 }

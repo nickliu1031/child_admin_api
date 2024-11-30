@@ -99,6 +99,7 @@ import * as session from 'express-session';
             Unit,
             VerificationCodeLog,
 
+
           ],
           synchronize: false, // 請根據需求設定為 true 或 false
           logging: true, // 啟用查詢日誌
