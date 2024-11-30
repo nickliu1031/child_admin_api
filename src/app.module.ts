@@ -20,7 +20,31 @@ import { ProxyService } from './proxy.service';
 import { CommonModule } from './common/common.module';
 import { CommonService } from './common/common.service';
 
-
+//entity
+import { Account } from './entities/account/account.entity';
+import { AccountLoginLog } from './entities/accountLoginLog/accountLoginLog.entity';
+import { AccountRole } from './entities/accountRole/accountRole.entity';
+import { ApplyJoinContact } from './entities/applyjoincontact/apply-join-contact.entity';
+import { Attachment } from './entities/attachment/attachment.entity';
+import { CaseAcceptList } from './entities/caseAcceptList/case-accept-list.entity';
+import { CityArea } from './entities/cityarea/cityarea.entity';
+import { CodeDtl } from './entities/codedtl/code-dtl.entity';
+import { HealthPromotion } from './entities/healthPromotion/health-promotion.entity';
+import { HealthWeb } from './entities/healthWeb/health-web.entity';
+import { HospitalOrgan } from './entities/hospitalorgan/hospital-organ.entity';
+import { KidsCaseBase } from './entities/kidsCaseBase/kids-case-base.entity';
+import { Navbar } from './entities/navbar/navbar.entity';
+import { NavbarContent } from './entities/navbarContent/navbar-content.entity';
+import { News } from './entities/news/news.entity';
+import { PGroup } from './entities/pgroup/pgroup.entity';
+import { PhoneVerificationCodeLog } from './entities/Phoneverificationcodelog/phoneverification-code-log.entity';
+import { PriorityList } from './entities/PriorityList/priority-list.entity';
+import { Program } from './entities/program/program.entity';
+import { ProgramRole } from './entities/programRole/program-role.entity';
+import { QAData } from './entities/qadata/qadata.entity';
+import { Role } from './entities/role/role.entity';
+import { Unit } from './entities/unit/unit.entity';
+import { VerificationCodeLog } from './entities/verificationcodelog/verification-code-log.entity';
 
 
 @Module({
@@ -44,7 +68,34 @@ import { CommonService } from './common/common.service';
           username: dbConfig.username,
           password: dbConfig.password,
           database: dbConfig.database,
-          entities: [__dirname + '/**/*.entity{.ts,.js}'],
+          //entities: [__dirname + '/**/*.entity{.ts,.js}'],
+          entities: [
+            Account,
+            AccountLoginLog,
+            AccountRole,
+            ApplyJoinContact,
+            Attachment,
+            CaseAcceptList,
+            CityArea,
+            CodeDtl,
+            HealthPromotion,
+            HealthWeb,
+            HospitalOrgan,
+            KidsCaseBase,
+            Navbar,
+            NavbarContent,
+            News,
+            PGroup,
+            PhoneVerificationCodeLog,
+            PriorityList,
+            Program,
+            ProgramRole,
+            QAData,
+            Role,
+            Unit,
+            VerificationCodeLog,
+
+          ],
           synchronize: false, // 請根據需求設定為 true 或 false
           logging: true, // 啟用查詢日誌
           options: {

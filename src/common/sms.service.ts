@@ -1,16 +1,30 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { CommonService } from './common.service';
-import * as Twilio from 'twilio';
+import axios, { AxiosRequestConfig } from 'axios';
+import * as https from 'https';
 
 @Injectable()
 export class SmsService {
-  private twilioClient: Twilio.Twilio;
-  private phonenumber: string;
+  private readonly phonenumber: string;
+  private readonly account: string;
+  private readonly password: string;
+  private readonly smsApiUrl: string;
 
   constructor(private readonly commonService: CommonService) {
-    const { accountSid, authToken } = this.commonService.getSmsConfig();
-    this.twilioClient = Twilio(accountSid, authToken);
-    
+    const smsConfig = this.commonService.getSmsConfig();
+    this.account = smsConfig.account;
+    this.password = smsConfig.password;
+    this.smsApiUrl = smsConfig.apiUrl;
+  }
+
+  /**
+   * 將文字編碼為 UTF-16BE 格式的 HEX 字串
+   * @param text 傳入的字串
+   * @returns 編碼後的 HEX 字串
+   */
+  private encodeToUTF16BE(text: string): string {
+    const buffer = Buffer.from(text, 'utf16le');
+    return buffer.swap16().toString('hex').toUpperCase();
   }
 
   /**
@@ -18,19 +32,54 @@ export class SmsService {
    * @param to 接收者的手機號碼
    * @param message 要發送的簡訊內容
    */
-  async sendSms(to: string, message: string): Promise<void> {
+  async sendSms(to: string, message: string): Promise<any> {
     try {
-      const from = this.commonService.getSmsConfig().phoneNumber;
-      const response = await this.twilioClient.messages.create({
-        to,
-        from,
-        body: message,
+      const encodedMessage = this.encodeToUTF16BE(message);
+
+      // 配置 HTTPS Agent
+      const httpsAgent = new https.Agent({
+        rejectUnauthorized: true,
+        secureProtocol: 'TLSv1_2_method',
       });
 
-      console.log('SMS 已成功發送:', response.sid);
+      // 配置請求參數
+      const requestConfig: AxiosRequestConfig = {
+        method: 'POST',
+        url: this.smsApiUrl,
+        params: {
+          account: this.account,
+          password: this.password,
+          from_addr_type: '0',
+          from_addr: '',
+          to_addr_type: '0',
+          to_addr: to,
+          msg_expire_time: '0',
+          msg_type: '0',
+          msg_dcs: '8',
+          msg_udhi: '0',
+          msg: encodedMessage,
+        },
+        httpsAgent,
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+      };
+
+
+      // 發送請求
+      const response = await axios(requestConfig);
+
+      // 成功發送
+      return {
+        status: 'success',
+        data: response.data,
+      };
     } catch (error) {
-      console.error('SMS 發送失敗:', error);
-      throw new InternalServerErrorException('無法發送簡訊，請稍後再試。');
+      console.error('SMS 發送失敗:', error.message);
+      throw new InternalServerErrorException(
+        '無法發送簡訊，請稍後再試。',
+        error.response?.data || error.message,
+      );
     }
   }
 }
