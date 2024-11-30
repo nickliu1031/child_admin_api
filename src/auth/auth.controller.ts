@@ -28,7 +28,14 @@ export class AuthController {
 
   @Post('logout')
   async logout(@Session() session: Record<string, any>) {
-    session.destroy(() => {});
+    // 檢查是否存在有效的 Session
+    if (session.user) {
+      session.destroy((err) => {
+        if (err) {
+          throw new Error('Failed to destroy session');
+        }
+      });
+    }
     return { message: 'Logout successful' };
   }
 }
