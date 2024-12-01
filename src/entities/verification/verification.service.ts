@@ -272,7 +272,7 @@ export class VerificationService {
       /***變更幼兒專責醫師***/
       //6.to醫療院所-即時通知原 (舊)醫療院所家長申請變更幼兒專責醫師（成案後）
       case 'ChangeToHosp':
-        subject = `【幼兒幼兒專責醫師制度計畫通知】案件編號${ContacCaseNO}申請變更幼兒專責醫師`;
+        subject = `【幼兒專責醫師制度計畫通知】案件編號${ContacCaseNO}申請變更幼兒專責醫師`;
         html = `
           <p>敬愛的幼兒專責醫師制度計畫夥伴您好：</p>
           <p>通知您，有民眾申請終止與貴院/診所之幼兒專責醫師制度計畫照護服務【案件編號${ContacCaseNO}】，後續可至衛生福利部「幼兒專責醫師媒合平台」
