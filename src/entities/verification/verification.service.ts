@@ -532,23 +532,57 @@ export class VerificationService {
       applyJoinContactId = result.Sno;
     }
 
-    // PriorityList 資料
-    const priorityListData: Partial<PriorityList> = {
-      VERSION: 1,
-      CREATED_BY: 1, // 這裡可以改為動態傳入
-      DATE_CREATED: new Date(),
-      LAST_UPDATED_BY: 1, // 這裡可以改為動態傳入
-      LAST_UPDATED: new Date(),
-      APPLY_JOIN_CONTACT_ID: applyJoinContactId,
-      KIDS_HOPS_CODE: data.kidsHopsCode || null,
-      KIDS_HOPS_NAME: data.kidsHopsName || null,
-      KIDS_DOCTOR_CODE: data.kidsDoctorCode || null,
-      KIDS_DOCTOR_NAME: data.kidsDoctorName || null,
-      SEQ: data.seq || 1,
-    };
-
-    // 儲存到 PriorityList
-    await this.priorityListRepository.save(priorityListData);
+    const plans = [
+      {
+        cityCode: data.plan1CityCode,
+        areaCode: data.plan1AreaCode,
+        kidsHopsCode: data.plan1kidsHopsCode,
+        kidsHospName: data.plan1kidsHopsName,
+        docCode: data.plan1DocCode,
+        docName: data.plan1DocName,
+      },
+      {
+        cityCode: data.plan2CityCode,
+        areaCode: data.plan2AreaCode,
+        kidsHopsCode: data.plan2kidsHopsCode,
+        kidsHospName: data.plan2kidsHopsName,
+        docCode: data.plan2DocCode,
+        docName: data.plan2DocName,
+      },
+      {
+        cityCode: data.plan3CityCode,
+        areaCode: data.plan3AreaCode,
+        kidsHopsCode: data.plan3kidsHopsCode,
+        kidsHospName: data.plan3kidsHopsName,
+        docCode: data.plan3DocCode,
+        docName: data.plan3DocName,
+      },
+    ];
+  
+    for (let i = 0; i < plans.length; i++) {
+      const plan = plans[i];
+  
+      // 檢查必要欄位，如果 kidsHopsCode 為空則跳過
+      if (!plan.kidsHopsCode) {
+        continue;
+      }
+  
+      const priorityListData: Partial<PriorityList> = {
+        VERSION: 1,
+        CREATED_BY: 1,  //由民眾端寫入都帶入1使用者
+        DATE_CREATED: new Date(),
+        LAST_UPDATED_BY: 1,  //由民眾端寫入都帶入1使用者
+        LAST_UPDATED: new Date(),
+        APPLY_JOIN_CONTACT_ID: applyJoinContactId,
+        KIDS_HOPS_CODE: plan.kidsHopsCode,
+        KIDS_HOPS_NAME: plan.kidsHospName, 
+        KIDS_DOCTOR_CODE: plan.docCode,
+        KIDS_DOCTOR_NAME: plan.docName, 
+        SEQ: i + 1, // Plan 的順序 (1, 2, 3)
+      };
+  
+      await this.priorityListRepository.save(priorityListData);
+    }
 
     // 回傳 ContacCaseNO 和 CaseVerifyCode
     return { ContacCaseNO: contacCaseNO, CaseVerifyCode: caseVerifyCode };
