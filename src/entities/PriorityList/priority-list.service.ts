@@ -20,6 +20,6 @@ export class PriorityListService {
   }
 
   async findOne(id: number): Promise<PriorityList> {
-    return this.priorityListRepository.findOneBy({ priorityListId: id });
+    return this.priorityListRepository.findOneBy({ PRIORITY_LIST_ID: id });
   }
 }
