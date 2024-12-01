@@ -129,9 +129,8 @@ export class AccountService {
     }
 
     const salt = await bcrypt.genSalt();
-    const hashedPassword = await bcrypt.hash(password, salt);
-
-    account.PASSWORD_HASH = hashedPassword;
+  
+    account.PASSWORD_HASH = password;
     account.PASSWORD_SALT = salt;
     account.LAST_UPDATED = new Date();
 
