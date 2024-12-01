@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ApplyJoinContact } from './apply-join-contact.entity';
-import { PriorityList } from '../PriorityList/priority-list.entity';
 import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
 import { Account } from '../account/account.entity';
 
@@ -11,8 +10,6 @@ export class ApplyJoinContactService {
   constructor(
     @InjectRepository(ApplyJoinContact)
     private applyJoinContactRepository: Repository<ApplyJoinContact>,
-    @InjectRepository(PriorityList)
-    private priorityRepository: Repository<PriorityList>,
     @InjectRepository(CaseAcceptList)
     private caseAcceptListRepository: Repository<CaseAcceptList>,
     @InjectRepository(Account)

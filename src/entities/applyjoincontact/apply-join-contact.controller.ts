@@ -143,6 +143,11 @@ export class ApplyJoinContactController {
     }
   }
 
+  @Post('updateApplyJoinContactCaseAcceptList')
+  async updateApplyJoinContactCaseAcceptList(@Body() Params: any,) {
+    return this.applyJoinContactService.updateApplyJoinContactCaseAcceptList(Params);
+  }
+
   // @Post('save-apply-join-contact')
   // async saveApplyJoinContact(@Body() data: any): Promise<void> {
   //   await this.applyJoinContactService.saveApplyJoinContact(data);
