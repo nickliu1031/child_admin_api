@@ -172,12 +172,13 @@ export class AccountService {
 
   // 檢查驗證碼是否在有效期內
   async validateVerificationCode(
-    email: string,
+    username: string,
     verificationCode: string,
   ): Promise<void> {
+    const account = await this.findFirst(username);
     const log = await this.verificaioncodelogRepository.findOne({
       where: {
-        Email: email,
+        Email: account.EMAIL,
         VerificationCode: verificationCode,
         IsValid: true,
       },

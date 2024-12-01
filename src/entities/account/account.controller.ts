@@ -72,13 +72,12 @@ export class AccountController {
     @Body()
     {
       username,
-      email,
       verificationCode,
       password,
-    }: { username: string; email: string; verificationCode: string; password: string },
+    }: { username: string; verificationCode: string; password: string },
   ) {
     // 驗證驗證碼
-    await this.accountService.validateVerificationCode(email, verificationCode);
+    await this.accountService.validateVerificationCode(username, verificationCode);
     
     // 更新密碼
     const updatedAccount = await this.accountService.updatePassword(username, password);
