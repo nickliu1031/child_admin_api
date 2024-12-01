@@ -33,7 +33,8 @@ import { CityArea } from './entities/cityarea/cityarea.entity';
 import { CodeDtl } from './entities/codedtl/code-dtl.entity';
 import { HealthPromotion } from './entities/healthPromotion/health-promotion.entity';
 import { HealthWeb } from './entities/healthWeb/health-web.entity';
-import { HospitalOrgan } from './entities/hospitalorgan/hospital-organ.entity';
+import { HospitalOrgan } from './entities/hospitalorgan/hospital-organ.entity'; 
+import { HospitalDoctor } from './entities/hospitalorgan/HospitalDoctor.entity'; 
 import { KidsCaseBase } from './entities/kidsCaseBase/kids-case-base.entity';
 import { Navbar } from './entities/navbar/navbar.entity';
 import { NavbarContent } from './entities/navbarContent/navbar-content.entity';
@@ -85,6 +86,7 @@ import * as session from 'express-session';
             HealthPromotion,
             HealthWeb,
             HospitalOrgan,
+            HospitalDoctor,
             KidsCaseBase,
             Navbar,
             NavbarContent,
