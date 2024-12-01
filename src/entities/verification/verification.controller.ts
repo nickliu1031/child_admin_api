@@ -18,22 +18,24 @@ export class VerificationController {
 
   @Post('submit')
   async onSubmit(
-    @Body() applyJoinContactData: Partial<ApplyJoinContact>,
+    //@Body() applyJoinContactData: Partial<ApplyJoinContact>,
+    @Body() body: any,
   ): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
     try {
       // 執行資料驗證
       if (
-        !applyJoinContactData.ContactName ||
-        !applyJoinContactData.ContacteMail
+        !body.contactName || 
+        !body.contactEmail
       ) {
         throw new BadRequestException('必填欄位缺失');
       }
       // 檢查是否唯一約束
       const existingContact =
         await this.verificationService.findApplyJoinContact(
-          applyJoinContactData.ContacteMail,
-          applyJoinContactData.KidsBD,
-          applyJoinContactData.parity,
+          body.contactEmail,
+          body.childBirthDate,
+          body.parity,
+          body.parity_num,
         );
       if (existingContact) {
         throw new BadRequestException(
@@ -42,7 +44,7 @@ export class VerificationController {
       }
       // 呼叫服務儲存資料
       return this.verificationService.saveApplyJoinContact(
-        applyJoinContactData,
+        body,
       );
     } catch (error) {
       if (error instanceof BadRequestException) {

@@ -456,9 +456,10 @@ export class VerificationService {
     email: string,
     kidsBD: Date,
     parity: string,
+    parity_num: number,
   ): Promise<ApplyJoinContact | undefined> {
     return this.applyJoinContactRepository.findOne({
-      where: { ContacteMail: email, KidsBD: kidsBD, parity: parity },
+      where: { ContacteMail: email, KidsBD: kidsBD, parity: parity, parity_num: parity_num },
     });
   }
 
@@ -505,6 +506,7 @@ export class VerificationService {
 
 
       CreateDT: new Date(),
+      caseType: "1",  //新案申請
 
     };
 
