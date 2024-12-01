@@ -76,18 +76,27 @@ export class AccountController {
       password,
     }: { username: string; verificationCode: string; password: string },
   ) {
-    // 驗證驗證碼
-    await this.accountService.validateVerificationCode(username, verificationCode);
-    
-    // 更新密碼
-    const updatedAccount = await this.accountService.updatePassword(username, password);
+      try {
+        // 驗證驗證碼
+        await this.accountService.validateVerificationCode(username, verificationCode);
+        
+        // 更新密碼
+        const updatedAccount = await this.accountService.updatePassword(username, password);
 
-    return {
-      message: '密碼變更完成，請重新登入',
-      account: {
-        username: updatedAccount.USERNAME,
-        email: updatedAccount.EMAIL,
-      },
-    };
+        
+        return {
+          success: true,
+          message: '',
+          object: []
+          
+        };
+
+      } catch (error) {
+        return {
+          success: false,
+          message: '密碼變更失敗:' + error.message,
+          object: [],
+        };
+      }
   }
 }
