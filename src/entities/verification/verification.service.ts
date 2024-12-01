@@ -12,6 +12,7 @@ import { VerificationCodeLog } from '../verificationcodelog/verification-code-lo
 import { PhoneVerificationCodeLog } from '../Phoneverificationcodelog/phoneverification-code-log.entity';
 import { PriorityList } from '../PriorityList/priority-list.entity';
 import { SmsService } from '../../common/sms.service';
+import { ApplyJoinContactService } from '../applyjoincontact/apply-join-contact.service';
 
 @Injectable()
 export class VerificationService {
@@ -25,7 +26,8 @@ export class VerificationService {
     @InjectRepository(PriorityList)
     private readonly priorityListRepository: Repository<PriorityList>,
     private readonly mailerService: MailerService, // 使用 NestJS 的 MailerService 發送郵件
-    private smsService: SmsService
+    private smsService: SmsService,
+    private readonly applyJoinContactService: ApplyJoinContactService,
   ) {
   }
 
@@ -408,7 +410,7 @@ export class VerificationService {
     });
 
     if (!log) {
-      throw new BadRequestException('驗證碼無效或已過期');
+      throw new BadRequestException('Email驗證碼無效或已過期');
     }
 
     const now = new Date();
@@ -417,7 +419,7 @@ export class VerificationService {
     // 檢查是否超過 10 分鐘
     const diff = (now.getTime() - createdAt.getTime()) / 1000 / 60; // 時間差（分鐘）
     if (diff > 10) {
-      throw new BadRequestException('驗證碼已過期');
+      throw new BadRequestException('Email驗證碼已過期');
     }
   }
 
@@ -628,4 +630,6 @@ export class VerificationService {
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
   }
+
+
 }

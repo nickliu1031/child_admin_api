@@ -1,10 +1,11 @@
 import { Controller, Post, Body, BadRequestException } from '@nestjs/common';
 import { VerificationService } from './verification.service';
 import { ApplyJoinContact } from '../../entities/applyjoincontact/apply-join-contact.entity';
+import { ApplyJoinContactService } from '../applyjoincontact/apply-join-contact.service';
 
 @Controller('verification')
 export class VerificationController {
-  constructor(private readonly verificationService: VerificationService) {}
+  constructor(private readonly verificationService: VerificationService,private readonly applyjoincontactService: ApplyJoinContactService) {}
 
   @Post('send-verification-code')
   async sendVerificationCode(@Body('email') email: string): Promise<void> {
@@ -29,6 +30,15 @@ export class VerificationController {
       ) {
         throw new BadRequestException('必填欄位缺失');
       }
+
+      //手機驗證碼有效性檢核
+      await this.verificationService.validatePhoneVerificationCode(body.contactTel, body.contactTelVerify);
+      
+      //Email驗證碼有效性檢核
+      await this.verificationService.validateVerificationCode(body.contactEmail, body.verificationCode);
+      
+
+    
       // 檢查是否唯一約束
       const existingContact =
         await this.verificationService.findApplyJoinContact(
@@ -112,6 +122,19 @@ export class VerificationController {
       throw new BadRequestException('發送完成信件失敗');
     }
 
+  }
+
+  @Post('findphonenumber')
+  async findphonenumber(
+    @Body() body: any,
+  ): Promise<any> {
+    //手機驗證碼有效性檢核
+    await this.verificationService.validatePhoneVerificationCode(body.contactTel, body.contactTelVerify);
+
+    // 呼叫查詢手機號碼相關申請案件
+    return this.applyjoincontactService.findPhonenumber(
+      body,
+    );
   }
 
   // @Post('send-finish-email')

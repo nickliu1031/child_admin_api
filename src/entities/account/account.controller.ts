@@ -1,22 +1,26 @@
-import { Controller, Get, Post, Query, Body } from '@nestjs/common';
+import { Controller, Get, Post, Query, Body, HttpException, HttpStatus } from '@nestjs/common';
 import { AccountService } from './account.service';
 import { Account } from './account.entity';
+import { VerificationService } from '../verification/verification.service';
 
 @Controller('account')
 export class AccountController {
-  constructor(private readonly accountService: AccountService) { }
+  constructor(
+    private readonly accountService: AccountService, 
+    private readonly verificationService: VerificationService
+  ) { }
 
-  @Post()
-  async create(@Body() data: Partial<Account>): Promise<Account> {
-    console.log(data);
-    return this.accountService.create(data);
-  }
+  // @Post()
+  // async create(@Body() data: Partial<Account>): Promise<Account> {
+  //   console.log(data);
+  //   return this.accountService.create(data);
+  // }
 
-  @Post('change-password')
-  async chPassword(@Body() data: Partial<Account>): Promise<Account> {
-    console.log(data);
-    return this.accountService.create(data);
-  }
+  // @Post('change-password')
+  // async chPassword(@Body() data: Partial<Account>): Promise<Account> {
+  //   console.log(data);
+  //   return this.accountService.create(data);
+  // }
 
   @Get()
   async findAll(): Promise<Account[]> {
@@ -31,5 +35,55 @@ export class AccountController {
   @Post('search')
   async search(@Body() searchParams: any) {
     return this.accountService.search(searchParams);
+  }
+
+
+  //第一次登入檢核
+  @Post('check-first-login')
+  async checkFirstLogin(@Body() { username }: { username: string }) {
+    const account = await this.accountService.findFirst(username);
+
+    if (!account) {
+      throw new HttpException('Account not found', HttpStatus.NOT_FOUND);
+    }
+
+    if (!account.PASSWORD_SALT) {
+      return {
+        message: '第一次登入，請點擊發送驗證碼.',
+        email: account.EMAIL,
+        isFirstLogin: true,
+      };
+    }
+
+    return {
+      message: '第一次登入.',
+      isFirstLogin: false,
+    };
+  }
+
+  // 驗證碼驗證並更新密碼
+  @Post('set-password')
+  async setPassword(
+    @Body()
+    {
+      username,
+      email,
+      verificationCode,
+      password,
+    }: { username: string; email: string; verificationCode: string; password: string },
+  ) {
+    // 驗證驗證碼
+    await this.verificationService.validateVerificationCode(email, verificationCode);
+    
+    // 更新密碼
+    const updatedAccount = await this.accountService.updatePassword(username, password);
+
+    return {
+      message: '密碼變更完成，請重新登入',
+      account: {
+        username: updatedAccount.USERNAME,
+        email: updatedAccount.EMAIL,
+      },
+    };
   }
 }
