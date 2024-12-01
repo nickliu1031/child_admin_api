@@ -1,14 +1,20 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Account } from './account.entity';
 import * as bcrypt from 'bcrypt';
+import { VerificationCodeLog } from '../verificationcodelog/verification-code-log.entity';
+import { MailerService } from '@nestjs-modules/mailer';
+import * as crypto from 'crypto'; // 用於生成隨機案件驗證碼
 
 @Injectable()
 export class AccountService {
   constructor(
     @InjectRepository(Account)
     private accountRepository: Repository<Account>,
+    @InjectRepository(VerificationCodeLog)
+    private verificaioncodelogRepository: Repository<VerificationCodeLog>,
+    private readonly mailerService: MailerService, // 使用 NestJS 的 MailerService 發送郵件
   ) {}
 
   // async create(data: Partial<Account>): Promise<Account> {
@@ -131,4 +137,67 @@ export class AccountService {
 
     return this.accountRepository.save(account);
   }
+
+  // 生成隨機驗證碼
+  private generateVerificationCode(): string {
+    return crypto.randomInt(100000, 999999).toString(); // 生成六位隨機數字驗證碼
+  }
+
+  // 發送信箱密碼變更驗證碼
+  async sendVerificationCode(username: string){
+    const account = await this.findFirst(username);
+
+    if (!account) {
+      throw new Error('找不到此使用者帳號');
+    }
+
+    if (!account.EMAIL) {
+      const verificationCode = this.generateVerificationCode();
+      await this.verificaioncodelogRepository.save({
+        Email: account.EMAIL,
+        VerificationCode: verificationCode,
+        CreatedAt: new Date(),
+        IsValid: true, // 初始設定為有效
+      });
+
+      // 發送 Email
+      await this.mailerService.sendMail({
+        to: account.EMAIL,
+        subject: '幼兒專責系統首次登入帳號驗證碼',
+        text: `您的 幼兒專責系統 帳號驗證碼是：${verificationCode}，此信件認證碼將於10分鐘後失效，敬請儘速完成登入密碼變更作業。此為系統自動發送，請勿直接回覆。 `,
+      });
+    }
+    
+  }
+
+  // 檢查驗證碼是否在有效期內
+  async validateVerificationCode(
+    email: string,
+    verificationCode: string,
+  ): Promise<void> {
+    const log = await this.verificaioncodelogRepository.findOne({
+      where: {
+        Email: email,
+        VerificationCode: verificationCode,
+        IsValid: true,
+      },
+      order: {
+        CreatedAt: 'DESC', // 按照最新的記錄進行檢查
+      },
+    });
+
+    if (!log) {
+      throw new BadRequestException('Email驗證碼無效或已過期');
+    }
+
+    const now = new Date();
+    const createdAt = log.CreatedAt;
+
+    // 檢查是否超過 10 分鐘
+    const diff = (now.getTime() - createdAt.getTime()) / 1000 / 60; // 時間差（分鐘）
+    if (diff > 10) {
+      throw new BadRequestException('Email驗證碼已過期');
+    }
+  }
+    
 }

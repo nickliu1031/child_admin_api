@@ -1,13 +1,12 @@
 import { Controller, Get, Post, Query, Body, HttpException, HttpStatus } from '@nestjs/common';
 import { AccountService } from './account.service';
 import { Account } from './account.entity';
-import { VerificationService } from '../verification/verification.service';
+
 
 @Controller('account')
 export class AccountController {
   constructor(
-    private readonly accountService: AccountService, 
-    private readonly verificationService: VerificationService
+    private readonly accountService: AccountService,
   ) { }
 
   // @Post()
@@ -61,6 +60,12 @@ export class AccountController {
     };
   }
 
+  // 發送密碼變更驗證碼
+  @Post('send-password-VerificationCode')
+  async sendPasswordVerificationCode(useraccount: string){
+    const verificationCode = this.accountService.sendVerificationCode(useraccount);
+  }
+
   // 驗證碼驗證並更新密碼
   @Post('set-password')
   async setPassword(
@@ -73,7 +78,7 @@ export class AccountController {
     }: { username: string; email: string; verificationCode: string; password: string },
   ) {
     // 驗證驗證碼
-    await this.verificationService.validateVerificationCode(email, verificationCode);
+    await this.accountService.validateVerificationCode(email, verificationCode);
     
     // 更新密碼
     const updatedAccount = await this.accountService.updatePassword(username, password);
