@@ -462,7 +462,7 @@ export class VerificationService {
     });
   }
 
-  // 儲存資料到 ApplyJoinContact
+  // 民眾申請儲存資料到 ApplyJoinContact
   async saveApplyJoinContact(
     data: any,
   ): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
