@@ -377,6 +377,184 @@ export class ApplyJoinContactService {
       };
   }
 
+  async findBureau(
+    //hospCode: string,
+    caseNumber: string,
+    //caseVerificationCode: string,
+  ): Promise<any> {
+    //return this.applyJoinContactRepository
+    const result = await this.applyJoinContactRepository
+      .createQueryBuilder('apply')
+      .leftJoinAndSelect(
+        'CODE_DTL',
+        'code',
+        'apply.ContactStatus = code.CODE_NO AND code.CODE_ID = :codeId',
+        {
+          codeId: 'CONTACT_STATUS',
+        },
+      )
+      .leftJoin(
+        'PRIORITY_LIST',
+        'priority',
+        'apply.Sno = priority.APPLY_JOIN_CONTACT_ID',
+      )
+      .leftJoin(
+        'CASE_ACCEPT_LIST',
+        'caseAccept',
+        'priority.PRIORITY_LIST_ID = caseAccept.PRIORITY_LIST_ID',
+      )
+      .leftJoin(
+        'CODE_DTL',
+        'caseStatusCode',
+        'caseAccept.STATUS = caseStatusCode.CODE_NO AND caseStatusCode.CODE_ID = :caseAcceptStatusId',
+        {
+          caseAcceptStatusId: 'CASE_ACCEPT_LIST_STATUS',
+        },
+      )
+      .leftJoin(
+        'HospitalOrgan',
+        'hosporgan',
+        'hosporgan.OrganCode = priority.KIDS_HOPS_CODE',
+        {
+          caseAcceptStatusId: 'CASE_ACCEPT_LIST_STATUS',
+        },
+      )
+      .select([
+        // 明確指定欄位別名，避免自動添加 apply_ 前綴
+        'apply.Sno AS Sno',
+        'apply.ContacCaseNO AS ContacCaseNO',
+        'apply.Relation AS Contactrelation',
+        'apply.ContactName AS ContactName',
+        'apply.Nationality AS MomNationality',
+        'apply.MomIdno AS Kidmontherid',
+        'apply.ContactTel AS ContactTel',
+        'apply.CaseVerifyCode AS ContactTelVerify',
+        'apply.ContacteMail AS ContacteMail',
+        'apply.CaseVerifyCode AS CaseVerifyCode',
+        'apply.isborn AS IsBorn',
+        'apply.ChildName AS KidName',
+        'apply.ChildIdno AS KidId',
+        'apply.kid_no_census AS KidNoCensus',
+        'CONVERT(VARCHAR(10),apply.KidsBD,126) AS kidbirthdate',
+        'RTRIM(apply.parity) AS Parity',
+        'apply.parity_num AS ParityNum',
+        'RTRIM(apply.LivingCityCode) AS LivingCityCode',
+        'RTRIM(apply.LivingAreaCode) AS LivingAreaCode',
+        'RTRIM(apply.LivingAdress) AS LivingAdress',
+        'RTRIM(apply.RegCityCode) AS RegCityCode',
+        'RTRIM(apply.RegAreaCode) AS RegAreaCode',
+        'RTRIM(apply.RegAddress) AS RegAddress',
+        'CONVERT(VARCHAR(10),apply.CreateDT,126) AS CreateDT',
+        'apply.ContactStatus AS ContactStatus',
+        'apply.CloseReason AS CloseReason',
+        'apply.TransferHospsCode AS TransferHospsCode',
+        'apply.TransferHospsName AS TransferHospsName',
+        'apply.TransferHospsDT AS TransferHospsDT',
+        'apply.ProcessUnit AS ProcessUnit',
+        'apply.ModifyDT AS ModifyDT',
+        'apply.ModifyUser AS ModifyUser',
+        //'apply.ChildSex AS ChildSex', 
+        'apply.OldCaseId AS OldCaseId',
+        'apply.ContactIdno AS ContactIdno',
+        'CONVERT(VARCHAR(10),apply.ChildBrDt,126) AS ChildBrDt',
+        'apply.caseType AS caseType',
+        'apply.ChildName AS ChildName',
+        // 取得 CODE_DTL 的描述，並指定別名
+        'code.CODE_DTL_DESC AS ContactStatusDesc',
+        // PRIORITY_LIST
+        'priority.PRIORITY_LIST_ID AS PriorityListId',
+        'priority.SEQ AS Seq',
+        'hosporgan.OrganCityCode AS hosp_city_area_a',
+        'hosporgan.OrganAreaCode AS hosp_city_area_b',
+        'priority.KIDS_HOPS_CODE AS KidsHopsCode',
+        'priority.KIDS_HOPS_NAME AS KidsHopsName',
+        'priority.KIDS_DOCTOR_CODE AS KidsDoctorCode',
+        'priority.KIDS_DOCTOR_NAME AS KidsDoctorName',
+        // CASE_ACCEPT_LIST
+        'caseAccept.STATUS AS CaseAcceptStatus',
+        'caseAccept.STATUS_OTHER AS StatusOther',
+        'caseAccept.CREATED_BY_HEALTH AS CreatedByHealth',
+        'caseStatusCode.CODE_DTL_DESC AS CaseAcceptStatusDesc',
+      ])
+      .where('apply.ContacCaseNO = :caseNumber', { caseNumber })
+      .andWhere('priority.SEQ <= :seq', { seq: '3' })   //只取前3家
+      // .andWhere('apply.CaseVerifyCode = :caseVerificationCode', {
+      //   caseVerificationCode,
+      // })
+      //.getRawOne();
+      .orderBy('priority.SEQ', 'ASC') // 按 SEQ 排序
+      .getRawMany();
+
+      
+
+      if (result.length <= 0 ) throw { success: true, message: 'no data', object: [] }
+
+      const mainApplyData = result[0];
+
+      const priorityData = result.reduce((acc: any, row: any) => {
+        if (row.Seq) {
+          acc[`p${row.Seq}_hosp_city_area_a`] = row.hosp_city_area_a || '';
+          acc[`p${row.Seq}_hosp_city_area_b`] = row.hosp_city_area_b || '';
+          acc[`p${row.Seq}_hosp_code`] = row.KidsHopsCode || '';
+          acc[`p${row.Seq}_childDoc`] = row.KidsDoctorCode || '';
+          acc[`p${row.Seq}_application_status_desc`] = row.CaseAcceptStatusDesc || ''; 
+          acc[`p${row.Seq}_rejectionReasonDesc`] = row.StatusOther; // 預設為空，後續可由用戶輸入
+        }
+        return acc;
+      }, {});
+
+      return {
+        Sno: mainApplyData.Sno,
+        ContacCaseNO: mainApplyData.ContacCaseNO,
+        contactRelation: mainApplyData.Contactrelation,
+        contactName: mainApplyData.ContactName,
+        momNationality: mainApplyData.MomNationality,
+        momIdno: mainApplyData.Kidmontherid,
+        contactTel: mainApplyData.ContactTel,
+        contactTelVerify: mainApplyData.ContactTelVerify,
+        contactEmail: mainApplyData.ContacteMail,
+        caseVerifyCode: mainApplyData.CaseVerifyCode,
+        isborn: mainApplyData.IsBorn,
+        childBornDate: mainApplyData.ChildBrDt, //預產日期
+        childName: mainApplyData.KidName,
+        childId: mainApplyData.KidId,
+        childBirthDate: mainApplyData.kidbirthdate,
+        parity: mainApplyData.Parity,
+        parity_num: mainApplyData.ParityNum,
+        livingCityCode: mainApplyData.LivingCityCode,
+        livingAreaCode: mainApplyData.LivingAreaCode,
+        livingAdress: mainApplyData.LivingAdress,
+        regCityCode: mainApplyData.RegCityCode,
+        regAreaCode: mainApplyData.RegAreaCode,
+        regAddress: mainApplyData.RegAddress,
+        // hosp_city_area_a: mainApplyData.hosp_city_area_a,
+        // hosp_city_area_b: mainApplyData.hosp_city_area_b,
+        // hosp_code: mainApplyData.KidsHopsCode,
+        // hosp_name: mainApplyData.KidsHopsName,
+        // childDoc: mainApplyData.KidsDoctorCode,
+        // childDocName: mainApplyData.KidsDoctorName,
+        // application_status: mainApplyData.CaseAcceptStatus,
+        // application_status_desc: mainApplyData.CaseAcceptStatusDesc,
+        // rejectionReasonDesc: mainApplyData.StatusOther,
+        KidNoCensus: mainApplyData.KidNoCensus,
+        CreateDT: mainApplyData.CreateDT,
+        ContactStatus: mainApplyData.ContactStatus,
+        CloseReason: mainApplyData.CloseReason,
+        ProcessUnit: mainApplyData.ProcessUnit,
+        ModifyDT: mainApplyData.ModifyDT,
+        ModifyUser: mainApplyData.ModifyUser,
+        OldCaseId: mainApplyData.OldCaseId,
+        //ChildSex: mainApplyData.ChildSex,
+        CaseType: mainApplyData.caseType,
+        LivingAdressZip: mainApplyData.LivingAdressZip,
+        ContactStatusDesc: mainApplyData.ContactStatusDesc,
+        PriorityListId: mainApplyData.PriorityListId,
+        Seq: mainApplyData.Seq,
+        CreatedByHealth: mainApplyData.CreatedByHealth,
+        ...priorityData
+      };
+  }
+
   async findPhonenumber(
     phonenumber: string,
   ): Promise<any> {
@@ -763,7 +941,7 @@ export class ApplyJoinContactService {
     //若為衛生局,增加寫入一筆預約院所
     if (data.ProcessUnit == "1") // 1:衛生局 /2: 醫療院所
     {
-      
+
     }
     
   }
