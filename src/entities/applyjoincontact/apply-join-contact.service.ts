@@ -323,7 +323,7 @@ export class ApplyJoinContactService {
         contactEmail: mainApplyData.ContacteMail,
         caseVerifyCode: mainApplyData.CaseVerifyCode,
         isborn: mainApplyData.IsBorn,
-        childBornDate: mainApplyData.ChildBrDt.splice(0,10), //預產日期
+        childBornDate: mainApplyData.ChildBrDt.slice(0,10), //預產日期
         childName: mainApplyData.KidName,
         childId: mainApplyData.KidId,
         childBirthDate: mainApplyData.kidbirthdate,
@@ -345,11 +345,11 @@ export class ApplyJoinContactService {
         application_status_desc: mainApplyData.CaseAcceptStatusDesc,
         rejectionReasonDesc: mainApplyData.StatusOther,
         KidNoCensus: mainApplyData.KidNoCensus,
-        CreateDT: mainApplyData.CreateDT.splice(0,10),
+        CreateDT: mainApplyData.CreateDT.slice(0,10),
         ContactStatus: mainApplyData.ContactStatus,
         CloseReason: mainApplyData.CloseReason,
         ProcessUnit: mainApplyData.ProcessUnit,
-        ModifyDT: mainApplyData.ModifyDT.splice(0,10),
+        ModifyDT: mainApplyData.ModifyDT.slice(0,10),
         ModifyUser: mainApplyData.ModifyUser,
         OldCaseId: mainApplyData.OldCaseId,
         //ChildSex: mainApplyData.ChildSex,
