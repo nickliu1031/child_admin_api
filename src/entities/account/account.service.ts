@@ -151,7 +151,7 @@ export class AccountService {
       throw new Error('找不到此使用者帳號');
     }
 
-    if (!account.EMAIL) {
+    if (account.EMAIL) {
       const verificationCode = this.generateVerificationCode();
       await this.verificaioncodelogRepository.save({
         Email: account.EMAIL,
