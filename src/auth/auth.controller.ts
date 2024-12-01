@@ -18,9 +18,7 @@ export class AuthController {
     }
 
     session.user = {
-      id: user.ACCOUNT_ID,
-      username: user.USERNAME,
-      cName: user.C_NAME,
+      username: user.useraccount
     };
 
     return this.authService.login(user);

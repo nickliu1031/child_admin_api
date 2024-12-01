@@ -19,11 +19,13 @@ export class AuthService {
 
   async login(user: any) {
     return {
-      username: user.USERNAME,
-      userId: user.ACCOUNT_ID,
-      cName: user.C_NAME,
-      unitId: user.UNIT_ID,
-      roleType: user.ROLE_TYPE,
+      useraccount: user.useraccount,
+      username: user.username,
+      priorityHospcode: user.priorityHospcode,
+      TransferHospsName: user.TransferHospsName,
+      priorityCitycode: user.priorityCitycode,
+      priorityAreacode: user.priorityAreacode,
+      ProcessUnit: user.ProcessUnit
     };
   }
 }

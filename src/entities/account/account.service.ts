@@ -49,8 +49,8 @@ export class AccountService {
     pass: string,
   ): Promise<{ 
     useraccount: number; 
-    PASSWORD_SALT: string; 
-    PASSWORD_HASH: string; 
+    //PASSWORD_SALT: string; 
+    //PASSWORD_HASH: string; 
     priorityHospcode: string; 
     TransferHospsName: string; 
     priorityCitycode: string; 
@@ -66,8 +66,7 @@ export class AccountService {
       )
       .select([
         'account.USERNAME AS useraccount',
-        'account.PASSWORD_HASH AS PASSWORD_HASH',
-        'account.PASSWORD_SALT AS PASSWORD_SALT',
+        'account.C_NAME AS username',
         'hospitalOrgan.OrganCode AS priorityHospcode',
         'hospitalOrgan.OrganName AS TransferHospsName',
         'hospitalOrgan.OrganCityCode AS priorityCitycode',
@@ -100,7 +99,10 @@ export class AccountService {
     console.log(user);
     if (user) {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { PASSWORD_HASH, PASSWORD_SALT, ...result } = user;
+      const { 
+        //PASSWORD_HASH, 
+        //PASSWORD_SALT, 
+        ...result } = user;
       return result;
     }
     return null;
