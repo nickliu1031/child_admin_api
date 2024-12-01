@@ -62,8 +62,8 @@ export class AccountController {
 
   // 發送密碼變更驗證碼
   @Post('send-password-VerificationCode')
-  async sendPasswordVerificationCode(useraccount: string){
-    const verificationCode = this.accountService.sendVerificationCode(useraccount);
+  async sendPasswordVerificationCode(@Body() { username }: { username: string }){
+    const verificationCode = this.accountService.sendVerificationCode(username);
   }
 
   // 驗證碼驗證並更新密碼
