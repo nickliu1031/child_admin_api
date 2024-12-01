@@ -3,33 +3,35 @@ import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
 @Entity('CASE_ACCEPT_LIST')
 export class CaseAcceptList {
   @PrimaryGeneratedColumn()
-  caseAcceptListId: number;
+  CASE_ACCEPT_LIST_ID: number;
 
   @Column({ type: 'numeric', precision: 5, scale: 0, default: 0 })
-  version: number;
+  VERSION: number;
+
+  @Column({ type: 'numeric', precision: 10, scale: 0 })
+  CREATED_BY: number;
 
   @Column({ type: 'datetime' })
-  dateCreated: Date;
+  DATE_CREATED: Date;
 
   @Column({ type: 'numeric', precision: 10, scale: 0 })
-  lastUpdatedBy: number;
+  LAST_UPDATED_BY: number;
 
   @Column({ type: 'datetime' })
-  lastUpdated: Date;
+  LAST_UPDATED: Date;
 
   @Column({ type: 'numeric', precision: 10, scale: 0 })
-  applyJoinContactId: number;
+  APPLY_JOIN_CONTACT_ID: number;
 
   @Column({ type: 'numeric', precision: 10, scale: 0 })
-
-  priorityListId: number;
+  PRIORITY_LIST_ID: number;
 
   @Column({ type: 'nvarchar', length: 1 })
-  status: string;
+  STATUS: string;
 
   @Column({ type: 'nvarchar', length: 200 })
-  statusOther: string;
+  STATUS_OTHER: string;
 
   @Column({ type: 'bit' })
-  createdByHealth: boolean;
+  CREATED_BY_HEALTH: boolean;
 }

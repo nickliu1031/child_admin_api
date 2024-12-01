@@ -2,12 +2,21 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ApplyJoinContact } from './apply-join-contact.entity';
+import { PriorityList } from '../PriorityList/priority-list.entity';
+import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
+import { Account } from '../account/account.entity';
 
 @Injectable()
 export class ApplyJoinContactService {
   constructor(
     @InjectRepository(ApplyJoinContact)
     private applyJoinContactRepository: Repository<ApplyJoinContact>,
+    @InjectRepository(PriorityList)
+    private priorityRepository: Repository<PriorityList>,
+    @InjectRepository(CaseAcceptList)
+    private caseAcceptListRepository: Repository<CaseAcceptList>,
+    @InjectRepository(Account)
+    private accountRepository: Repository<Account>
   ) { }
 
   // 創建新記錄
@@ -691,7 +700,72 @@ export class ApplyJoinContactService {
     return query.getRawMany(); // 使用 getRawMany() 回傳手動指定的欄位
   }
 
+  //醫療院所/衛生局回寫
+  async updateApplyJoinContactCaseAcceptList(
+    data: any,
+  ): Promise<void> {
+
+    // 找出 ApplyJoinContact 對應的 Sno
+    const applyJoinContact = await this.applyJoinContactRepository.findOneBy({
+      ContacCaseNO: data.ContacCaseNO,
+    });
+
+    if (!applyJoinContact) {
+      throw new Error(`找不到案 ${data.ContacCaseNO} .`);
+    }
+
+    // 計算 caseAcceptList 的 VERSION
+    const existingCaseAcceptList = await this.caseAcceptListRepository.findOneBy({
+      PRIORITY_LIST_ID: data.PriorityListId,
+    });
+
+    const newVersion = existingCaseAcceptList ? existingCaseAcceptList.VERSION + 1 : 1;
+
+    const account  = await this.accountRepository.findOneBy({
+      USERNAME: data.useraccount,
+    });
+
+    if (!account) {
+      throw new Error(`Account with USERNAME ${data.childDoc} not found.`);
+    }
   
+    const createdBy = account.ACCOUNT_ID;
+
+    const completeData: any = {
+      VERSION: newVersion,
+      CREATED_BY: createdBy,
+      DATE_CREATED: new Date(),
+      LAST_UPDATED_BY: createdBy,
+      LAST_UPDATED: new Date(),
+      APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+      PRIORITY_LIST_ID: data.PriorityListId,
+      STATUS: data.application_status,
+      STATUS_OTHER: data.rejectionReasonDesc || null
+    }
+
+
+    // 儲存資料至 CaseAcceptList 表
+    if (existingCaseAcceptList) {
+      await this.caseAcceptListRepository.update(
+        {
+          PRIORITY_LIST_ID: existingCaseAcceptList.PRIORITY_LIST_ID,
+          APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+        },
+        {
+          ...completeData,
+        },
+      );
+    } else {
+      // 插入新資料
+      await this.caseAcceptListRepository.insert({
+        ...completeData,
+        APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+      });
+    }
+    
+  }
+
+
 
   // 插入或更新 ApplyJoinContact 資料
   //   async saveApplyJoinContact(data: Partial<ApplyJoinContact>): Promise<void> {

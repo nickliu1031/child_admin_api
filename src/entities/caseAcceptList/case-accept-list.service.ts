@@ -20,6 +20,6 @@ export class CaseAcceptListService {
   }
 
   async findOne(id: number): Promise<CaseAcceptList> {
-    return this.caseAcceptListRepository.findOneBy({ caseAcceptListId: id });
+    return this.caseAcceptListRepository.findOneBy({ CASE_ACCEPT_LIST_ID: id });
   }
 }
