@@ -35,14 +35,51 @@ export class AccountService {
     return this.accountRepository.findOneBy({ ACCOUNT_ID: accountId });
   }
 
+  // async findByUsername(
+  //   username: string,
+  //   pass: string,
+  // ): Promise<Account | undefined> {
+  //   return this.accountRepository.findOne({
+  //     where: { USERNAME: username, PASSWORD_HASH: pass },
+  //   });
+  // }
+
   async findByUsername(
     username: string,
     pass: string,
-  ): Promise<Account | undefined> {
-    return this.accountRepository.findOne({
-      where: { USERNAME: username, PASSWORD_HASH: pass },
-    });
+  ): Promise<{ 
+    useraccount: number; 
+    PASSWORD_SALT: string; 
+    PASSWORD_HASH: string; 
+    priorityHospcode: string; 
+    TransferHospsName: string; 
+    priorityCitycode: string; 
+    priorityAreacode: string;
+    ProcessUnit: string;
+   } | undefined> {
+    return this.accountRepository
+      .createQueryBuilder('account')
+      .leftJoin(
+        'HospitalOrgan',
+        'hospitalOrgan',
+        'hospitalOrgan.OrganSno = account.UNIT_ID',
+      )
+      .select([
+        'account.USERNAME AS useraccount',
+        'account.PASSWORD_HASH AS PASSWORD_HASH',
+        'account.PASSWORD_SALT AS PASSWORD_SALT',
+        'hospitalOrgan.OrganCode AS priorityHospcode',
+        'hospitalOrgan.OrganName AS TransferHospsName',
+        'hospitalOrgan.OrganCityCode AS priorityCitycode',
+        'hospitalOrgan.OrganAreaCode AS priorityAreacode',
+        'hospitalOrgan.OrganRole AS ProcessUnit'
+      ])
+      .where('account.USERNAME = :username', { username })
+      .andWhere('account.PASSWORD_HASH = :pass', { pass })
+      .getRawOne();
   }
+
+  
 
   async search(searchParams: any) {
     const query = this.accountRepository

@@ -730,8 +730,8 @@ export class ApplyJoinContactService {
 
     const completeData: any = {
       VERSION: newVersion,
-      CREATED_BY: createdBy,
-      DATE_CREATED: new Date(),
+      //CREATED_BY: createdBy,
+      //DATE_CREATED: new Date(),
       LAST_UPDATED_BY: createdBy,
       LAST_UPDATED: new Date(),
       APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
@@ -758,6 +758,12 @@ export class ApplyJoinContactService {
         ...completeData,
         APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
       });
+    }
+
+    //若為衛生局,增加寫入一筆預約院所
+    if (data.ProcessUnit == "1") // 1:衛生局 /2: 醫療院所
+    {
+      
     }
     
   }
