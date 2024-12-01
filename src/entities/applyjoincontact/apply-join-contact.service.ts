@@ -244,9 +244,9 @@ export class ApplyJoinContactService {
         // 明確指定欄位別名，避免自動添加 apply_ 前綴
         'apply.Sno AS Sno',
         'apply.ContacCaseNO AS ContacCaseNO',
-        'apply.Relation AS ContactRelation',
+        'apply.Relation AS Contactrelation',
         'apply.ContactName AS ContactName',
-        'apply.Nationality AS MonNationality',
+        'apply.Nationality AS MomNationality',
         'apply.MomIdno AS Kidmontherid',
         'apply.ContactTel AS ContactTel',
         'apply.CaseVerifyCode AS ContactTelVerify',
