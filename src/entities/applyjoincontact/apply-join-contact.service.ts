@@ -1,4 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ApplyJoinContact } from './apply-join-contact.entity';
@@ -140,77 +143,77 @@ export class ApplyJoinContactService {
       //.getRawOne();
       .getRawMany();
 
-      const priorityList = result.reduce((acc, row) => {
-        if (row.PriorityListId) {
-          acc.push({
-            PriorityListId: row.PriorityListId,
-            Seq: row.Seq,
-            hosp_city_area_a: row.hosp_city_area_a,
-            hosp_city_area_b: row.hosp_city_area_b,
-            hosp_code: row.KidsHopsCode,
-            hosp_name: row.KidsHopsName,
-            childDoc: row.KidsDoctorCode,
-            childDocName: row.KidsDoctorName,
-            application_status: row.CaseAcceptStatus,
-            application_status_desc: row.CaseAcceptStatusDesc,
-            rejectionReasonDesc: row.StatusOther,
-            CreatedByHealth: row.CreatedByHealth,
-          });
-        }
-        return acc;
-      }, []);
+    const priorityList = result.reduce((acc, row) => {
+      if (row.PriorityListId) {
+        acc.push({
+          PriorityListId: row.PriorityListId,
+          Seq: row.Seq,
+          hosp_city_area_a: row.hosp_city_area_a,
+          hosp_city_area_b: row.hosp_city_area_b,
+          hosp_code: row.KidsHopsCode,
+          hosp_name: row.KidsHopsName,
+          childDoc: row.KidsDoctorCode,
+          childDocName: row.KidsDoctorName,
+          application_status: row.CaseAcceptStatus,
+          application_status_desc: row.CaseAcceptStatusDesc,
+          rejectionReasonDesc: row.StatusOther,
+          CreatedByHealth: row.CreatedByHealth,
+        });
+      }
+      return acc;
+    }, []);
 
-      if (result.length <= 0 ) throw { success: true, message: 'no data', object: [] }
+    if (result.length <= 0) throw { success: true, message: 'no data', object: [] }
 
-      const mainApplyData = result[0];
+    const mainApplyData = result[0];
 
-      return {
-        Sno: mainApplyData.Sno,
-        ContacCaseNO: mainApplyData.ContacCaseNO,
-        contactRelation: mainApplyData.Contactrelation,
-        contactName: mainApplyData.ContactName,
-        momNationality: mainApplyData.MomNationality,
-        momIdno: mainApplyData.Kidmontherid,
-        contactTel: mainApplyData.ContactTel,
-        contactTelVerify: mainApplyData.ContactTelVerify,
-        contactEmail: mainApplyData.ContacteMail,
-        caseVerifyCode: mainApplyData.CaseVerifyCode,
-        isborn: mainApplyData.IsBorn,
-        childBornDate: mainApplyData.ChildBrDt, //預產日期
-        childName: mainApplyData.KidName,
-        childId: mainApplyData.KidId,
-        childBirthDate: mainApplyData.kidbirthdate,
-        parity: mainApplyData.Parity,
-        parity_num: mainApplyData.ParityNum,
-        livingCityCode: mainApplyData.LivingCityCode,
-        livingAreaCode: mainApplyData.LivingAreaCode,
-        livingAdress: mainApplyData.LivingAdress,
-        regCityCode: mainApplyData.RegCityCode,
-        regAreaCode: mainApplyData.RegAreaCode,
-        regAddress: mainApplyData.RegAddress,
-        hosp_city_area_a: mainApplyData.hosp_city_area_a,
-        hosp_city_area_b: mainApplyData.hosp_city_area_b,
-        hosp_code: mainApplyData.KidsHopsCode,
-        hosp_name: mainApplyData.KidsHopsName,
-        childDoc: mainApplyData.KidsDoctorCode,
-        childDocName: mainApplyData.KidsDoctorName,
-        application_status: mainApplyData.CaseAcceptStatus,
-        application_status_desc: mainApplyData.CaseAcceptStatusDesc,
-        rejectionReasonDesc: mainApplyData.StatusOther,
-        KidNoCensus: mainApplyData.KidNoCensus,
-        CreateDT: mainApplyData.CreateDT,
-        ContactStatus: mainApplyData.ContactStatus,
-        CloseReason: mainApplyData.CloseReason,
-        ProcessUnit: mainApplyData.ProcessUnit,
-        ModifyDT: mainApplyData.ModifyDT,
-        ModifyUser: mainApplyData.ModifyUser,
-        OldCaseId: mainApplyData.OldCaseId,
-        //ChildSex: mainApplyData.ChildSex,
-        CaseType: mainApplyData.caseType,
-        LivingAdressZip: mainApplyData.LivingAdressZip,
-        ContactStatusDesc: mainApplyData.ContactStatusDesc,
-        PriorityList: priorityList,
-      };
+    return {
+      Sno: mainApplyData.Sno,
+      ContacCaseNO: mainApplyData.ContacCaseNO,
+      contactRelation: mainApplyData.Contactrelation,
+      contactName: mainApplyData.ContactName,
+      momNationality: mainApplyData.MomNationality,
+      momIdno: mainApplyData.Kidmontherid,
+      contactTel: mainApplyData.ContactTel,
+      contactTelVerify: mainApplyData.ContactTelVerify,
+      contactEmail: mainApplyData.ContacteMail,
+      caseVerifyCode: mainApplyData.CaseVerifyCode,
+      isborn: mainApplyData.IsBorn,
+      childBornDate: mainApplyData.ChildBrDt, //預產日期
+      childName: mainApplyData.KidName,
+      childId: mainApplyData.KidId,
+      childBirthDate: mainApplyData.kidbirthdate,
+      parity: mainApplyData.Parity,
+      parity_num: mainApplyData.ParityNum,
+      livingCityCode: mainApplyData.LivingCityCode,
+      livingAreaCode: mainApplyData.LivingAreaCode,
+      livingAdress: mainApplyData.LivingAdress,
+      regCityCode: mainApplyData.RegCityCode,
+      regAreaCode: mainApplyData.RegAreaCode,
+      regAddress: mainApplyData.RegAddress,
+      hosp_city_area_a: mainApplyData.hosp_city_area_a,
+      hosp_city_area_b: mainApplyData.hosp_city_area_b,
+      hosp_code: mainApplyData.KidsHopsCode,
+      hosp_name: mainApplyData.KidsHopsName,
+      childDoc: mainApplyData.KidsDoctorCode,
+      childDocName: mainApplyData.KidsDoctorName,
+      application_status: mainApplyData.CaseAcceptStatus,
+      application_status_desc: mainApplyData.CaseAcceptStatusDesc,
+      rejectionReasonDesc: mainApplyData.StatusOther,
+      KidNoCensus: mainApplyData.KidNoCensus,
+      CreateDT: mainApplyData.CreateDT,
+      ContactStatus: mainApplyData.ContactStatus,
+      CloseReason: mainApplyData.CloseReason,
+      ProcessUnit: mainApplyData.ProcessUnit,
+      ModifyDT: mainApplyData.ModifyDT,
+      ModifyUser: mainApplyData.ModifyUser,
+      OldCaseId: mainApplyData.OldCaseId,
+      //ChildSex: mainApplyData.ChildSex,
+      CaseType: mainApplyData.caseType,
+      LivingAdressZip: mainApplyData.LivingAdressZip,
+      ContactStatusDesc: mainApplyData.ContactStatusDesc,
+      PriorityList: priorityList,
+    };
   }
 
   async findHosp(
@@ -320,61 +323,61 @@ export class ApplyJoinContactService {
       //.getRawOne();
       .getRawMany();
 
-      
 
-      if (result.length <= 0 ) throw { success: true, message: 'no data', object: [] }
 
-      const mainApplyData = result[0];
+    if (result.length <= 0) throw { success: true, message: 'no data', object: [] }
 
-      return {
-        Sno: mainApplyData.Sno,
-        ContacCaseNO: mainApplyData.ContacCaseNO,
-        contactRelation: mainApplyData.Contactrelation,
-        contactName: mainApplyData.ContactName,
-        momNationality: mainApplyData.MomNationality,
-        momIdno: mainApplyData.Kidmontherid,
-        contactTel: mainApplyData.ContactTel,
-        contactTelVerify: mainApplyData.ContactTelVerify,
-        contactEmail: mainApplyData.ContacteMail,
-        caseVerifyCode: mainApplyData.CaseVerifyCode,
-        isborn: mainApplyData.IsBorn,
-        childBornDate: mainApplyData.ChildBrDt, //預產日期
-        childName: mainApplyData.KidName,
-        childId: mainApplyData.KidId,
-        childBirthDate: mainApplyData.kidbirthdate,
-        parity: mainApplyData.Parity,
-        parity_num: mainApplyData.ParityNum,
-        livingCityCode: mainApplyData.LivingCityCode,
-        livingAreaCode: mainApplyData.LivingAreaCode,
-        livingAdress: mainApplyData.LivingAdress,
-        regCityCode: mainApplyData.RegCityCode,
-        regAreaCode: mainApplyData.RegAreaCode,
-        regAddress: mainApplyData.RegAddress,
-        hosp_city_area_a: mainApplyData.hosp_city_area_a,
-        hosp_city_area_b: mainApplyData.hosp_city_area_b,
-        hosp_code: mainApplyData.KidsHopsCode,
-        hosp_name: mainApplyData.KidsHopsName,
-        childDoc: mainApplyData.KidsDoctorCode,
-        childDocName: mainApplyData.KidsDoctorName,
-        application_status: mainApplyData.CaseAcceptStatus,
-        application_status_desc: mainApplyData.CaseAcceptStatusDesc,
-        rejectionReasonDesc: mainApplyData.StatusOther,
-        KidNoCensus: mainApplyData.KidNoCensus,
-        CreateDT: mainApplyData.CreateDT,
-        ContactStatus: mainApplyData.ContactStatus,
-        CloseReason: mainApplyData.CloseReason,
-        ProcessUnit: mainApplyData.ProcessUnit,
-        ModifyDT: mainApplyData.ModifyDT,
-        ModifyUser: mainApplyData.ModifyUser,
-        OldCaseId: mainApplyData.OldCaseId,
-        //ChildSex: mainApplyData.ChildSex,
-        CaseType: mainApplyData.caseType,
-        LivingAdressZip: mainApplyData.LivingAdressZip,
-        ContactStatusDesc: mainApplyData.ContactStatusDesc,
-        PriorityListId: mainApplyData.PriorityListId,
-        Seq: mainApplyData.Seq,
-        CreatedByHealth: mainApplyData.CreatedByHealth,
-      };
+    const mainApplyData = result[0];
+
+    return {
+      Sno: mainApplyData.Sno,
+      ContacCaseNO: mainApplyData.ContacCaseNO,
+      contactRelation: mainApplyData.Contactrelation,
+      contactName: mainApplyData.ContactName,
+      momNationality: mainApplyData.MomNationality,
+      momIdno: mainApplyData.Kidmontherid,
+      contactTel: mainApplyData.ContactTel,
+      contactTelVerify: mainApplyData.ContactTelVerify,
+      contactEmail: mainApplyData.ContacteMail,
+      caseVerifyCode: mainApplyData.CaseVerifyCode,
+      isborn: mainApplyData.IsBorn,
+      childBornDate: mainApplyData.ChildBrDt, //預產日期
+      childName: mainApplyData.KidName,
+      childId: mainApplyData.KidId,
+      childBirthDate: mainApplyData.kidbirthdate,
+      parity: mainApplyData.Parity,
+      parity_num: mainApplyData.ParityNum,
+      livingCityCode: mainApplyData.LivingCityCode,
+      livingAreaCode: mainApplyData.LivingAreaCode,
+      livingAdress: mainApplyData.LivingAdress,
+      regCityCode: mainApplyData.RegCityCode,
+      regAreaCode: mainApplyData.RegAreaCode,
+      regAddress: mainApplyData.RegAddress,
+      hosp_city_area_a: mainApplyData.hosp_city_area_a,
+      hosp_city_area_b: mainApplyData.hosp_city_area_b,
+      hosp_code: mainApplyData.KidsHopsCode,
+      hosp_name: mainApplyData.KidsHopsName,
+      childDoc: mainApplyData.KidsDoctorCode,
+      childDocName: mainApplyData.KidsDoctorName,
+      application_status: mainApplyData.CaseAcceptStatus,
+      application_status_desc: mainApplyData.CaseAcceptStatusDesc,
+      rejectionReasonDesc: mainApplyData.StatusOther,
+      KidNoCensus: mainApplyData.KidNoCensus,
+      CreateDT: mainApplyData.CreateDT,
+      ContactStatus: mainApplyData.ContactStatus,
+      CloseReason: mainApplyData.CloseReason,
+      ProcessUnit: mainApplyData.ProcessUnit,
+      ModifyDT: mainApplyData.ModifyDT,
+      ModifyUser: mainApplyData.ModifyUser,
+      OldCaseId: mainApplyData.OldCaseId,
+      //ChildSex: mainApplyData.ChildSex,
+      CaseType: mainApplyData.caseType,
+      LivingAdressZip: mainApplyData.LivingAdressZip,
+      ContactStatusDesc: mainApplyData.ContactStatusDesc,
+      PriorityListId: mainApplyData.PriorityListId,
+      Seq: mainApplyData.Seq,
+      CreatedByHealth: mainApplyData.CreatedByHealth,
+    };
   }
 
   async findBureau(
@@ -485,74 +488,74 @@ export class ApplyJoinContactService {
       .orderBy('priority.SEQ', 'ASC') // 按 SEQ 排序
       .getRawMany();
 
-      
 
-      if (result.length <= 0 ) throw { success: true, message: 'no data', object: [] }
 
-      const mainApplyData = result[0];
+    if (result.length <= 0) throw { success: true, message: 'no data', object: [] }
 
-      const priorityData = result.reduce((acc: any, row: any) => {
-        if (row.Seq) {
-          acc[`p${row.Seq}_hosp_city_area_a`] = row.hosp_city_area_a || '';
-          acc[`p${row.Seq}_hosp_city_area_b`] = row.hosp_city_area_b || '';
-          acc[`p${row.Seq}_hosp_code`] = row.KidsHopsCode || '';
-          acc[`p${row.Seq}_childDoc`] = row.KidsDoctorCode || '';
-          acc[`p${row.Seq}_application_status_desc`] = row.CaseAcceptStatusDesc || ''; 
-          acc[`p${row.Seq}_rejectionReasonDesc`] = row.StatusOther; // 預設為空，後續可由用戶輸入
-        }
-        return acc;
-      }, {});
+    const mainApplyData = result[0];
 
-      return {
-        Sno: mainApplyData.Sno,
-        ContacCaseNO: mainApplyData.ContacCaseNO,
-        contactRelation: mainApplyData.Contactrelation,
-        contactName: mainApplyData.ContactName,
-        momNationality: mainApplyData.MomNationality,
-        momIdno: mainApplyData.Kidmontherid,
-        contactTel: mainApplyData.ContactTel,
-        contactTelVerify: mainApplyData.ContactTelVerify,
-        contactEmail: mainApplyData.ContacteMail,
-        caseVerifyCode: mainApplyData.CaseVerifyCode,
-        isborn: mainApplyData.IsBorn,
-        childBornDate: mainApplyData.ChildBrDt, //預產日期
-        childName: mainApplyData.KidName,
-        childId: mainApplyData.KidId,
-        childBirthDate: mainApplyData.kidbirthdate,
-        parity: mainApplyData.Parity,
-        parity_num: mainApplyData.ParityNum,
-        livingCityCode: mainApplyData.LivingCityCode,
-        livingAreaCode: mainApplyData.LivingAreaCode,
-        livingAdress: mainApplyData.LivingAdress,
-        regCityCode: mainApplyData.RegCityCode,
-        regAreaCode: mainApplyData.RegAreaCode,
-        regAddress: mainApplyData.RegAddress,
-        // hosp_city_area_a: mainApplyData.hosp_city_area_a,
-        // hosp_city_area_b: mainApplyData.hosp_city_area_b,
-        // hosp_code: mainApplyData.KidsHopsCode,
-        // hosp_name: mainApplyData.KidsHopsName,
-        // childDoc: mainApplyData.KidsDoctorCode,
-        // childDocName: mainApplyData.KidsDoctorName,
-        // application_status: mainApplyData.CaseAcceptStatus,
-        // application_status_desc: mainApplyData.CaseAcceptStatusDesc,
-        // rejectionReasonDesc: mainApplyData.StatusOther,
-        KidNoCensus: mainApplyData.KidNoCensus,
-        CreateDT: mainApplyData.CreateDT,
-        ContactStatus: mainApplyData.ContactStatus,
-        CloseReason: mainApplyData.CloseReason,
-        ProcessUnit: mainApplyData.ProcessUnit,
-        ModifyDT: mainApplyData.ModifyDT,
-        ModifyUser: mainApplyData.ModifyUser,
-        OldCaseId: mainApplyData.OldCaseId,
-        //ChildSex: mainApplyData.ChildSex,
-        CaseType: mainApplyData.caseType,
-        LivingAdressZip: mainApplyData.LivingAdressZip,
-        ContactStatusDesc: mainApplyData.ContactStatusDesc,
-        PriorityListId: mainApplyData.PriorityListId,
-        Seq: mainApplyData.Seq,
-        CreatedByHealth: mainApplyData.CreatedByHealth,
-        ...priorityData
-      };
+    const priorityData = result.reduce((acc: any, row: any) => {
+      if (row.Seq) {
+        acc[`p${row.Seq}_hosp_city_area_a`] = row.hosp_city_area_a || '';
+        acc[`p${row.Seq}_hosp_city_area_b`] = row.hosp_city_area_b || '';
+        acc[`p${row.Seq}_hosp_code`] = row.KidsHopsCode || '';
+        acc[`p${row.Seq}_childDoc`] = row.KidsDoctorCode || '';
+        acc[`p${row.Seq}_application_status_desc`] = row.CaseAcceptStatusDesc || '';
+        acc[`p${row.Seq}_rejectionReasonDesc`] = row.StatusOther; // 預設為空，後續可由用戶輸入
+      }
+      return acc;
+    }, {});
+
+    return {
+      Sno: mainApplyData.Sno,
+      ContacCaseNO: mainApplyData.ContacCaseNO,
+      contactRelation: mainApplyData.Contactrelation,
+      contactName: mainApplyData.ContactName,
+      momNationality: mainApplyData.MomNationality,
+      momIdno: mainApplyData.Kidmontherid,
+      contactTel: mainApplyData.ContactTel,
+      contactTelVerify: mainApplyData.ContactTelVerify,
+      contactEmail: mainApplyData.ContacteMail,
+      caseVerifyCode: mainApplyData.CaseVerifyCode,
+      isborn: mainApplyData.IsBorn,
+      childBornDate: mainApplyData.ChildBrDt, //預產日期
+      childName: mainApplyData.KidName,
+      childId: mainApplyData.KidId,
+      childBirthDate: mainApplyData.kidbirthdate,
+      parity: mainApplyData.Parity,
+      parity_num: mainApplyData.ParityNum,
+      livingCityCode: mainApplyData.LivingCityCode,
+      livingAreaCode: mainApplyData.LivingAreaCode,
+      livingAdress: mainApplyData.LivingAdress,
+      regCityCode: mainApplyData.RegCityCode,
+      regAreaCode: mainApplyData.RegAreaCode,
+      regAddress: mainApplyData.RegAddress,
+      // hosp_city_area_a: mainApplyData.hosp_city_area_a,
+      // hosp_city_area_b: mainApplyData.hosp_city_area_b,
+      // hosp_code: mainApplyData.KidsHopsCode,
+      // hosp_name: mainApplyData.KidsHopsName,
+      // childDoc: mainApplyData.KidsDoctorCode,
+      // childDocName: mainApplyData.KidsDoctorName,
+      // application_status: mainApplyData.CaseAcceptStatus,
+      // application_status_desc: mainApplyData.CaseAcceptStatusDesc,
+      // rejectionReasonDesc: mainApplyData.StatusOther,
+      KidNoCensus: mainApplyData.KidNoCensus,
+      CreateDT: mainApplyData.CreateDT,
+      ContactStatus: mainApplyData.ContactStatus,
+      CloseReason: mainApplyData.CloseReason,
+      ProcessUnit: mainApplyData.ProcessUnit,
+      ModifyDT: mainApplyData.ModifyDT,
+      ModifyUser: mainApplyData.ModifyUser,
+      OldCaseId: mainApplyData.OldCaseId,
+      //ChildSex: mainApplyData.ChildSex,
+      CaseType: mainApplyData.caseType,
+      LivingAdressZip: mainApplyData.LivingAdressZip,
+      ContactStatusDesc: mainApplyData.ContactStatusDesc,
+      PriorityListId: mainApplyData.PriorityListId,
+      Seq: mainApplyData.Seq,
+      CreatedByHealth: mainApplyData.CreatedByHealth,
+      ...priorityData
+    };
   }
 
   async findPhonenumber(
@@ -658,30 +661,30 @@ export class ApplyJoinContactService {
       //.getRawOne();
       .getRawMany();
 
-      const priorityList = result.reduce((acc, row) => {
-        if (row.PriorityListId) {
-          acc.push({
-            PriorityListId: row.PriorityListId,
-            Seq: row.Seq,
-            hosp_city_area_a: row.hosp_city_area_a,
-            hosp_city_area_b: row.hosp_city_area_b,
-            hosp_code: row.KidsHopsCode,
-            hosp_name: row.KidsHopsName,
-            childDoc: row.KidsDoctorCode,
-            childDocName: row.KidsDoctorName,
-            application_status: row.CaseAcceptStatus,
-            application_status_desc: row.CaseAcceptStatusDesc,
-            rejectionReasonDesc: row.StatusOther,
-            CreatedByHealth: row.CreatedByHealth,
-          });
-        }
-        return acc;
-      }, []);
+    const priorityList = result.reduce((acc, row) => {
+      if (row.PriorityListId) {
+        acc.push({
+          PriorityListId: row.PriorityListId,
+          Seq: row.Seq,
+          hosp_city_area_a: row.hosp_city_area_a,
+          hosp_city_area_b: row.hosp_city_area_b,
+          hosp_code: row.KidsHopsCode,
+          hosp_name: row.KidsHopsName,
+          childDoc: row.KidsDoctorCode,
+          childDocName: row.KidsDoctorName,
+          application_status: row.CaseAcceptStatus,
+          application_status_desc: row.CaseAcceptStatusDesc,
+          rejectionReasonDesc: row.StatusOther,
+          CreatedByHealth: row.CreatedByHealth,
+        });
+      }
+      return acc;
+    }, []);
 
-      if (result.length <= 0 ) throw { success: true, message: 'no data', object: [] }
+    if (result.length <= 0)
+      throw new BadRequestException('沒有資料');
 
-      const mainApplyData = result[0];
-
+    return result.map((mainApplyData: any) => {
       return {
         Sno: mainApplyData.Sno,
         ContacCaseNO: mainApplyData.ContacCaseNO,
@@ -728,7 +731,8 @@ export class ApplyJoinContactService {
         LivingAdressZip: mainApplyData.LivingAdressZip,
         ContactStatusDesc: mainApplyData.ContactStatusDesc,
         PriorityList: priorityList,
-      };
+      }
+    });
   }
 
 
@@ -742,9 +746,9 @@ export class ApplyJoinContactService {
         'apply.Sno = caseAccept.APPLY_JOIN_CONTACT_ID'
       )
       .leftJoin(
-          'PRIORITY_LIST',
-          'priority',
-          'caseAccept.PRIORITY_LIST_ID = priority.PRIORITY_LIST_ID'
+        'PRIORITY_LIST',
+        'priority',
+        'caseAccept.PRIORITY_LIST_ID = priority.PRIORITY_LIST_ID'
       )
       .leftJoinAndSelect(
         'CODE_DTL',
@@ -896,14 +900,14 @@ export class ApplyJoinContactService {
 
     const newVersion = existingCaseAcceptList ? existingCaseAcceptList.VERSION + 1 : 1;
 
-    const account  = await this.accountRepository.findOneBy({
+    const account = await this.accountRepository.findOneBy({
       USERNAME: data.useraccount,
     });
 
     if (!account) {
       throw new Error(`Account with USERNAME ${data.childDoc} not found.`);
     }
-  
+
     const createdBy = account.ACCOUNT_ID;
 
     const completeData: any = {
@@ -943,7 +947,7 @@ export class ApplyJoinContactService {
     {
 
     }
-    
+
   }
 
 
