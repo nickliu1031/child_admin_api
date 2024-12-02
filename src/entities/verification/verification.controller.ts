@@ -133,7 +133,7 @@ export class VerificationController {
 
     // 呼叫查詢手機號碼相關申請案件
     return this.applyjoincontactService.findPhonenumber(
-      body,
+      body.contactTel,
     );
   }
 
