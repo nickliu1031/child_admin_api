@@ -65,6 +65,33 @@ export class VerificationController {
     }
   }
 
+  @Post('submit_change')
+  async onSubmitChange(
+    //@Body() applyJoinContactData: Partial<ApplyJoinContact>,
+    @Body() body: any,
+  ): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
+    try {
+      // 執行資料驗證
+      if (
+        !body.contactName || 
+        !body.contactEmail
+      ) {
+        throw new BadRequestException('必填欄位缺失');
+      }
+
+      // 呼叫服務儲存資料
+      return this.verificationService.saveApplyJoinContact(
+        body,
+      );
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw error;
+      } else {
+        throw new BadRequestException('提交資料失敗，請檢查輸入');
+      }
+    }
+  }
+
   @Post('sendemail')
   async sendEmail(
     @Body()
