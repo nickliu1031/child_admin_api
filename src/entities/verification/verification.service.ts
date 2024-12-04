@@ -112,11 +112,11 @@ export class VerificationService {
    */
   async sendEmail(
     email: string,
-    ContacCaseNO: string, 
-    UserType: string, 
-    HospName: string, 
-    ListContent: string, 
-    StartDate: string, 
+    ContacCaseNO: string,
+    UserType: string,
+    HospName: string,
+    ListContent: string,
+    StartDate: string,
     EndDate: string,
     AppointmentListContent: string,
     SuccessListContent: string,
@@ -125,11 +125,11 @@ export class VerificationService {
   ): Promise<void> {
     try {
       const { subject, html } = this.getEmailContent(
-        ContacCaseNO, 
+        ContacCaseNO,
         UserType,
-        HospName, 
-        ListContent, 
-        StartDate, 
+        HospName,
+        ListContent,
+        StartDate,
         EndDate,
         AppointmentListContent,
         SuccessListContent,
@@ -153,19 +153,17 @@ export class VerificationService {
 
 
   private getEmailContent(
-    ContacCaseNO: string, 
-    UserType: string, 
-    HospName: string, 
-    ListContent: string, 
-    StartDate: string, 
+    ContacCaseNO: string,
+    UserType: string,
+    HospName: string,
+    ListContent: string,
+    StartDate: string,
     EndDate: string,
     AppointmentListContent: string,
     SuccessListContent: string,
     PenddingListContent: string,
     NotPairListContent: string
-  ): 
-  { subject: string; html: string } 
-  {
+  ): { subject: string; html: string } {
     let subject = '';
     let html = '';
 
@@ -209,7 +207,7 @@ export class VerificationService {
           幼兒專責醫師制度計畫管理團隊 敬上</p>
         `;
         break;
-      
+
       /***後台按下"同意"後發送***/
       //3.to醫療院所同意收案後，系統發送予家長通知媒合成功之信件內容
       case 'AgreeToParent':
@@ -227,7 +225,7 @@ export class VerificationService {
           幼兒專責醫師制度計畫管理團隊 敬上</p>
         `;
         break;
-      
+
       /***當無下一家醫療院所時發送或排程檢查超過48小時***/
       //4.to衛生局-即時通知衛生局無法媒合案件列表
       case 'NonAgreeToBureau':
@@ -270,7 +268,7 @@ export class VerificationService {
           幼兒專責醫師制度計畫管理團隊 敬上</p>
         `;
         break;
-      
+
       /***變更幼兒專責醫師***/
       //6.to醫療院所-即時通知原 (舊)醫療院所家長申請變更幼兒專責醫師（成案後）
       case 'ChangeToHosp':
@@ -308,7 +306,7 @@ export class VerificationService {
              幼兒專責醫師制度計畫管理團隊 敬上</p>
         `;
         break;
-      
+
       //8.to醫療院所-醫療院所(情境-家長使用媒合平台申請幼兒專責醫師後，又前往鄰近診所被收案)
       case 'NonPairToHosp':
         subject = `【幼兒專責醫師制度計畫通知】案件編號${ContacCaseNO}已於其他醫療院所收案`;
@@ -326,8 +324,8 @@ export class VerificationService {
              幼兒專責醫師制度計畫管理團隊 敬上</p>
         `;
         break;
-      
-      
+
+
       /***後台排程-每7天彙整一次***/
       //9.to衛生局-每7天彙整一次民眾使用幼兒專責醫師媒合平台狀況予各縣市政府衛生局
       case 'WeeklyToBureau':
@@ -374,7 +372,7 @@ export class VerificationService {
   //       to: email, // 接收者
   //       subject: ``, // 信件主題
   //       html: `
-               
+
   //              `,
 
   //       //若有範本可直接套用
@@ -490,18 +488,18 @@ export class VerificationService {
       ContactTel: data.contactTel ? data.contactTel.trim() : '', //聯絡人手機
       ContacteMail: data.contactEmail, //聯絡人信箱
       isborn: data.isborn, //是否出生
-  
+
       ChildBrDt: data.childBornDate, // 預產日期
       ChildName: data.childName, // 預設幼兒姓名
       ChildIdno: data.childId, // 預設幼兒身分證號碼
       KidsBD: new Date(formattedKidsBD), // 預設幼兒出生日期
       parity: data.parity, // 預設是否為多胞胎（否）
       parity_num: data.parity_num, // 預設同胎次序
-  
+
       LivingCityCode: data.livingCityCode || null, // 預設幼兒現居城市
       LivingAreaCode: data.livingAreaCode || null, // 預設幼兒現居區域
       LivingAdress: data.livingAddress || null, // 預設幼兒詳細地址
-  
+
       RegCityCode: data.regCityCode || null, // 預設幼兒戶籍城市
       RegAreaCode: data.regAreaCode || null, // 預設幼兒戶籍區域
       RegAddress: data.regAddress || null, // 預設幼兒戶籍地址
@@ -560,15 +558,15 @@ export class VerificationService {
         docName: data.plan3DocName,
       },
     ];
-  
+
     for (let i = 0; i < plans.length; i++) {
       const plan = plans[i];
-  
+
       // 檢查必要欄位，如果 kidsHopsCode 為空則跳過
       if (!plan.kidsHopsCode) {
         continue;
       }
-  
+
       const priorityListData: Partial<PriorityList> = {
         VERSION: 1,
         CREATED_BY: 1,  //由民眾端寫入都帶入1使用者
@@ -577,13 +575,97 @@ export class VerificationService {
         LAST_UPDATED: new Date(),
         APPLY_JOIN_CONTACT_ID: applyJoinContactId,
         KIDS_HOPS_CODE: plan.kidsHopsCode,
-        KIDS_HOPS_NAME: plan.kidsHospName, 
+        KIDS_HOPS_NAME: plan.kidsHospName,
         KIDS_DOCTOR_CODE: plan.docCode,
-        KIDS_DOCTOR_NAME: plan.docName, 
+        KIDS_DOCTOR_NAME: plan.docName,
         SEQ: i + 1, // Plan 的順序 (1, 2, 3)
       };
-  
+
       await this.priorityListRepository.save(priorityListData);
+    }
+
+    // 回傳 ContacCaseNO 和 CaseVerifyCode
+    return { ContacCaseNO: contacCaseNO, CaseVerifyCode: caseVerifyCode };
+  }
+
+  // 民眾申請儲存資料到 ApplyJoinContact
+  async changeApplyJoinContact(
+    data: any,
+  ): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
+    const contacCaseNO = data.ContacCaseNO;
+    const caseVerifyCode = data.CaseVerifyCode;
+
+    // 確保傳入資料的完整性
+    const completeData: any = {
+      ModifyDT: new Date(),
+      caseType: "2",  //新案申請
+
+    };
+
+    const existingRecord = await this.applyJoinContactRepository.findOneBy({
+      ContacCaseNO: completeData.ContacCaseNO,
+    });
+
+    let applyJoinContactId: number;
+
+    if (existingRecord) {
+      // 更新資料
+      await this.applyJoinContactRepository.update(
+        existingRecord.Sno,
+        completeData,
+      );
+      applyJoinContactId = existingRecord.Sno;
+    }
+
+    const plans = [
+      {
+        PriorityListId: data.plan1PriorityListId,
+        cityCode: data.plan1CityCode,
+        areaCode: data.plan1AreaCode,
+        kidsHopsCode: data.plan1kidsHopsCode,
+        kidsHospName: data.plan1kidsHopsName,
+        docCode: data.plan1DocCode,
+        docName: data.plan1DocName,
+      },
+      {
+        PriorityListId: data.plan2PriorityListId,
+        cityCode: data.plan2CityCode,
+        areaCode: data.plan2AreaCode,
+        kidsHopsCode: data.plan2kidsHopsCode,
+        kidsHospName: data.plan2kidsHopsName,
+        docCode: data.plan2DocCode,
+        docName: data.plan2DocName,
+      },
+      {
+        PriorityListId: data.plan3PriorityListId,
+        cityCode: data.plan3CityCode,
+        areaCode: data.plan3AreaCode,
+        kidsHopsCode: data.plan3kidsHopsCode,
+        kidsHospName: data.plan3kidsHopsName,
+        docCode: data.plan3DocCode,
+        docName: data.plan3DocName,
+      },
+    ];
+
+    for (let i = 0; i < plans.length; i++) {
+      const plan = plans[i];
+
+      // 檢查必要欄位，如果 kidsHopsCode 為空則跳過
+      if (!plan.kidsHopsCode) {
+        continue;
+      }
+
+      await this.priorityListRepository.update(
+        { PRIORITY_LIST_ID: plan.PriorityListId, APPLY_JOIN_CONTACT_ID: applyJoinContactId },
+        {
+          LAST_UPDATED_BY: 1, 
+          LAST_UPDATED: new Date(),
+          KIDS_HOPS_CODE: plan.kidsHopsCode,
+          KIDS_HOPS_NAME: plan.kidsHospName,
+          KIDS_DOCTOR_CODE: plan.docCode,
+          KIDS_DOCTOR_NAME: plan.docName,
+        }
+      );
     }
 
     // 回傳 ContacCaseNO 和 CaseVerifyCode

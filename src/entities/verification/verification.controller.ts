@@ -80,7 +80,7 @@ export class VerificationController {
       }
 
       // 呼叫服務儲存資料
-      return this.verificationService.saveApplyJoinContact(
+      return this.verificationService.changeApplyJoinContact(
         body,
       );
     } catch (error) {
