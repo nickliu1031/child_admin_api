@@ -1,7 +1,7 @@
 ﻿module.exports = {
     apps: [{
         name: "child_admin_api",
-        script: "./app.js",
+        script: "./main.js",
         cwd: "./",
         watch: false,
         cron_restart: '50 23 * * *',
