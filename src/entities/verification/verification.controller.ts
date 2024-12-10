@@ -37,8 +37,18 @@ export class VerificationController {
       //Email驗證碼有效性檢核
       await this.verificationService.validateVerificationCode(body.contactEmail, body.verificationCode);
       
+      // 根據 isborn 決定要使用的日期
+      const dateToCheck = body.isborn ? body.childBirthDate : body.expectedBirthDate;
+      
+      // 檢查是否唯一約束
+      const existingContact = await this.verificationService.findApplyJoinContact(
+        body.contactEmail,
+        dateToCheck,  // 使用根據 isborn 決定的日期
+        body.parity,
+        body.parity_num,
+      );
 
-    
+      /*
       // 檢查是否唯一約束
       const existingContact =
         await this.verificationService.findApplyJoinContact(
@@ -47,6 +57,8 @@ export class VerificationController {
           body.parity,
           body.parity_num,
         );
+      */
+
       if (existingContact) {
         throw new BadRequestException(
           '相同聯絡人信箱、幼兒生日、胎次已存在，請確認之前是否已使用過家長選擇工具。',
@@ -60,6 +72,7 @@ export class VerificationController {
       if (error instanceof BadRequestException) {
         throw error;
       } else {
+        console.error('錯誤詳情:', error);  // 加入這行來看詳細錯誤
         throw new BadRequestException('提交資料失敗，請檢查輸入');
       }
     }

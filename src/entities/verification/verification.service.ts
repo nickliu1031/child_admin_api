@@ -146,7 +146,7 @@ export class VerificationService {
 
       //console.log('完成信件已成功發送');
     } catch (error) {
-      //console.error('發送完成信件失敗:', error);
+      console.error('發送完成信件失敗:', error);
       throw new InternalServerErrorException('無法發送完成信件，請稍後再試。');
     }
   }
@@ -474,6 +474,7 @@ export class VerificationService {
       : this.generateVerificationCode(); // 確保不超過6個字元//this.generateVerificationCode();
     // 檢查 KidsBD 是否為 Date，並處理日期格式轉換
     const formattedKidsBD = this.formatDateToYyyyMmDd(new Date(data.childBirthDate));
+    //const formattedChildBrDt = this.formatDateToYyyyMmDd(new Date(data.childBornDate));
 
     // 確保傳入資料的完整性
     const completeData: any = {
@@ -490,6 +491,7 @@ export class VerificationService {
       isborn: data.isborn, //是否出生
 
       ChildBrDt: data.childBornDate, // 預產日期
+      //ChildBrDt: new Date(formattedChildBrDt), // 預產日期
       ChildName: data.childName, // 預設幼兒姓名
       ChildIdno: data.childId, // 預設幼兒身分證號碼
       KidsBD: new Date(formattedKidsBD), // 預設幼兒出生日期
@@ -497,6 +499,7 @@ export class VerificationService {
       parity_num: data.parity_num, // 預設同胎次序
 
       LivingCityCode: data.livingCityCode || null, // 預設幼兒現居城市
+      //LivingCityCode: data.livingCityCode || ' ',
       LivingAreaCode: data.livingAreaCode || null, // 預設幼兒現居區域
       LivingAdress: data.livingAddress || null, // 預設幼兒詳細地址
 
@@ -599,7 +602,6 @@ export class VerificationService {
     const completeData: any = {
       ModifyDT: new Date(),
       caseType: "2",  //新案申請
-
     };
 
     const existingRecord = await this.applyJoinContactRepository.findOneBy({

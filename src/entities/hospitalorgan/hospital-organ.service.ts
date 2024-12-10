@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { HospitalOrgan } from './hospital-organ.entity';
 import { HospitalDoctor } from './HospitalDoctor.entity';
+import { Account } from '../account/account.entity';
 
 @Injectable()
 export class HospitalOrganService {
@@ -38,8 +39,19 @@ export class HospitalOrganService {
   async data_get_host_doc(data_import: any): Promise<any[]> {
     const hosp_code = data_import.hosp_code;
 
-    return this.HospitalDoctorRepository.find({
-      where: { OrganCode: hosp_code },
-    });
+    const result = await this.HospitalDoctorRepository
+        .createQueryBuilder('hospitalDoctor')
+        .leftJoinAndSelect('ACCOUNT', 'account', 'account.USERNAME = hospitalDoctor.account')
+        .select([
+            'hospitalDoctor.account as account',
+            'hospitalDoctor.doctorName as doctorName', 
+            'hospitalDoctor.HospitalDoctorId as HospitalDoctorId',
+            'hospitalDoctor.oldId as oldId', 
+            'hospitalDoctor.OrganCode as OrganCode', 
+            'account.EMAIL as email'  
+        ])
+        .where('hospitalDoctor.OrganCode = :hosp_code', { hosp_code })
+        .getRawMany();    
+    return result;
   }
 }
