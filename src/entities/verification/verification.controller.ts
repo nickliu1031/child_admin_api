@@ -31,33 +31,47 @@ export class VerificationController {
         throw new BadRequestException('必填欄位缺失');
       }
 
+      // 檢查幼兒年齡是否超過3歲
+      if (body.childBirthDate) {
+        const birthDate = new Date(body.childBirthDate);
+        const today = new Date();
+        
+        // 計算年齡
+        let age = today.getFullYear() - birthDate.getFullYear();
+        const monthDiff = today.getMonth() - birthDate.getMonth();
+        
+        // 如果還沒到生日月份，或是到了生日月份但還沒到日期，就減一歲
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+          age--;
+        }
+        
+        if (age >= 3) {
+          throw new BadRequestException('幼兒年齡已超過3歲，不符合申請資格');
+        }
+      }
+
       //手機驗證碼有效性檢核
       await this.verificationService.validatePhoneVerificationCode(body.contactTel, body.contactTelVerify);
       
       //Email驗證碼有效性檢核
       await this.verificationService.validateVerificationCode(body.contactEmail, body.verificationCode);
       
-      // 根據 isborn 決定要使用的日期
-      const dateToCheck = body.isborn ? body.childBirthDate : body.expectedBirthDate;
-      
-      // 檢查是否唯一約束
-      const existingContact = await this.verificationService.findApplyJoinContact(
-        body.contactEmail,
-        dateToCheck,  // 使用根據 isborn 決定的日期
-        body.parity,
-        body.parity_num,
-      );
+      // 根據 isborn 檢查是否唯一約束
+      let existingContact: ApplyJoinContact;
 
-      /*
-      // 檢查是否唯一約束
-      const existingContact =
-        await this.verificationService.findApplyJoinContact(
+      if (body.isborn) {
+        existingContact = await this.verificationService.findApplyJoinContactBirthDate(
           body.contactEmail,
           body.childBirthDate,
           body.parity,
           body.parity_num,
         );
-      */
+      } else {
+        existingContact = await this.verificationService.findApplyJoinContactBornDate(
+          body.contactEmail,
+          body.childBornDate,
+        );
+      }
 
       if (existingContact) {
         throw new BadRequestException(

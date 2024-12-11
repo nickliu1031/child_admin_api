@@ -13,6 +13,7 @@ import { PhoneVerificationCodeLog } from '../Phoneverificationcodelog/phoneverif
 import { PriorityList } from '../PriorityList/priority-list.entity';
 import { SmsService } from '../../common/sms.service';
 import { ApplyJoinContactService } from '../applyjoincontact/apply-join-contact.service';
+import { Raw } from 'typeorm';
 
 @Injectable()
 export class VerificationService {
@@ -355,41 +356,9 @@ export class VerificationService {
              幼兒專責醫師制度計畫管理團隊 敬上</p>
         `;
         break;
-
     }
-
     return { subject, html };
   }
-
-  // 發送完成信-家長
-  // async sendFinishEmail(
-  //   email: string,
-  //   ContacCaseNO: string,
-  //   //CaseVerifyCode: string,
-  // ): Promise<void> {
-  //   try {
-  //     await this.mailerService.sendMail({
-  //       to: email, // 接收者
-  //       subject: ``, // 信件主題
-  //       html: `
-
-  //              `,
-
-  //       //若有範本可直接套用
-  //       // template: './finish-email', // 對應到 templates 資料夾內的 finish-email.hbs
-  //       // context: {
-  //       //   ContacCaseNO,
-  //       //   CaseVerifyCode,
-  //       // },
-  //     });
-  //     console.log('完成信件已成功發送');
-  //   } catch (error) {
-  //     console.error('發送完成信件失敗:', error);
-  //     throw new InternalServerErrorException('無法發送完成信件，請稍後再試。');
-  //   }
-  // }
-
-
 
   // 檢查驗證碼是否在有效期內
   async validateVerificationCode(
@@ -452,7 +421,7 @@ export class VerificationService {
   }
 
   // 檢查是否已存在相同email,kidsBD,parity的記錄
-  async findApplyJoinContact(
+  async findApplyJoinContactBirthDate(
     email: string,
     kidsBD: Date,
     parity: string,
@@ -463,6 +432,16 @@ export class VerificationService {
     });
   }
 
+  async findApplyJoinContactBornDate(
+    email: string,
+    childBrDt: Date,
+  ): Promise<ApplyJoinContact | undefined> {
+    return this.applyJoinContactRepository.findOne({
+      where: { ContacteMail: email, ChildBrDt: childBrDt },
+    });
+  }
+
+
   // 民眾申請儲存資料到 ApplyJoinContact
   async saveApplyJoinContact(
     data: any,
@@ -472,9 +451,11 @@ export class VerificationService {
     const caseVerifyCode = data.CaseVerifyCode
       ? data.CaseVerifyCode.substring(0, 6)
       : this.generateVerificationCode(); // 確保不超過6個字元//this.generateVerificationCode();
-    // 檢查 KidsBD 是否為 Date，並處理日期格式轉換
-    const formattedKidsBD = this.formatDateToYyyyMmDd(new Date(data.childBirthDate));
-    //const formattedChildBrDt = this.formatDateToYyyyMmDd(new Date(data.childBornDate));
+
+    // 格式化日期：確保儲存日期為 `YYYY-MM-DD` 格式
+    const formattedKidsBD = data.isborn
+      ? this.formatDateToYyyyMmDd(new Date(data.childBirthDate))
+      : ''; // 如果未出生，儲存空值
 
     // 確保傳入資料的完整性
     const completeData: any = {
@@ -489,24 +470,22 @@ export class VerificationService {
       ContactTel: data.contactTel ? data.contactTel.trim() : '', //聯絡人手機
       ContacteMail: data.contactEmail, //聯絡人信箱
       isborn: data.isborn, //是否出生
+      
+      ChildName: data.isborn ? data.childName : '', // 預設幼兒姓名
+      ChildIdno: data.isborn ? data.childId : '', // 預設幼兒身分證號碼
+      KidsBD: data.isborn ? new Date(formattedKidsBD) : null, // 預設幼兒出生日期
+      ChildBrDt: !data.isborn ? data.childBornDate : null, // 預產期
 
-      ChildBrDt: data.childBornDate, // 預產日期
-      //ChildBrDt: new Date(formattedChildBrDt), // 預產日期
-      ChildName: data.childName, // 預設幼兒姓名
-      ChildIdno: data.childId, // 預設幼兒身分證號碼
-      KidsBD: new Date(formattedKidsBD), // 預設幼兒出生日期
-      parity: data.parity, // 預設是否為多胞胎（否）
-      parity_num: data.parity_num, // 預設同胎次序
+      parity: data.isborn ? data.parity : null, // 預設是否為多胞胎
+      parity_num: data.isborn ? data.parity_num : null, // 預設同胎次序
 
-      LivingCityCode: data.livingCityCode || null, // 預設幼兒現居城市
-      //LivingCityCode: data.livingCityCode || ' ',
-      LivingAreaCode: data.livingAreaCode || null, // 預設幼兒現居區域
-      LivingAdress: data.livingAddress || null, // 預設幼兒詳細地址
+      LivingCityCode: data.isborn ? (data.livingCityCode ? data.livingCityCode.trim() : '') : '',
+      LivingAreaCode: data.isborn ? (data.livingAreaCode ? data.livingAreaCode.trim() : '') : '',
+      LivingAdress: data.isborn ? (data.livingAddress ? data.livingAddress.trim() : '') : '',
 
-      RegCityCode: data.regCityCode || null, // 預設幼兒戶籍城市
-      RegAreaCode: data.regAreaCode || null, // 預設幼兒戶籍區域
-      RegAddress: data.regAddress || null, // 預設幼兒戶籍地址
-
+      RegCityCode: data.isborn ? (data.regCityCode ? data.regCityCode.trim() : '') : '',
+      RegAreaCode: data.isborn ? (data.regAreaCode ? data.regAreaCode.trim() : '') : '',
+      RegAddress: data.isborn ? (data.regAddress ? data.regAddress.trim() : '') : '',
 
       CreateDT: new Date(),
       caseType: "1",  //新案申請
@@ -535,6 +514,7 @@ export class VerificationService {
       applyJoinContactId = result.Sno;
     }
 
+    // 儲存優先序資料
     const plans = [
       {
         cityCode: data.plan1CityCode,
