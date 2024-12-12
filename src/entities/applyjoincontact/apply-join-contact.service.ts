@@ -5,6 +5,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ApplyJoinContact } from './apply-join-contact.entity';
+import { PriorityList } from '../PriorityList/priority-list.entity';
 import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
 import { Account } from '../account/account.entity';
 
@@ -13,6 +14,8 @@ export class ApplyJoinContactService {
   constructor(
     @InjectRepository(ApplyJoinContact)
     private applyJoinContactRepository: Repository<ApplyJoinContact>,
+    @InjectRepository(PriorityList)
+    private PriorityListRepository: Repository<PriorityList>,
     @InjectRepository(CaseAcceptList)
     private caseAcceptListRepository: Repository<CaseAcceptList>,
     @InjectRepository(Account)
@@ -142,6 +145,8 @@ export class ApplyJoinContactService {
       // })
       //.getRawOne();
       .getRawMany();
+
+    console.log(result);
 
     const priorityList = result.reduce((acc, row) => {
       if (row.PriorityListId) {
@@ -587,7 +592,7 @@ export class ApplyJoinContactService {
         'caseStatusCode',
         'caseAccept.STATUS = caseStatusCode.CODE_NO AND caseStatusCode.CODE_ID = :caseAcceptStatusId',
         {
-          caseAcceptStatusId: 'CASE_ACCEPT_LIST_STATUS',
+          caseAcceptStatusId: 'CONTACT_STATUS',
         },
       )
       .leftJoin(
@@ -778,7 +783,7 @@ export class ApplyJoinContactService {
         'apply.LivingCityCode AS LivingCityCode',
         'apply.LivingAreaCode AS LivingAreaCode',
         'apply.CreateDT AS CreateDT',
-        'apply.ContactStatus AS ContactStatus',
+        'RTRIM(apply.ContactStatus) AS ContactStatus',
         'apply.CloseReason AS CloseReason',
         'apply.TransferHospsCode AS TransferHospsCode',
         'apply.TransferHospsName AS TransferHospsName',
@@ -803,8 +808,14 @@ export class ApplyJoinContactService {
         // 取得 CODE_DTL 的描述，並指定別名
         'code1.CODE_DTL_DESC AS STATUS_DESC',
         // 從 PRIORITY_LIST 取得 KIDS_HOPS_NAME
-        'priority.KIDS_HOPS_NAME AS KidsHopsName'
+        'priority.KIDS_HOPS_NAME AS KidsHopsName',
+        // 新增 CASE_ACCEPT_LIST.STATUS_OTHER
+        'caseAccept.STATUS_OTHER AS STATUS_OTHER',
       ]);
+
+    query.andWhere('caseAccept.STATUS != \'\' AND caseAccept.STATUS in (:...status)', {
+      status: ['1', '2'],
+    });
 
     if (searchParams.city_area_a) {
       query.andWhere('apply.LivingCityCode = :LivingCityCode', {
@@ -876,7 +887,12 @@ export class ApplyJoinContactService {
     // 使用指定的別名進行排序
     query.orderBy('ContacCaseNO', 'DESC');
 
-    return query.getRawMany(); // 使用 getRawMany() 回傳手動指定的欄位
+    //return query.getRawMany(); // 使用 getRawMany() 回傳手動指定的欄位
+
+    const result = await query.getRawMany();
+    console.log('查詢結果:', result);
+    return result;
+
   }
 
   //醫療院所/衛生局回寫
@@ -893,9 +909,18 @@ export class ApplyJoinContactService {
       throw new Error(`找不到案 ${data.ContacCaseNO} .`);
     }
 
+    const existingPriorityList = await this.PriorityListRepository.findOneBy({
+      APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+      KIDS_HOPS_CODE: data.hosp_code
+    });
+
+    if (!existingPriorityList) {
+      throw new Error(`找不到案 ${data.ContacCaseNO} .`);
+    }
+
     // 計算 caseAcceptList 的 VERSION
     const existingCaseAcceptList = await this.caseAcceptListRepository.findOneBy({
-      PRIORITY_LIST_ID: data.PriorityListId,
+      PRIORITY_LIST_ID: existingPriorityList.PRIORITY_LIST_ID,
     });
 
     const newVersion = existingCaseAcceptList ? existingCaseAcceptList.VERSION + 1 : 1;
@@ -910,37 +935,75 @@ export class ApplyJoinContactService {
 
     const createdBy = account.ACCOUNT_ID;
 
-    const completeData: any = {
+    const CaseAcceptListData: any = {
       VERSION: newVersion,
       //CREATED_BY: createdBy,
       //DATE_CREATED: new Date(),
       LAST_UPDATED_BY: createdBy,
       LAST_UPDATED: new Date(),
       APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
-      PRIORITY_LIST_ID: data.PriorityListId,
+      PRIORITY_LIST_ID: existingPriorityList.PRIORITY_LIST_ID,
       STATUS: data.application_status,
-      STATUS_OTHER: data.rejectionReasonDesc || null
+      STATUS_OTHER: data.newRejectionReasonDesc || null
     }
-
 
     // 儲存資料至 CaseAcceptList 表
-    if (existingCaseAcceptList) {
-      await this.caseAcceptListRepository.update(
-        {
-          PRIORITY_LIST_ID: existingCaseAcceptList.PRIORITY_LIST_ID,
-          APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
-        },
-        {
-          ...completeData,
-        },
-      );
-    } else {
-      // 插入新資料
-      await this.caseAcceptListRepository.insert({
-        ...completeData,
+    await this.caseAcceptListRepository.update(
+      {
+        PRIORITY_LIST_ID: existingCaseAcceptList.PRIORITY_LIST_ID,
         APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
-      });
+      },
+      {
+        ...CaseAcceptListData,
+      },
+    );
+
+
+    if (data.application_status === '2') { // 同意收案
+      const ApplyJoinContactData: any = {
+        ModifyDT: new Date(),
+        ContactStatus: data.application_status,
+      }
+      // 儲存資料至 ApplyJoinContact 表
+      await this.applyJoinContactRepository.update(
+        {
+          Sno: existingCaseAcceptList.APPLY_JOIN_CONTACT_ID,
+        },
+        {
+          ...ApplyJoinContactData,
+        }
+      );
+    } else if (data.application_status === '3') { // 不同意收案，換下一家意願診所
+      // 找出下一家
+      const SEQNumber = existingPriorityList?.SEQ + 1;
+      if (SEQNumber) {
+        console.log('SEQNumber:', SEQNumber);
+
+        const existingPriorityList = await this.PriorityListRepository.findOneBy({
+          APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+          SEQ: SEQNumber,
+        });
+
+        console.log('existingPriorityList:', existingPriorityList);
+
+        if (existingPriorityList) {
+          await this.caseAcceptListRepository.update(
+            {
+              PRIORITY_LIST_ID: existingPriorityList.PRIORITY_LIST_ID,
+              APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+            },
+            {
+              STATUS: '1'
+            },
+          );
+        } else {
+          throw new Error(`沒有下一家`);
+        }
+      }
     }
+
+
+
 
     //若為衛生局,增加寫入一筆預約院所
     if (data.ProcessUnit == "1") // 1:衛生局 /2: 醫療院所

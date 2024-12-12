@@ -14,9 +14,11 @@ import { PriorityList } from '../PriorityList/priority-list.entity';
 import { SmsService } from '../../common/sms.service';
 import { ApplyJoinContactService } from '../applyjoincontact/apply-join-contact.service';
 import { Raw } from 'typeorm';
+import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
 
 @Injectable()
 export class VerificationService {
+  //caseAcceptListRepository: any;
   constructor(
     @InjectRepository(ApplyJoinContact)
     private readonly applyJoinContactRepository: Repository<ApplyJoinContact>,
@@ -26,9 +28,12 @@ export class VerificationService {
     private readonly phoneverificationCodeLogRepository: Repository<PhoneVerificationCodeLog>,
     @InjectRepository(PriorityList)
     private readonly priorityListRepository: Repository<PriorityList>,
+    @InjectRepository(CaseAcceptList)
+    private readonly caseAcceptListRepository: Repository<CaseAcceptList>,
     private readonly mailerService: MailerService, // 使用 NestJS 的 MailerService 發送郵件
     private smsService: SmsService,
     private readonly applyJoinContactService: ApplyJoinContactService,
+
   ) {
   }
 
@@ -470,7 +475,7 @@ export class VerificationService {
       ContactTel: data.contactTel ? data.contactTel.trim() : '', //聯絡人手機
       ContacteMail: data.contactEmail, //聯絡人信箱
       isborn: data.isborn, //是否出生
-      
+
       ChildName: data.isborn ? data.childName : '', // 預設幼兒姓名
       ChildIdno: data.isborn ? data.childId : '', // 預設幼兒身分證號碼
       KidsBD: data.isborn ? new Date(formattedKidsBD) : null, // 預設幼兒出生日期
@@ -550,6 +555,7 @@ export class VerificationService {
         continue;
       }
 
+      // 儲存 PriorityList
       const priorityListData: Partial<PriorityList> = {
         VERSION: 1,
         CREATED_BY: 1,  //由民眾端寫入都帶入1使用者
@@ -564,7 +570,30 @@ export class VerificationService {
         SEQ: i + 1, // Plan 的順序 (1, 2, 3)
       };
 
-      await this.priorityListRepository.save(priorityListData);
+      //await this.priorityListRepository.save(priorityListData);
+      const savedPriorityList = await this.priorityListRepository.save(priorityListData);
+
+      //console.log('Saved PriorityList:', savedPriorityList);
+
+      // 儲存 CASE_ACCEPT_LIST
+      const caseAcceptListData: Partial<CaseAcceptList> = {
+        VERSION: 1,
+        CREATED_BY: 1,
+        DATE_CREATED: new Date(),
+        LAST_UPDATED_BY: 1,
+        LAST_UPDATED: new Date(),
+        APPLY_JOIN_CONTACT_ID: applyJoinContactId,
+        PRIORITY_LIST_ID: savedPriorityList.PRIORITY_LIST_ID,
+        STATUS: (i === 0) ? '1' : '',
+        STATUS_OTHER: null,
+        CREATED_BY_HEALTH: false,
+      };
+
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const savedcaseAcceptListData = await this.caseAcceptListRepository.save(caseAcceptListData);
+
+      //console.log('Saved caseAcceptListData:', savedcaseAcceptListData);
+
     }
 
     // 回傳 ContacCaseNO 和 CaseVerifyCode
@@ -640,7 +669,7 @@ export class VerificationService {
       await this.priorityListRepository.update(
         { PRIORITY_LIST_ID: plan.PriorityListId, APPLY_JOIN_CONTACT_ID: applyJoinContactId },
         {
-          LAST_UPDATED_BY: 1, 
+          LAST_UPDATED_BY: 1,
           LAST_UPDATED: new Date(),
           KIDS_HOPS_CODE: plan.kidsHopsCode,
           KIDS_HOPS_NAME: plan.kidsHospName,

@@ -4,11 +4,12 @@ import { ApplyJoinContactService } from './apply-join-contact.service';
 import { ApplyJoinContactController } from './apply-join-contact.controller';
 import { ApplyJoinContact } from './apply-join-contact.entity';
 import { SessionMiddleware } from '../../auth/auth.middleware'; // 導入中間件
+import { PriorityList } from '../PriorityList/priority-list.entity';
 import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
 import { Account } from '../account/account.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, Account])],
+  imports: [TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, Account, PriorityList])],
   controllers: [ApplyJoinContactController],
   providers: [ApplyJoinContactService],
 })

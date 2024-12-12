@@ -1,9 +1,10 @@
-import { Controller, Get, Post, Query, Body } from '@nestjs/common';
+import { Controller, Get, Post, Query, Body, InternalServerErrorException } from '@nestjs/common';
 import { ApplyJoinContactService } from './apply-join-contact.service';
 import { ApplyJoinContact } from './apply-join-contact.entity';
 
 @Controller('applyjoincontact')
 export class ApplyJoinContactController {
+  repository: any;
   constructor(
     private readonly applyJoinContactService: ApplyJoinContactService,
   ) {}
@@ -186,6 +187,7 @@ export class ApplyJoinContactController {
   async updateApplyJoinContactCaseAcceptList(@Body() Params: any,) {
     return this.applyJoinContactService.updateApplyJoinContactCaseAcceptList(Params);
   }
+
 
   // @Post('save-apply-join-contact')
   // async saveApplyJoinContact(@Body() data: any): Promise<void> {
