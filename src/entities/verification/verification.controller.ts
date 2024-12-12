@@ -26,7 +26,10 @@ export class VerificationController {
       // 執行資料驗證
       if (
         !body.contactName || 
-        !body.contactEmail
+        !body.contactEmail||
+        !body.livingCityCode||
+        !body.livingAreaCode||
+        !body.livingAddress
       ) {
         throw new BadRequestException('必填欄位缺失');
       }
