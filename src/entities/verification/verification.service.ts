@@ -484,9 +484,9 @@ export class VerificationService {
       parity: data.isborn ? data.parity : null, // 預設是否為多胞胎
       parity_num: data.isborn ? data.parity_num : null, // 預設同胎次序
 
-      LivingCityCode: data.isborn ? (data.livingCityCode ? data.livingCityCode.trim() : '') : '',
-      LivingAreaCode: data.isborn ? (data.livingAreaCode ? data.livingAreaCode.trim() : '') : '',
-      LivingAdress: data.isborn ? (data.livingAddress ? data.livingAddress.trim() : '') : '',
+      LivingCityCode: data.livingCityCode ? data.livingCityCode.trim() : '' ,
+      LivingAreaCode: data.livingAreaCode ? data.livingAreaCode.trim() : '' ,
+      LivingAdress: data.livingAddress ? data.livingAddress.trim() : '' ,
 
       RegCityCode: data.isborn ? (data.regCityCode ? data.regCityCode.trim() : '') : '',
       RegAreaCode: data.isborn ? (data.regAreaCode ? data.regAreaCode.trim() : '') : '',
