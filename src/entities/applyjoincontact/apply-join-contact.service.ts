@@ -666,30 +666,31 @@ export class ApplyJoinContactService {
       //.getRawOne();
       .getRawMany();
 
-    const priorityList = result.reduce((acc, row) => {
-      if (row.PriorityListId) {
-        acc.push({
-          PriorityListId: row.PriorityListId,
-          Seq: row.Seq,
-          hosp_city_area_a: row.hosp_city_area_a,
-          hosp_city_area_b: row.hosp_city_area_b,
-          hosp_code: row.KidsHopsCode,
-          hosp_name: row.KidsHopsName,
-          childDoc: row.KidsDoctorCode,
-          childDocName: row.KidsDoctorName,
-          application_status: row.CaseAcceptStatus,
-          application_status_desc: row.CaseAcceptStatusDesc,
-          rejectionReasonDesc: row.StatusOther,
-          CreatedByHealth: row.CreatedByHealth,
-        });
-      }
-      return acc;
-    }, []);
-
     if (result.length <= 0)
       throw new BadRequestException('沒有資料');
 
     return result.map((mainApplyData: any) => {
+
+      const priorityList = result.reduce((acc, row) => {
+        if (row.ContacCaseNO === mainApplyData.ContacCaseNO) {
+          acc.push({
+            PriorityListId: row.PriorityListId,
+            Seq: row.Seq,
+            hosp_city_area_a: row.hosp_city_area_a,
+            hosp_city_area_b: row.hosp_city_area_b,
+            hosp_code: row.KidsHopsCode,
+            hosp_name: row.KidsHopsName,
+            childDoc: row.KidsDoctorCode,
+            childDocName: row.KidsDoctorName,
+            application_status: row.CaseAcceptStatus,
+            application_status_desc: row.CaseAcceptStatusDesc,
+            rejectionReasonDesc: row.StatusOther,
+            CreatedByHealth: row.CreatedByHealth,
+          });
+        }
+        return acc;
+      }, []);
+
       return {
         Sno: mainApplyData.Sno,
         ContacCaseNO: mainApplyData.ContacCaseNO,
@@ -792,6 +793,7 @@ export class ApplyJoinContactService {
         'apply.ModifyDT AS ModifyDT',
         'apply.ModifyUser AS ModifyUser',
         'apply.parity AS Parity',
+        'apply.parity_num AS Parity_num',
         'apply.Relation AS Relation',
         'apply.RelationOther AS RelationOther',
         'apply.ChildName AS ChildName',
