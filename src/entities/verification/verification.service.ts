@@ -613,8 +613,12 @@ export class VerificationService {
       caseType: "2",  //新案申請
     };
 
+    // const existingRecord = await this.applyJoinContactRepository.findOneBy({
+    //   ContacCaseNO: completeData.ContacCaseNO,
+    // });
+
     const existingRecord = await this.applyJoinContactRepository.findOneBy({
-      ContacCaseNO: completeData.ContacCaseNO,
+      ContacCaseNO: contacCaseNO 
     });
 
     let applyJoinContactId: number;

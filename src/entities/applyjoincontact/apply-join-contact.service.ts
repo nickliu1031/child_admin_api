@@ -892,7 +892,7 @@ export class ApplyJoinContactService {
     //return query.getRawMany(); // 使用 getRawMany() 回傳手動指定的欄位
 
     const result = await query.getRawMany();
-    console.log('查詢結果:', result);
+    //console.log('查詢結果:', result);
     return result;
 
   }
