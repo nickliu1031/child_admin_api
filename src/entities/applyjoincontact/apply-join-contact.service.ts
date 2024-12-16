@@ -1030,7 +1030,7 @@ export class ApplyJoinContactService {
       // 確保 Sno 不超出範圍
       // const nextSno = applyJoinContact.Sno ;
       // if (nextSno > 3) {
-      //   throw new Error(`沒有下一順位的醫療院所。`);
+      //   throw new Error(`沒有下一順位的醫療院所。`); 
       // }
 
       // 從 PriorityList 找出目前媒合中的醫院
