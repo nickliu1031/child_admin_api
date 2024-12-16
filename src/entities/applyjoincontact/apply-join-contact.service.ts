@@ -1010,10 +1010,90 @@ export class ApplyJoinContactService {
     //若為衛生局,增加寫入一筆預約院所
     if (data.ProcessUnit == "1") // 1:衛生局 /2: 醫療院所
     {
-
+      
     }
 
   }
+
+  //找下一順位的醫療院所
+  async findNextHosp(data: any): Promise<any> {
+    try {
+      // 找出 ApplyJoinContact 對應的 Sno
+      const applyJoinContact = await this.applyJoinContactRepository.findOneBy({
+        ContacCaseNO: data.ContacCaseNO,
+      });
+    
+      if (!applyJoinContact) {
+        throw new Error(`找不到案 ${data.ContacCaseNO} .`);
+      }
+    
+      // 確保 Sno 不超出範圍
+      // const nextSno = applyJoinContact.Sno ;
+      // if (nextSno > 3) {
+      //   throw new Error(`沒有下一順位的醫療院所。`);
+      // }
+
+      // 從 PriorityList 找出目前媒合中的醫院
+      const existingPriorityList = await this.PriorityListRepository.findOneBy({
+        APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+        KIDS_HOPS_CODE: data.hosp_code,
+        KIDS_DOCTOR_CODE: data.childDoc
+      });
+
+      if (!existingPriorityList) {
+        throw new Error(`找不到案 ${data.ContacCaseNO} .`);
+      }
+
+      // 從 PriorityList 找出下一順位媒合的醫院
+      let nextSEQ: number | null = null;
+
+      if (existingPriorityList.SEQ !== 3) {
+        nextSEQ = existingPriorityList.SEQ + 1;
+      }
+
+      if (!nextSEQ) {
+        throw new Error(`找不到下一順位的醫療院所。`);
+      }
+
+      const existingPriorityListNext = await this.PriorityListRepository.findOneBy({
+        APPLY_JOIN_CONTACT_ID: existingPriorityList.APPLY_JOIN_CONTACT_ID,
+        SEQ: nextSEQ,
+      });
+
+      if (!existingPriorityListNext) {
+        throw new Error(`找不到案 ${data.ContacCaseNO} .`);
+      }
+
+  
+      // 確認帳號是否存在
+      const account = await this.accountRepository.findOneBy({
+        USERNAME: existingPriorityListNext.KIDS_DOCTOR_CODE,
+      });
+
+    
+      if (!account) {
+        throw new Error(`找不到使用者帳號 ${data.ENAIL}。`);
+      }
+    
+      // 成功返回資料
+      return {
+        status: 'success',
+        data: {
+          nextPriorityList: existingPriorityList,
+          account: account,
+        },
+      };
+    } catch (error) {
+      // 捕捉所有錯誤並返回友好的格式
+      return {
+        status: 'error',
+        message: error.message,
+      };
+    }
+  }
+  
+
+  
 
 
 

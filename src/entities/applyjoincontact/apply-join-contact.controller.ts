@@ -188,6 +188,11 @@ export class ApplyJoinContactController {
     return this.applyJoinContactService.updateApplyJoinContactCaseAcceptList(Params);
   }
 
+  @Post('findNextHosp')
+  async findNextHosp(@Body() data: any): Promise<any> {
+    return this.applyJoinContactService.findNextHosp(data);
+  }
+
 
   // @Post('save-apply-join-contact')
   // async saveApplyJoinContact(@Body() data: any): Promise<void> {
