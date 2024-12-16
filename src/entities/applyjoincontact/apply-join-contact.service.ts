@@ -1027,13 +1027,6 @@ export class ApplyJoinContactService {
         throw new Error(`找不到案 ${data.ContacCaseNO} .`);
       }
     
-      // 確保 Sno 不超出範圍
-      // const nextSno = applyJoinContact.Sno ;
-      // if (nextSno > 3) {
-      //   throw new Error(`沒有下一順位的醫療院所。`); 
-      // }
-
-      // 從 PriorityList 找出目前媒合中的醫院
       const existingPriorityList = await this.PriorityListRepository.findOneBy({
         APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
         KIDS_HOPS_CODE: data.hosp_code,
@@ -1091,32 +1084,4 @@ export class ApplyJoinContactService {
       };
     }
   }
-  
-
-  
-
-
-
-  // 插入或更新 ApplyJoinContact 資料
-  //   async saveApplyJoinContact(data: Partial<ApplyJoinContact>): Promise<void> {
-  //     const existingRecord = await this.applyJoinContactRepository.findOneBy({
-  //       ContacCaseNO: data.ContacCaseNO,
-  //     });
-
-  //     if (existingRecord) {
-  //       // 更新資料
-  //       await this.applyJoinContactRepository.update(existingRecord.Sno, data);
-  //     } else {
-  //       // 插入新資料
-  //       await this.applyJoinContactRepository.insert(data);
-  //     }
-  //   }
-
-  // 儲存驗證碼和案件編號至資料庫
-  // await this.applyJoinContactRepository.save({
-  //     ContacteMail: email,
-  //     CaseVerifyCode: verificationCode,
-  //     ContacCaseNO: caseNumber,
-  //     CreateDT: new Date(),
-  // });
 }
