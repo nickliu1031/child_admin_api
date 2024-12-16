@@ -480,10 +480,10 @@ export class VerificationService {
       ChildIdno: data.isborn ? data.childId : '', // 預設幼兒身分證號碼
       KidsBD: data.isborn ? new Date(formattedKidsBD) : null, // 預設幼兒出生日期
       ChildBrDt: !data.isborn ? data.childBornDate : null, // 預產期
-
+      ContactIdno: data.contactIdno, //聯絡人身份證字號
       parity: data.isborn ? data.parity : null, // 預設是否為多胞胎
       parity_num: data.isborn ? data.parity_num : null, // 預設同胎次序
-
+      ChildSex: data.isborn ? data.childSex : null, // 預設幼兒性別
       LivingCityCode: data.livingCityCode ? data.livingCityCode.trim() : '' ,
       LivingAreaCode: data.livingAreaCode ? data.livingAreaCode.trim() : '' ,
       LivingAdress: data.livingAddress ? data.livingAddress.trim() : '' ,

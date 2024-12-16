@@ -27,6 +27,7 @@ export class VerificationController {
       if (
         !body.contactName || 
         !body.contactEmail||
+        !body.contactIdno||
         !body.livingCityCode||
         !body.livingAreaCode||
         !body.livingAddress
