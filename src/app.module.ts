@@ -63,8 +63,7 @@ import * as session from 'express-session';
       imports: [CommonModule],
       inject: [CommonService],
       useFactory: (commonService: CommonService) => {
-        const dbConfig = commonService.getDatabaseConfig(); 
-        console.log('Database Config:', dbConfig);
+        const dbConfig = commonService.getDatabaseConfig();
 
         return {
           type: 'mssql',

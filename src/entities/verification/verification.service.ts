@@ -149,8 +149,6 @@ export class VerificationService {
         subject: subject,
         html: html,
       });
-
-      //console.log('完成信件已成功發送');
     } catch (error) {
       console.error('發送完成信件失敗:', error);
       throw new InternalServerErrorException('無法發送完成信件，請稍後再試。');
@@ -497,8 +495,6 @@ export class VerificationService {
 
     };
 
-    //console.log('完整的資料:', completeData); // 輸出日誌檢查資料內容
-
     const existingRecord = await this.applyJoinContactRepository.findOneBy({
       ContacCaseNO: completeData.ContacCaseNO,
     });
@@ -573,8 +569,6 @@ export class VerificationService {
       //await this.priorityListRepository.save(priorityListData);
       const savedPriorityList = await this.priorityListRepository.save(priorityListData);
 
-      //console.log('Saved PriorityList:', savedPriorityList);
-
       // 儲存 CASE_ACCEPT_LIST
       const caseAcceptListData: Partial<CaseAcceptList> = {
         VERSION: 1,
@@ -591,9 +585,6 @@ export class VerificationService {
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const savedcaseAcceptListData = await this.caseAcceptListRepository.save(caseAcceptListData);
-
-      //console.log('Saved caseAcceptListData:', savedcaseAcceptListData);
-
     }
 
     // 回傳 ContacCaseNO 和 CaseVerifyCode

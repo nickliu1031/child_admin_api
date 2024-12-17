@@ -108,7 +108,6 @@ export class AccountService {
 
   async validateUser(username: string, password: string): Promise<any> {
     const user = await this.findByUsername(username, password);
-    console.log(user);
     if (user) {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { 

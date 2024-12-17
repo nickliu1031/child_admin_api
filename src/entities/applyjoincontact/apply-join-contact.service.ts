@@ -146,8 +146,6 @@ export class ApplyJoinContactService {
       //.getRawOne();
       .getRawMany();
 
-    console.log(result);
-
     const priorityList = result.reduce((acc, row) => {
       if (row.PriorityListId) {
         acc.push({
@@ -980,14 +978,11 @@ export class ApplyJoinContactService {
       // 找出下一家
       const SEQNumber = existingPriorityList?.SEQ + 1;
       if (SEQNumber) {
-        console.log('SEQNumber:', SEQNumber);
 
         const existingPriorityList = await this.PriorityListRepository.findOneBy({
           APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
           SEQ: SEQNumber,
         });
-
-        console.log('existingPriorityList:', existingPriorityList);
 
         if (existingPriorityList) {
           await this.caseAcceptListRepository.update(
