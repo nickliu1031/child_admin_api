@@ -792,7 +792,7 @@ export class ApplyJoinContactService {
         'apply.ProcessUnit AS ProcessUnit',
         'apply.ModifyDT AS ModifyDT',
         'apply.ModifyUser AS ModifyUser',
-        'apply.parity AS Parity',
+        'TRIM(apply.parity) AS Parity',
         'apply.parity_num AS Parity_num',
         'apply.Relation AS Relation',
         'apply.RelationOther AS RelationOther',
