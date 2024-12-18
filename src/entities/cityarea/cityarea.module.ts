@@ -8,5 +8,6 @@ import { CityArea } from './cityarea.entity';
   imports: [TypeOrmModule.forFeature([CityArea])],
   controllers: [CityAreaController],
   providers: [CityAreaService],
+  exports: [CityAreaService],
 })
 export class CityAreaModule {}

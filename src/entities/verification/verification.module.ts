@@ -10,13 +10,25 @@ import { PriorityList } from '../PriorityList/priority-list.entity';
 import { CommonModule } from '../../common/common.module';
 import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
 import { Account } from '../account/account.entity';
+import { CityAreaModule } from '../cityarea/cityarea.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ApplyJoinContact, VerificationCodeLog, PhoneVerificationCodeLog, PriorityList, CaseAcceptList, Account]),
+    TypeOrmModule.forFeature([
+      ApplyJoinContact, 
+      VerificationCodeLog, 
+      PhoneVerificationCodeLog, 
+      PriorityList, 
+      CaseAcceptList, 
+      Account,
+    ]),
     CommonModule,
+    CityAreaModule,
   ],
   controllers: [VerificationController],
-  providers: [VerificationService, ApplyJoinContactService],
+  providers: [
+    VerificationService, 
+    ApplyJoinContactService
+  ],
 })
 export class VerificationModule {}

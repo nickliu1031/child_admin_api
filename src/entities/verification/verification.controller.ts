@@ -64,11 +64,16 @@ export class VerificationController {
       let existingContact: ApplyJoinContact;
 
       if (body.isborn) {
+        // 如果 parity 是 '1'，給 parity_num 設置預設值為 0
+        if (body.parity === '1' || body.parity_num === undefined || body.parity_num === null) {
+          body.parity_num = 0; // 設置預設值
+        }
+      
         existingContact = await this.verificationService.findApplyJoinContactBirthDate(
           body.contactEmail,
           body.childBirthDate,
           body.parity,
-          body.parity_num,
+          body.parity_num, // 確保這裡傳遞的 parity_num 不為空
         );
       } else {
         existingContact = await this.verificationService.findApplyJoinContactBornDate(

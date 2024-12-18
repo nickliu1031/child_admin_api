@@ -15,9 +15,11 @@ import { SmsService } from '../../common/sms.service';
 import { ApplyJoinContactService } from '../applyjoincontact/apply-join-contact.service';
 import { Raw } from 'typeorm';
 import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
+import { CityAreaService } from '../cityarea/cityarea.service';
 
 @Injectable()
 export class VerificationService {
+  cityAreaRepository: any;
   //caseAcceptListRepository: any;
   constructor(
     @InjectRepository(ApplyJoinContact)
@@ -33,6 +35,7 @@ export class VerificationService {
     private readonly mailerService: MailerService, // 使用 NestJS 的 MailerService 發送郵件
     private smsService: SmsService,
     private readonly applyJoinContactService: ApplyJoinContactService,
+    private readonly cityAreaService: CityAreaService,
 
   ) {
   }
@@ -423,15 +426,22 @@ export class VerificationService {
     }
   }
 
-  // 檢查是否已存在相同email,kidsBD,parity的記錄
+
   async findApplyJoinContactBirthDate(
     email: string,
     kidsBD: Date,
     parity: string,
-    parity_num: number,
+    parity_num?: number,
   ): Promise<ApplyJoinContact | undefined> {
+    const whereCondition: any = {
+      ContacteMail: email,
+      KidsBD: kidsBD,
+      parity: parity,
+      parity_num: parity_num,
+    };
+  
     return this.applyJoinContactRepository.findOne({
-      where: { ContacteMail: email, KidsBD: kidsBD, parity: parity, parity_num: parity_num },
+      where: whereCondition,
     });
   }
 
@@ -449,6 +459,7 @@ export class VerificationService {
   async saveApplyJoinContact(
     data: any,
   ): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
+
     // 生成 ContacCaseNO 和 CaseVerifyCode
     const contacCaseNO = await this.generateContacCaseNO();
     const caseVerifyCode = data.CaseVerifyCode
@@ -485,6 +496,7 @@ export class VerificationService {
       LivingCityCode: data.livingCityCode ? data.livingCityCode.trim() : '' ,
       LivingAreaCode: data.livingAreaCode ? data.livingAreaCode.trim() : '' ,
       LivingAdress: data.livingAddress ? data.livingAddress.trim() : '' ,
+      LivingAdressZip: data.livingAddressZip ? data.livingAddressZip.trim() : '' ,
 
       RegCityCode: data.isborn ? (data.regCityCode ? data.regCityCode.trim() : '') : '',
       RegAreaCode: data.isborn ? (data.regAreaCode ? data.regAreaCode.trim() : '') : '',
@@ -494,6 +506,12 @@ export class VerificationService {
       caseType: "1",  //新案申請
 
     };
+
+    // 使用 CityAreaService 取得郵遞區號
+    const zipCode = await this.cityAreaService.getZipCodeByCityAndArea(
+      data.livingAreaCode
+    );
+    completeData.LivingAdressZip = zipCode;
 
     const existingRecord = await this.applyJoinContactRepository.findOneBy({
       ContacCaseNO: completeData.ContacCaseNO,

@@ -11,7 +11,11 @@ async function bootstrap() {
   //   credentials: true, // 是否允許跨域傳送 Cookie 等憑證
   // });
 
-  app.enableCors();
+  // CORS 設定
+  app.enableCors({
+    origin: true,
+    credentials: true    // session 需要這個
+  });
 
   await app.listen(3000);
 }

@@ -1,30 +1,42 @@
-import { Controller, Get, Post, Body } from '@nestjs/common';
+import { Controller, Get, Post, Body, Session } from '@nestjs/common';
 import { CaptchaService } from './captcha.service';
 
 @Controller('captcha')
 export class CaptchaController {
-  private currentCaptcha: string; // 用於儲存當前驗證碼的值，應用生產環境應考慮用 session 或 redis
-
   constructor(private readonly captchaService: CaptchaService) {}
 
-  // 生成驗證碼
   @Get()
-  getCaptcha() {
+  getCaptcha(@Session() session: Record<string, any>) {
     const captcha = this.captchaService.generateCaptcha();
-    this.currentCaptcha = captcha.text; // 儲存生成的驗證碼文字
+    // 儲存到 session
+    session.captcha = captcha.text;
+    
     return {
-      imageUrl: captcha.imageUrl, // 圖片的 URL
-      token: this.currentCaptcha, // 當前驗證碼，用於前端的驗證過程
+      imageUrl: captcha.imageUrl,
+      token: captcha.text  // 維持與前端相容
     };
   }
 
-  // 驗證驗證碼
   @Post('validate')
-  validateCaptcha(@Body() body: { input: string; token: string }) {
+  validateCaptcha(
+    @Session() session: Record<string, any>,
+    @Body() body: { input: string; token: string }
+  ) {
+    const sessionCaptcha = session.captcha;
+    
+    if (!sessionCaptcha) {
+      return { valid: false, message: '驗證碼已過期' };
+    }
+
+    // 驗證
     const isValid = this.captchaService.validateCaptcha(
       body.input,
-      this.currentCaptcha,
+      sessionCaptcha
     );
+
+    // 使用完就刪除
+    delete session.captcha;
+
     if (isValid) {
       return { valid: true, message: '驗證碼正確' };
     } else {

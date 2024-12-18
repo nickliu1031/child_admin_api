@@ -14,4 +14,14 @@ export class CityAreaService {
   findAll(): Promise<CityArea[]> {
     return this.cityareaRepository.find();
   }
+
+  async getZipCodeByCityAndArea(areaCode: string): Promise<string> {
+    const cityAreaRecord = await this.cityareaRepository.findOne({
+      where: {
+        areaCode: areaCode
+      }
+    });
+
+    return cityAreaRecord?.zipCode || '';
+  }
 }
