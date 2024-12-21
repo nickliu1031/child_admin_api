@@ -7,11 +7,18 @@ import { SessionMiddleware } from '../../auth/auth.middleware'; // 導入中間�
 import { PriorityList } from '../PriorityList/priority-list.entity';
 import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
 import { Account } from '../account/account.entity';
+import { FormsHead} from '../old_db/entity/formshead.entity';
+import { Child } from '../old_db/entity/child.entity';
+import { MedicalInstitution } from '../old_db/entity/medicalinstitution.entity';
+import { OldDbService } from '../old_db/old_db.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, Account, PriorityList])],
+  imports: [
+    TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, Account, PriorityList]),
+    TypeOrmModule.forFeature([FormsHead, Child, MedicalInstitution], 'oldConnection')
+  ],
   controllers: [ApplyJoinContactController],
-  providers: [ApplyJoinContactService],
+  providers: [ApplyJoinContactService, OldDbService],
 })
 export class ApplyJoinContactModule {
   configure(consumer: MiddlewareConsumer) {

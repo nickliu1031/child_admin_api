@@ -24,6 +24,15 @@ export class CommonService {
     return this.config?.database;
   }
 
+  // 獲取次資料庫配置
+  getOldDatabaseConfig() {
+    const oldConfig = this.config.secondary;
+    if (!oldConfig) {
+      throw new Error('Old database configuration is missing in config.json');
+    }
+    return oldConfig;
+  }
+
   getMailerConfig(): any {
     return this.config?.mailer;
   }

@@ -11,6 +11,10 @@ import { CommonModule } from '../../common/common.module';
 import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
 import { Account } from '../account/account.entity';
 import { CityAreaModule } from '../cityarea/cityarea.module';
+import { FormsHead} from '../old_db/entity/formshead.entity';
+import { Child } from '../old_db/entity/child.entity';
+import { MedicalInstitution } from '../old_db/entity/medicalinstitution.entity';
+import { OldDbService } from '../old_db/old_db.service';
 
 @Module({
   imports: [
@@ -22,13 +26,15 @@ import { CityAreaModule } from '../cityarea/cityarea.module';
       CaseAcceptList, 
       Account,
     ]),
+    TypeOrmModule.forFeature([FormsHead, Child, MedicalInstitution], 'oldConnection'),
     CommonModule,
     CityAreaModule,
   ],
   controllers: [VerificationController],
   providers: [
     VerificationService, 
-    ApplyJoinContactService
+    ApplyJoinContactService,
+    OldDbService
   ],
 })
 export class VerificationModule {}

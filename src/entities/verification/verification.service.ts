@@ -17,6 +17,7 @@ import { Raw } from 'typeorm';
 import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
 import { CityAreaService } from '../cityarea/cityarea.service';
 
+
 @Injectable()
 export class VerificationService {
   cityAreaRepository: any;

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, DynamicModule } from '@nestjs/common';
 import { MiddlewareConsumer } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -33,8 +33,8 @@ import { CityArea } from './entities/cityarea/cityarea.entity';
 import { CodeDtl } from './entities/codedtl/code-dtl.entity';
 import { HealthPromotion } from './entities/healthPromotion/health-promotion.entity';
 import { HealthWeb } from './entities/healthWeb/health-web.entity';
-import { HospitalOrgan } from './entities/hospitalorgan/hospital-organ.entity'; 
-import { HospitalDoctor } from './entities/hospitalorgan/HospitalDoctor.entity'; 
+import { HospitalOrgan } from './entities/hospitalorgan/hospital-organ.entity';
+import { HospitalDoctor } from './entities/hospitalorgan/HospitalDoctor.entity';
 import { KidsCaseBase } from './entities/kidsCaseBase/kids-case-base.entity';
 import { Navbar } from './entities/navbar/navbar.entity';
 import { NavbarContent } from './entities/navbarContent/navbar-content.entity';
@@ -50,110 +50,126 @@ import { Unit } from './entities/unit/unit.entity';
 import { VerificationCodeLog } from './entities/verificationcodelog/verification-code-log.entity';
 import * as session from 'express-session';
 
+//old_db
+import { FormsHead } from './entities/old_db/entity/formshead.entity';
+import { Child } from './entities/old_db/entity/child.entity';
+import { MedicalInstitution } from './entities/old_db/entity/medicalinstitution.entity';
+import { OldDbService } from './entities/old_db/old_db.service';
 
-
-@Module({
-  imports: [
-    ConfigModule.forRoot({
-      isGlobal: true, // 設置為全局使用，所有模組可直接使用
-      envFilePath: join(__dirname, '../src/.env'),
-    }),
-    CommonModule,
-    TypeOrmModule.forRootAsync({
-      imports: [CommonModule],
-      inject: [CommonService],
-      useFactory: (commonService: CommonService) => {
-        const dbConfig = commonService.getDatabaseConfig();
-
-        return {
-          type: 'mssql',
-          host: dbConfig.host,
-          port: parseInt(dbConfig.port, 10),
-          username: dbConfig.username,
-          password: dbConfig.password,
-          database: dbConfig.database,
-          //entities: [__dirname + '/**/*.entity{.ts,.js}'],
-          entities: [
-            Account,
-            AccountLoginLog,
-            AccountRole,
-            ApplyJoinContact,
-            Attachment,
-            CaseAcceptList,
-            CityArea,
-            CodeDtl,
-            HealthPromotion,
-            HealthWeb,
-            HospitalOrgan,
-            HospitalDoctor,
-            KidsCaseBase,
-            Navbar,
-            NavbarContent,
-            News,
-            PGroup,
-            PhoneVerificationCodeLog,
-            PriorityList,
-            Program,
-            ProgramRole,
-            QAData,
-            Role,
-            Unit,
-            VerificationCodeLog,
-
-
-          ],
-          synchronize: false, // 請根據需求設定為 true 或 false
-          logging: true, // 啟用查詢日誌
-          options: {
-            encrypt: dbConfig.encrypt || false, // 預設為 false，可根據需求從配置中設定
-            enableArithAbort: dbConfig.enableArithAbort || true, // 預設為 true
-          },
-
-        };
-      },
-    }),
-    // MailerModule.forRoot({
-    //   transport: {
-    //     host: 'smtp.gmail.com', // Gmail SMTP 伺服器
-    //     port: 465, // 使用 SSL
-    //     secure: true,
-    //     auth: {
-    //       user: 'newdocforkids@gmail.com',
-    //       pass: 'mvyd lslo wijk btws', //需輸入gmail應用程式密碼
-    //     },
-    //   },
-    //   defaults: {
-    //     from: '"幼兒專責系統" <newdocforkids@gmail.com>', // 寄件人
-    //   },
-    // }),
-    MailerModule.forRootAsync({
-      imports: [CommonModule],
-      useFactory: (commonService: CommonService) => commonService.getMailerConfig(),
-      inject: [CommonService],
-    }),   
-    CityAreaModule,
-    HospitalOrganModule,
-    ApplyJoinContactModule,
-    CodeDtlModule,
-    CaptchaModule,
-    VerificationModule,
-    AuthModule,
-    QADataModule,
-  ],
-  controllers: [ProxyController],
-  providers: [
-    ProxyService,
-    {
-      provide: VerificationService, 
-      useFactory: (commonService: CommonService) => {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const config = commonService.getSmsConfig(); 
-      },
-      inject: [CommonService],     
-    },
-  ],
-})
+@Module({})
 export class AppModule {
+  static forRoot(config: any): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [
+        ConfigModule.forRoot({
+          isGlobal: true, // 設置為全局使用，所有模組可直接使用
+          envFilePath: join(__dirname, '../src/.env'),
+        }),
+        CommonModule,
+        TypeOrmModule.forRoot({
+          name: 'oldConnection',
+          type: config.secondary.type,
+          host: config.secondary.host,
+          password: config.secondary.password,
+          port: config.secondary.port,
+          username: config.secondary.username,
+          database: config.secondary.database,
+          entities: [
+            FormsHead,
+            Child,
+            MedicalInstitution
+          ],
+          options: {
+            encrypt: config.secondary.encrypt || false, // 預設為 false，可根據需求從配置中設定
+            enableArithAbort: config.secondary.enableArithAbort || true, // 預設為 true
+          },
+          synchronize: false,
+          logging: (process.env.NODE_ENV === 'debug') ? true : false //除錯時 可以轉出sql
+        }),
+        TypeOrmModule.forRootAsync({
+          imports: [CommonModule],
+          inject: [CommonService],
+          useFactory: (commonService: CommonService) => {
+            const dbConfig = commonService.getDatabaseConfig();
+    
+            return {
+              type: 'mssql',
+              host: dbConfig.host,
+              port: parseInt(dbConfig.port, 10),
+              username: dbConfig.username,
+              password: dbConfig.password,
+              database: dbConfig.database,
+              entities: [
+                Account,
+                AccountLoginLog,
+                AccountRole,
+                ApplyJoinContact,
+                Attachment,
+                CaseAcceptList,
+                CityArea,
+                CodeDtl,
+                HealthPromotion,
+                HealthWeb,
+                HospitalOrgan,
+                HospitalDoctor,
+                KidsCaseBase,
+                Navbar,
+                NavbarContent,
+                News,
+                PGroup,
+                PhoneVerificationCodeLog,
+                PriorityList,
+                Program,
+                ProgramRole,
+                QAData,
+                Role,
+                Unit,
+                VerificationCodeLog,
+              ],
+              synchronize: false, // 請根據需求設定為 true 或 false
+              logging: true, // 啟用查詢日誌
+              options: {
+                encrypt: dbConfig.encrypt || false, // 預設為 false，可根據需求從配置中設定
+                enableArithAbort: dbConfig.enableArithAbort || true, // 預設為 true
+              },
+    
+            };
+          },
+        }),
+        TypeOrmModule.forFeature([FormsHead, Child, MedicalInstitution], 'oldConnection'),
+        MailerModule.forRootAsync({
+          imports: [CommonModule],
+          useFactory: (commonService: CommonService) => commonService.getMailerConfig(),
+          inject: [CommonService],
+        }),
+        CityAreaModule,
+        HospitalOrganModule,
+        ApplyJoinContactModule,
+        CodeDtlModule,
+        CaptchaModule,
+        VerificationModule,
+        AuthModule,
+        QADataModule,
+      ],
+      controllers: [
+        ProxyController,
+      ],
+      providers: [
+        OldDbService,
+        ProxyService,
+        {
+          provide: VerificationService,
+          useFactory: (commonService: CommonService) => {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const config = commonService.getSmsConfig();
+          },
+          inject: [CommonService],
+        },
+      ],
+    }
+  }
+
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(
@@ -163,7 +179,8 @@ export class AppModule {
           saveUninitialized: false, // 不存空的 Session
           cookie: {
             maxAge: (60 * 1000) * 60 * 24, // 設置 Session 過期時間（30 分鐘，單位為毫秒） 
-            secure: false }, // HTTPS 設定時需要設為 true
+            secure: false
+          }, // HTTPS 設定時需要設為 true
         }),
       )
       .forRoutes('*');

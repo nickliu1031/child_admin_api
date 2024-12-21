@@ -1,8 +1,19 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import * as fs from 'fs/promises';
+import { join } from 'path';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+
+  const configPath = join(process.cwd(), 'config.json');
+  const configData = await fs.readFile(configPath, 'utf8');
+  const _config = JSON.parse(configData);
+
+  console.log('config path: ' + configPath)
+
+  const app = await NestFactory.create(AppModule.forRoot(_config));
+
+  // const app = await NestFactory.create(AppModule);
 
   // 啟用 CORS，允許所有來源
   // app.enableCors({

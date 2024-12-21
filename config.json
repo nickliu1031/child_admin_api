@@ -13,6 +13,20 @@
         "enableArithAbort": true
       }
     },
+    "secondary": {
+      "type": "mssql",
+      "host": "192.168.50.22",
+      "port": 1433,
+      "username": "sa",
+      "password": "sa@123456",
+      "database": "doctorkidsdb",
+      "synchronize": true,
+      "logging": false,
+      "options": {
+        "encrypt": false,
+        "enableArithAbort": false
+      }
+    },
     "mailer": {
       "transport": {
         "host": "smtp.gmail.com", 
