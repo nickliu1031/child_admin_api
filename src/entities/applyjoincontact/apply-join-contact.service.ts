@@ -833,7 +833,7 @@ export class ApplyJoinContactService {
       ContacteMail: this.AES_Decrypt(item.ContacteMail, Emailkey),
       KidId: this.AES_Decrypt(item.KidId, IdKey),
       ContactIdno: this.AES_Decrypt(item.ContactIdno, IdKey),
-      PriorityListId: 'o' + (index + 1)
+      // PriorityListId: 'o' + (index + 1)
     }));
 
     // 合併新舊系統的結果
