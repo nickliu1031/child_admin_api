@@ -1346,25 +1346,28 @@ export class ApplyJoinContactService {
     }
   }
 
-  //獲取 Old DB Userkey 的方法
-  private async getUserkey(caseNo: string): Promise<string> {
+  private async getUserkey(caseNo: string): Promise<string | null> {
     if (!caseNo) {
-      throw new Error('案件編號不能為空');
+      return null;
     }
-
-    const result = await this.applyJoinContactRepository.query(`
-      SELECT DISTINCT UK.Userkey
-      FROM doctorkidsdb.dbo.FormsHead FH
-      LEFT JOIN doctorkidsdb.dbo.Users U ON FH.MID = U.MID
-      LEFT JOIN doctorkidsdb.dbo.Userkey UK ON U.ID = UK.UserID
-      WHERE U.IsDoctor = '1'
-      AND FH.ID = '${caseNo}'
-    `);
-
-    if (!result || result.length === 0) {
-      throw new Error('找不到對應的 Userkey');
+  
+    try {
+      const result = await this.applyJoinContactRepository.query(`
+        SELECT DISTINCT UK.Userkey
+        FROM doctorkidsdb.dbo.FormsHead FH
+        LEFT JOIN doctorkidsdb.dbo.Users U ON FH.MID = U.MID
+        LEFT JOIN doctorkidsdb.dbo.Userkey UK ON U.ID = UK.UserID
+        WHERE U.IsDoctor = '1'
+        AND FH.ID = '${caseNo}'
+      `);
+  
+      if (!result || result.length === 0) {
+        return null;
+      }
+  
+      return result[0].Userkey;
+    } catch (error) {
+      return null;
     }
-
-    return result[0].Userkey;
   }
 }
