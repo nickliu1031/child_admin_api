@@ -822,10 +822,11 @@ export class ApplyJoinContactService {
 
     const caseverifyCode = result[0]?.CaseVerifyCode
 
-    const Emailkey = 'AievrrnU3pFcavMkVEhyf6D'; //信箱金鑰
+    //const Emailkey = 'AievrrnU3pFcavMkVEhyf6D'; //信箱金鑰
+    const Emailkey = await this.getUserkey(oldDbResult[0]?.ContacCaseNO);
     const IdKey = 'CIli1h1||i!!l--d';  // 身分證專用金鑰
 
-    const updateoldDbResult = oldDbResult.map((item, index) => ({
+    const updateoldDbResult = oldDbResult.map((item, ) => ({
       ...item,                     // 保留原有資料
       ContactTelVerify: caseverifyCode,
       CaseVerifyCode: caseverifyCode,
@@ -833,7 +834,6 @@ export class ApplyJoinContactService {
       ContacteMail: this.AES_Decrypt(item.ContacteMail, Emailkey),
       KidId: this.AES_Decrypt(item.KidId, IdKey),
       ContactIdno: this.AES_Decrypt(item.ContactIdno, IdKey),
-      // PriorityListId: 'o' + (index + 1)
     }));
 
     // 合併新舊系統的結果
@@ -850,7 +850,6 @@ export class ApplyJoinContactService {
           // 檢查是否為舊系統資料
           const isOldSystem = !!row.OldCaseId;
           acc.push({
-            // 如果是舊系統資料，PriorityListId 加上 'O' 前綴
             PriorityListId: row.PriorityListId,
             Seq: isOldSystem ? 1 : row.Seq,
             hosp_city_area_a: row.hosp_city_area_a,
@@ -1345,5 +1344,27 @@ export class ApplyJoinContactService {
         message: error.message,
       };
     }
+  }
+
+  //獲取 Old DB Userkey 的方法
+  private async getUserkey(caseNo: string): Promise<string> {
+    if (!caseNo) {
+      throw new Error('案件編號不能為空');
+    }
+
+    const result = await this.applyJoinContactRepository.query(`
+      SELECT DISTINCT UK.Userkey
+      FROM doctorkidsdb.dbo.FormsHead FH
+      LEFT JOIN doctorkidsdb.dbo.Users U ON FH.MID = U.MID
+      LEFT JOIN doctorkidsdb.dbo.Userkey UK ON U.ID = UK.UserID
+      WHERE U.IsDoctor = '1'
+      AND FH.ID = '${caseNo}'
+    `);
+
+    if (!result || result.length === 0) {
+      throw new Error('找不到對應的 Userkey');
+    }
+
+    return result[0].Userkey;
   }
 }
