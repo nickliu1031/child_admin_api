@@ -1,51 +1,31 @@
 import {
   Injectable,
   BadRequestException,
-  InternalServerErrorException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ApplyJoinContact } from './apply-join-contact.entity';
 import { PriorityList } from '../PriorityList/priority-list.entity';
 import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
+import { FormsHead } from '../old_db/entity/formshead.entity';
 import { Account } from '../account/account.entity';
-// 引入舊資料庫實體
-import { OldDbService } from '../old_db/old_db.service';
 import * as crypto from 'crypto';
 
 @Injectable()
 export class ApplyJoinContactService {
   constructor(
+    @InjectRepository(FormsHead, 'oldConnection')
+    private formsHeadRepository: Repository<FormsHead>,
+
     @InjectRepository(ApplyJoinContact)
-    private applyJoinContactRepository: Repository<ApplyJoinContact>,    
+    private applyJoinContactRepository: Repository<ApplyJoinContact>,
     @InjectRepository(PriorityList)
     private PriorityListRepository: Repository<PriorityList>,
     @InjectRepository(CaseAcceptList)
     private caseAcceptListRepository: Repository<CaseAcceptList>,
     @InjectRepository(Account)
     private accountRepository: Repository<Account>,
-
-    private readonly oldDbService: OldDbService, // 注入 OldDbService
   ) { }
-
-  // 新增查詢舊資料庫的方法
-  // async checkOldData(childId: string) {
-  //   try {
-  //     // 使用 OldDbService 的方法來查詢數據
-  //     const formsHead = await this.oldDbService.getFormsHeadById(childId);
-  //     const child = await this.oldDbService.getChildById(childId);
-  //     const medicalInstitution = await this.oldDbService.getMedicalInstitutionById(childId);
-
-  //     return {
-  //       formsHead,
-  //       child,
-  //       medicalInstitution
-  //     };
-  //   } catch (error) {
-  //     console.error('Error querying old database:', error);
-  //     throw error;
-  //   }
-  // }
 
   // 創建新記錄
   async create(data: Partial<ApplyJoinContact>): Promise<ApplyJoinContact> {
@@ -67,6 +47,7 @@ export class ApplyJoinContactService {
   //   }
 
   // 查詢 ApplyJoinContact 並 JOIN CODE_DTL 取得 ContactStatus 的描述
+
   async findOne(
     caseNumber: string,
     //caseVerificationCode: string,
@@ -141,7 +122,7 @@ export class ApplyJoinContactService {
         'apply.ProcessUnit AS ProcessUnit',
         'apply.ModifyDT AS ModifyDT',
         'apply.ModifyUser AS ModifyUser',
-        'apply.ChildSex AS ChildSex', 
+        'apply.ChildSex AS ChildSex',
         'apply.OldCaseId AS OldCaseId',
         'apply.ContactIdno AS ContactIdno',
         'CONVERT(VARCHAR(10),apply.ChildBrDt,126) AS ChildBrDt',
@@ -320,7 +301,7 @@ export class ApplyJoinContactService {
         'apply.ProcessUnit AS ProcessUnit',
         'apply.ModifyDT AS ModifyDT',
         'apply.ModifyUser AS ModifyUser',
-        'apply.ChildSex AS ChildSex', 
+        'apply.ChildSex AS ChildSex',
         'apply.OldCaseId AS OldCaseId',
         'apply.ContactIdno AS ContactIdno',
         'CONVERT(VARCHAR(10),apply.ChildBrDt,126) AS ChildBrDt',
@@ -484,7 +465,7 @@ export class ApplyJoinContactService {
         'apply.ProcessUnit AS ProcessUnit',
         'apply.ModifyDT AS ModifyDT',
         'apply.ModifyUser AS ModifyUser',
-        'apply.ChildSex AS ChildSex', 
+        'apply.ChildSex AS ChildSex',
         'apply.OldCaseId AS OldCaseId',
         'apply.ContactIdno AS ContactIdno',
         'CONVERT(VARCHAR(10),apply.ChildBrDt,126) AS ChildBrDt',
@@ -586,54 +567,15 @@ export class ApplyJoinContactService {
     };
   }
 
-  // 加解密函數
-  private AES_Encrypt(plainText: string, GoldKey: string): string { 
-    let encryptedText = ''; 
-    try { 
-        const key = crypto 
-            .createHash('sha256') 
-            .update(GoldKey, 'utf8') 
-            .digest(); 
-        const iv = crypto.createHash('md5').update(GoldKey, 'utf8').digest(); 
-        const cipher = crypto.createCipheriv('aes-256-cbc', key, iv); 
-        let encrypted = cipher.update(plainText, 'utf8'); 
-        encrypted = Buffer.concat([encrypted, cipher.final()]); 
-        encryptedText = encrypted.toString('base64'); 
-    } catch (err) { 
-        console.error('加密失敗:', err); 
-    } 
-    return encryptedText; 
-  }
-
-  private AES_Decrypt(Contant: string, GoldKey: string): string {
-    let Decrypt_Word = '';
-    try {
-      const key = crypto
-        .createHash('sha256')
-        .update(GoldKey, 'utf8')
-        .digest();
-      const iv = crypto.createHash('md5').update(GoldKey, 'utf8').digest();
-      const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
-      const dataBuffer = Buffer.from(Contant, 'base64');
-      let decrypted = decipher.update(dataBuffer);
-      decrypted = Buffer.concat([decrypted, decipher.final()]);
-      Decrypt_Word = decrypted.toString('utf8');
-    } catch (err) {
-      console.error('解密失敗:', err);
-    }
-    return Decrypt_Word;
-    
-  }
-
-  
-
+  // 透過電話查詢
   async findPhonenumber(
     phonenumber: string,
   ): Promise<any> {
-    
+
 
 
     //return this.applyJoinContactRepository
+    //#region 
     const result = await this.applyJoinContactRepository
       .createQueryBuilder('apply')
       .leftJoinAndSelect(
@@ -695,7 +637,7 @@ export class ApplyJoinContactService {
         'RTRIM(apply.RegAreaCode) AS RegAreaCode',
         'RTRIM(apply.RegAddress) AS RegAddress',
         'CONVERT(VARCHAR(10),apply.CreateDT,126) AS CreateDT',
-        'apply.ContactStatus AS ContactStatus',
+        'RTRIM(apply.ContactStatus) AS ContactStatus',
         'apply.CloseReason AS CloseReason',
         'apply.TransferHospsCode AS TransferHospsCode',
         'apply.TransferHospsName AS TransferHospsName',
@@ -703,7 +645,7 @@ export class ApplyJoinContactService {
         'apply.ProcessUnit AS ProcessUnit',
         'apply.ModifyDT AS ModifyDT',
         'apply.ModifyUser AS ModifyUser',
-        'apply.ChildSex AS ChildSex', 
+        'apply.ChildSex AS ChildSex',
         'apply.OldCaseId AS OldCaseId',
         'apply.ContactIdno AS ContactIdno',
         'CONVERT(VARCHAR(10),apply.ChildBrDt,126) AS ChildBrDt',
@@ -732,9 +674,10 @@ export class ApplyJoinContactService {
       // })
       //.getRawOne();
       .getRawMany();
+    //#endregion
 
     // 查詢舊系統
-    const oldDbResult = await this.applyJoinContactRepository.query(`
+    const oldDbResult = await this.formsHeadRepository.query(`
       SELECT 
         '' AS Sno,
         fh.ID AS ContacCaseNO,
@@ -751,18 +694,21 @@ export class ApplyJoinContactService {
         fh.ContactEmail AS ContacteMail,
         NULL AS CaseVerifyCode,
         CASE 
-            WHEN fh.BirthDay <= GETDATE() THEN 1
-            ELSE 0
+          WHEN fh.BirthDay <= GETDATE() THEN 1
+          ELSE 0
         END AS IsBorn,
         fh.Name AS KidName,
         fh.ScCode AS KidId,
-        CAST(0 AS bit) AS KidNoCensus,
+        CASE 
+          WHEN fh.ScCode IS NOT NULL AND fh.ScCode != '' THEN 0 
+          ELSE 1 
+        END AS KidNoCensus,
         CONVERT(VARCHAR(10), fh.BirthDay, 126) AS kidbirthdate,
         fh.MultipleBirths AS Parity,
         fh.Fetus AS ParityNum,
-        cac.AreaCode AS LivingCityCode,
-        caa.AreaCode AS LivingAreaCode,
-        fh.[Address] AS LivingAdress,
+        fh.City AS LivingCityCode,
+        fh.Country AS LivingAreaCode,
+        fh.Address AS LivingAdress,
         '' AS RegCityCode,
         '' AS RegAreaCode,
         '' AS RegAddress,
@@ -778,9 +724,9 @@ export class ApplyJoinContactService {
         fh.Sex AS ChildSex,
         fh.ID AS OldCaseId,
         fh.GuardianScCode AS ContactIdno,
-        CONVERT(VARCHAR(10), fh.BirthDay, 126) AS ChildBrDt,
+        '' AS ChildBrDt,
         fh.Types AS caseType,
-        cdtl.CODE_DTL_DESC AS ContactStatusDesc,
+        '7' AS ContactStatusDesc,
         '' AS PriorityListId,
         1 AS Seq,
         mi.Code AS KidsHopsCode,
@@ -790,68 +736,122 @@ export class ApplyJoinContactService {
         '2' AS CaseAcceptStatus,
         NULL AS StatusOther,
         '0' AS CreatedByHealth,
-        cdtla.CODE_DTL_DESC AS CaseAcceptStatusDesc,
+        '2' AS CaseAcceptStatusDesc,
         fh.Name AS ChildName,
-        cahc.AreaCode AS hosp_city_area_a,
-        caha.AreaCode AS hosp_city_area_b
-      FROM doctorkidsdb.dbo.FormsHead fh
-      LEFT JOIN doctorkidsdb.dbo.Child c
-          ON fh.ID = c.PrincipalID
-      LEFT JOIN ChildDB.dbo.CityArea cac
-          ON fh.City = cac.AreaName
-      LEFT JOIN ChildDB.dbo.CityArea caa
-          ON fh.Country = caa.AreaName
-      LEFT JOIN ChildDB.dbo.CODE_DTL cdtl
-          ON 'CONTACT_STATUS' = cdtl.CODE_ID
-          AND '7' = cdtl.CODE_NO
-      LEFT JOIN doctorkidsdb.dbo.MedicalInstitution mi
+        mi.City AS hosp_city_area_a,
+        mi.Country AS hosp_city_area_b
+      FROM FormsHead fh
+      LEFT JOIN Child c
+          ON fh.ID = c.PrincipalID      
+      LEFT JOIN MedicalInstitution mi
           ON fh.MID = mi.ID
-      LEFT JOIN doctorkidsdb.dbo.Users users
+      LEFT JOIN Users users
           ON fh.MID = users.MID
-          AND users.IsDoctor = '1'
-      LEFT JOIN ChildDB.dbo.CityArea cahc
-          ON mi.City = cahc.AreaName
-      LEFT JOIN ChildDB.dbo.CityArea caha
-          ON mi.Country = caha.AreaName
-      LEFT JOIN ChildDB.dbo.CODE_DTL cdtla
-          ON 'CASE_ACCEPT_LIST_STATUS' = cdtla.CODE_ID
-          AND '2' = cdtla.CODE_NO
+          AND users.IsDoctor = '1'      
       WHERE fh.ContactTel1 = '${phonenumber}'
       ORDER BY CreateDT DESC
     `);
 
-    const caseverifyCode = result[0]?.CaseVerifyCode
+    // 查詢 CityArea 清單
+    const cityAreaList = await this.applyJoinContactRepository.query(`
+    select 
+    AreaCode,
+    AreaName
+    from 
+    CityArea
+    `);
 
-    //const Emailkey = 'AievrrnU3pFcavMkVEhyf6D'; //信箱金鑰
-    const Emailkey = await this.getUserkey(oldDbResult[0]?.ContacCaseNO);
-    const IdKey = 'CIli1h1||i!!l--d';  // 身分證專用金鑰
+    // code_dtl 
+    const codedtl = await this.applyJoinContactRepository.query(`
+    select 
+    code_id,
+    code_no,
+    code_dtl_desc
+    from 
+    CODE_DTL 
+    where 
+    code_id in ('CASE_ACCEPT_LIST_STATUS', 'CONTACT_STATUS')
+    `);
 
-    const updateoldDbResult = oldDbResult.map((item, ) => ({
-      ...item,                     // 保留原有資料
-      ContactTelVerify: caseverifyCode,
-      CaseVerifyCode: caseverifyCode,
-      Kidmontherid: this.AES_Decrypt(item.Kidmontherid, IdKey),
-      ContacteMail: this.AES_Decrypt(item.ContacteMail, Emailkey),
-      KidId: this.AES_Decrypt(item.KidId, IdKey),
-      ContactIdno: this.AES_Decrypt(item.ContactIdno, IdKey),
-    }));
+    // 比對並更新 hosp_city_area_a 和 hosp_city_area_b 
+    oldDbResult.forEach(record => {
+      const matchingAreaA = cityAreaList.find(area => area.AreaName === record.hosp_city_area_a);
+      const matchingAreaB = cityAreaList.find(area => area.AreaName === record.hosp_city_area_b);
+
+      if (matchingAreaA) {
+        record.hosp_city_area_a = matchingAreaA.AreaCode; // 將匹配到的 AreaCode 更新到 hosp_city_area_a
+      }
+      if (matchingAreaB) {
+        record.hosp_city_area_b = matchingAreaB.AreaCode; // 將匹配到的 AreaCode 更新到 hosp_city_area_b
+      }
+
+      const liveA = cityAreaList.find(area => area.AreaName === record.LivingCityCode);
+      const liveB = cityAreaList.find(area => area.AreaName === record.LivingAreaCode);
+
+      if (liveA) {
+        record.LivingCityCode = liveA.AreaCode; // 將匹配到的 AreaCode 更新到 hosp_city_area_a
+      }
+      if (liveB) {
+        record.LivingAreaCode = liveB.AreaCode; // 將匹配到的 AreaCode 更新到 hosp_city_area_b
+      }
+
+      const CONTACT_STATUS = codedtl.find(item => item.code_no === record.ContactStatusDesc && item.code_id === 'CONTACT_STATUS');
+      const CASE_ACCEPT_LIST_STATUS = codedtl.find(item => item.code_no === record.CaseAcceptStatusDesc && item.code_id === 'CASE_ACCEPT_LIST_STATUS');
+      if (CONTACT_STATUS) {
+        record.ContactStatusDesc = CONTACT_STATUS.code_dtl_desc; // 將匹配到的 AreaCode 更新到 hosp_city_area_a
+      }
+      if (CASE_ACCEPT_LIST_STATUS) {
+        record.CaseAcceptStatusDesc = CASE_ACCEPT_LIST_STATUS.code_dtl_desc; // 將匹配到的 AreaCode 更新到 hosp_city_area_b
+      }
+    });
+
+    // 將多筆 CaseVerifyCode 全部收集
+    const caseverifyCodes = result.map((item) => item.CaseVerifyCode || null);
+
+    // 處理 OldDbResult 中每一筆資料，並動態獲取 EmailKey
+    const emailKeys = await Promise.all(
+      oldDbResult.map(async (item) => {
+        return await this.getUserkey(item.ContacCaseNO); // 獲取每一筆資料的 UserKey
+      })
+    );
+
+    // 使用 map 處理每一筆資料，對所有資料進行解密和更新
+    let updatedOldDbResult = oldDbResult.map((item, index) => {
+      const caseVerifyCode = caseverifyCodes[index] || null; // 取對應的 CaseVerifyCode
+      const emailKey = emailKeys[index] || null; // 取對應的 EmailKey
+
+      return {
+        ...item, // 保留原有資料
+        ContactTelVerify: caseVerifyCode, // 動態更新 CaseVerifyCode
+        CaseVerifyCode: caseVerifyCode, // 動態更新 CaseVerifyCode
+        Kidmontherid: this.AES_Decrypt(item.Kidmontherid, 'CIli1h1||i!!l--d'), // 解密母親 ID
+        ContacteMail: this.AES_Decrypt(item.ContacteMail, emailKey || ''), // 解密 Email
+        KidId: this.AES_Decrypt(item.KidId, 'CIli1h1||i!!l--d'), // 解密 KidId
+        ContactIdno: this.AES_Decrypt(item.ContactIdno, 'CIli1h1||i!!l--d'), // 解密 ContactIdno
+      };
+    });
+
+    // 過濾掉已存在於新資料中的舊資料
+    updatedOldDbResult = updatedOldDbResult.filter((option) => {
+      return !result.find((newItem) => newItem.OldCaseId === option.OldCaseId); // 移除重複資料
+    });
 
     // 合併新舊系統的結果
-    const combinedResults = [...result, ...updateoldDbResult];
+    const combinedResults = [...result, ...updatedOldDbResult];
 
     if (combinedResults.length <= 0) {
       throw new BadRequestException('沒有資料');
     }
-    
-    // 使用合併後的資料進行處理
-    return combinedResults.map((mainApplyData: any) => {
+
+    // 使用 map 處理合併後的資料，確保所有資料處理完整
+    return combinedResults.map((mainApplyData) => {
       const priorityList = combinedResults.reduce((acc, row) => {
         if (row.ContacCaseNO === mainApplyData.ContacCaseNO) {
           // 檢查是否為舊系統資料
           const isOldSystem = !!row.OldCaseId;
           acc.push({
             PriorityListId: row.PriorityListId,
-            Seq: isOldSystem ? 1 : row.Seq,
+            Seq: isOldSystem ? 1 : row.Seq, // 動態設定 Seq
             hosp_city_area_a: row.hosp_city_area_a,
             hosp_city_area_b: row.hosp_city_area_b,
             hosp_code: row.KidsHopsCode,
@@ -879,7 +879,7 @@ export class ApplyJoinContactService {
         contactEmail: mainApplyData.ContacteMail,
         caseVerifyCode: mainApplyData.CaseVerifyCode,
         isborn: mainApplyData.IsBorn,
-        childBornDate: mainApplyData.ChildBrDt, //預產日期
+        childBornDate: mainApplyData.ChildBrDt, // 預產日期
         childName: mainApplyData.KidName,
         childId: mainApplyData.KidId,
         childBirthDate: mainApplyData.kidbirthdate,
@@ -908,24 +908,54 @@ export class ApplyJoinContactService {
         ModifyDT: mainApplyData.ModifyDT,
         ModifyUser: mainApplyData.ModifyUser,
         OldCaseId: mainApplyData.OldCaseId,
+        ContactIdno: mainApplyData.ContactIdno,
         ChildSex: mainApplyData.ChildSex,
         CaseType: mainApplyData.caseType,
         LivingAdressZip: mainApplyData.LivingAdressZip,
         ContactStatusDesc: mainApplyData.ContactStatusDesc,
         PriorityList: priorityList,
-      }
+      };
     });
 
-    // if (result.length <= 0)
+    // const caseverifyCode = result[0]?.CaseVerifyCode
+
+    // //const Emailkey = 'AievrrnU3pFcavMkVEhyf6D'; //信箱金鑰
+    // const Emailkey = await this.getUserkey(oldDbResult[0]?.ContacCaseNO);
+    // const IdKey = 'CIli1h1||i!!l--d';  // 身分證專用金鑰
+
+    // let updateoldDbResult = oldDbResult.map((item,) => ({
+    //   ...item,                     // 保留原有資料
+    //   ContactTelVerify: caseverifyCode,
+    //   CaseVerifyCode: caseverifyCode,
+    //   Kidmontherid: this.AES_Decrypt(item.Kidmontherid, IdKey),
+    //   ContacteMail: this.AES_Decrypt(item.ContacteMail, Emailkey),
+    //   KidId: this.AES_Decrypt(item.KidId, IdKey),
+    //   ContactIdno: this.AES_Decrypt(item.ContactIdno, IdKey),
+    // }));
+
+    // // 刪除已經存在的oldcaseid
+    // updateoldDbResult = updateoldDbResult.filter((option: any) => {
+    //   if (!result.find((option1: any) => option1.OldCaseId === option.OldCaseId)) {
+    //     return true;
+    //   }
+    // })
+
+    // // 合併新舊系統的結果
+    // const combinedResults = [...result, ...updateoldDbResult];
+
+    // if (combinedResults.length <= 0) {
     //   throw new BadRequestException('沒有資料');
+    // }
 
-    // return result.map((mainApplyData: any) => {
-
-    //   const priorityList = result.reduce((acc, row) => {
+    // // 使用合併後的資料進行處理
+    // return combinedResults.map((mainApplyData: any) => {
+    //   const priorityList = combinedResults.reduce((acc, row) => {
     //     if (row.ContacCaseNO === mainApplyData.ContacCaseNO) {
+    //       // 檢查是否為舊系統資料
+    //       const isOldSystem = !!row.OldCaseId;
     //       acc.push({
     //         PriorityListId: row.PriorityListId,
-    //         Seq: row.Seq,
+    //         Seq: isOldSystem ? 1 : row.Seq,
     //         hosp_city_area_a: row.hosp_city_area_a,
     //         hosp_city_area_b: row.hosp_city_area_b,
     //         hosp_code: row.KidsHopsCode,
@@ -982,6 +1012,7 @@ export class ApplyJoinContactService {
     //     ModifyDT: mainApplyData.ModifyDT,
     //     ModifyUser: mainApplyData.ModifyUser,
     //     OldCaseId: mainApplyData.OldCaseId,
+    //     ContactIdno: mainApplyData.ContactIdno,
     //     ChildSex: mainApplyData.ChildSex,
     //     CaseType: mainApplyData.caseType,
     //     LivingAdressZip: mainApplyData.LivingAdressZip,
@@ -991,7 +1022,7 @@ export class ApplyJoinContactService {
     // });
   }
 
-  //後台管理查詢清單
+  // 後台管理查詢清單
   async search(searchParams: any) {
     const query = this.applyJoinContactRepository
       .createQueryBuilder('apply')
@@ -1093,8 +1124,8 @@ export class ApplyJoinContactService {
           CAST(apply.KidsBD AS datetime) <= 
           DATEADD(HOUR, 8, :child_born_edate)
       `, {
-          child_born_sdate: searchParams.child_born_sdate,
-          child_born_edate: searchParams.child_born_edate
+        child_born_sdate: searchParams.child_born_sdate,
+        child_born_edate: searchParams.child_born_edate
       });
     }
 
@@ -1105,17 +1136,10 @@ export class ApplyJoinContactService {
           CAST(apply.CreateDT AS datetime) <= 
           DATEADD(HOUR, 8, :application_edate)
       `, {
-          application_sdate: searchParams.application_sdate,
-          application_edate: searchParams.application_edate
+        application_sdate: searchParams.application_sdate,
+        application_edate: searchParams.application_edate
       });
     }
-
-    // if (searchParams.application_sdate && searchParams.application_edate) {
-    //   query.andWhere('apply.CreateDT BETWEEN :application_sdate AND :application_edate', {
-    //     application_sdate: searchParams.application_sdate,
-    //     application_edate: searchParams.application_edate,
-    //   });
-    // }
 
     if (searchParams.parents_idno) {
       query.andWhere('apply.ContactIdno = :ContactIdno', {
@@ -1156,15 +1180,12 @@ export class ApplyJoinContactService {
     // 使用指定的別名進行排序
     query.orderBy('ContacCaseNO', 'DESC');
 
-    //return query.getRawMany(); // 使用 getRawMany() 回傳手動指定的欄位
-
     const result = await query.getRawMany();
-    //console.log('查詢結果:', result);
     return result;
 
   }
 
-  //醫療院所/衛生局回寫
+  // 醫療院所/衛生局回寫
   async updateApplyJoinContactCaseAcceptList(
     data: any,
   ): Promise<void> {
@@ -1271,23 +1292,23 @@ export class ApplyJoinContactService {
     //若為衛生局,增加寫入一筆預約院所
     if (data.ProcessUnit == "1") // 1:衛生局 /2: 醫療院所
     {
-      
+
     }
 
   }
 
-  //找下一順位的醫療院所
+  // 找下一順位的醫療院所
   async findNextHosp(data: any): Promise<any> {
     try {
       // 找出 ApplyJoinContact 對應的 Sno
       const applyJoinContact = await this.applyJoinContactRepository.findOneBy({
         ContacCaseNO: data.ContacCaseNO,
       });
-    
+
       if (!applyJoinContact) {
         throw new Error(`找不到案 ${data.ContacCaseNO} .`);
       }
-    
+
       const existingPriorityList = await this.PriorityListRepository.findOneBy({
         APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
         KIDS_HOPS_CODE: data.hosp_code,
@@ -1318,17 +1339,17 @@ export class ApplyJoinContactService {
         throw new Error(`找不到案 ${data.ContacCaseNO} .`);
       }
 
-  
+
       // 確認帳號是否存在
       const account = await this.accountRepository.findOneBy({
         USERNAME: existingPriorityListNext.KIDS_DOCTOR_CODE,
       });
 
-    
+
       if (!account) {
         throw new Error(`找不到使用者帳號 ${data.ENAIL}。`);
       }
-    
+
       // 成功返回資料
       return {
         status: 'success',
@@ -1346,25 +1367,66 @@ export class ApplyJoinContactService {
     }
   }
 
+  // 加密函數(OldDB)
+  private AES_Encrypt(plainText: string, GoldKey: string): string {
+    let encryptedText = '';
+    try {
+      const key = crypto
+        .createHash('sha256')
+        .update(GoldKey, 'utf8')
+        .digest();
+      const iv = crypto.createHash('md5').update(GoldKey, 'utf8').digest();
+      const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
+      let encrypted = cipher.update(plainText, 'utf8');
+      encrypted = Buffer.concat([encrypted, cipher.final()]);
+      encryptedText = encrypted.toString('base64');
+    } catch (err) {
+      console.error('加密失敗:', err);
+    }
+    return encryptedText;
+  }
+
+  // 解密函數(OldDB)
+  private AES_Decrypt(Contant: string, GoldKey: string): string {
+    let Decrypt_Word = '';
+    try {
+      const key = crypto
+        .createHash('sha256')
+        .update(GoldKey, 'utf8')
+        .digest();
+      const iv = crypto.createHash('md5').update(GoldKey, 'utf8').digest();
+      const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
+      const dataBuffer = Buffer.from(Contant, 'base64');
+      let decrypted = decipher.update(dataBuffer);
+      decrypted = Buffer.concat([decrypted, decipher.final()]);
+      Decrypt_Word = decrypted.toString('utf8');
+    } catch (err) {
+      console.error('解密失敗:', err);
+    }
+    return Decrypt_Word;
+
+  }
+
+  // 搜尋解密金鑰(OldDB)
   private async getUserkey(caseNo: string): Promise<string | null> {
     if (!caseNo) {
       return null;
     }
-  
+
     try {
       const result = await this.applyJoinContactRepository.query(`
         SELECT DISTINCT UK.Userkey
-        FROM doctorkidsdb.dbo.FormsHead FH
-        LEFT JOIN doctorkidsdb.dbo.Users U ON FH.MID = U.MID
-        LEFT JOIN doctorkidsdb.dbo.Userkey UK ON U.ID = UK.UserID
+        FROM docforkidsdb.dbo.FormsHead FH
+        LEFT JOIN docforkidsdb.dbo.Users U ON FH.MID = U.MID
+        LEFT JOIN docforkidsdb.dbo.Userkey UK ON U.ID = UK.UserID
         WHERE U.IsDoctor = '1'
         AND FH.ID = '${caseNo}'
       `);
-  
+
       if (!result || result.length === 0) {
         return null;
       }
-  
+
       return result[0].Userkey;
     } catch (error) {
       return null;

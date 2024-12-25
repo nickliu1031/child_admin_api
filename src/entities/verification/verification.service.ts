@@ -477,37 +477,35 @@ export class VerificationService {
       ...data,
       ContacCaseNO: contacCaseNO,
       CaseVerifyCode: caseVerifyCode,
-
+    
       Relation: data.contactRelation, //聯絡人關係
-      ContactName: data.contactName ? data.contactName.trim() : '', //聯絡人姓名
+      ContactName: data.contactName?.trim() || '', //聯絡人姓名
       Nationality: data.momNationality, //媽媽身分證國籍
       MomIdno: data.momIdno, //媽媽身分證字號
-      ContactTel: data.contactTel ? data.contactTel.trim() : '', //聯絡人手機
+      ContactTel: data.contactTel?.trim() || '', //聯絡人手機
       ContacteMail: data.contactEmail, //聯絡人信箱
       isborn: data.isborn, //是否出生
-
+      OldCaseId: data.OldCaseId || null, // 使用空值合併運算符
       ChildName: data.isborn ? data.childName : '', // 預設幼兒姓名
       ChildIdno: data.isborn ? data.childId : '', // 預設幼兒身分證號碼
       KidsBD: data.isborn ? new Date(formattedKidsBD) : null, // 預設幼兒出生日期
       ChildBrDt: !data.isborn ? data.childBornDate : null, // 預產期
-      ContactIdno: data.contactIdno, //聯絡人身份證字號
+      ContactIdno: data.ContactIdno, //聯絡人身份證字號
       parity: data.isborn ? data.parity : null, // 預設是否為多胞胎
       parity_num: data.isborn ? data.parity_num : null, // 預設同胎次序
-      ChildSex: data.isborn ? data.childSex : null, // 預設幼兒性別
-      LivingCityCode: data.livingCityCode ? data.livingCityCode.trim() : '' ,
-      LivingAreaCode: data.livingAreaCode ? data.livingAreaCode.trim() : '' ,
-      LivingAdress: data.livingAddress ? data.livingAddress.trim() : '' ,
-      LivingAdressZip: data.livingAddressZip ? data.livingAddressZip.trim() : '' ,
-
-      RegCityCode: data.isborn ? (data.regCityCode ? data.regCityCode.trim() : '') : '',
-      RegAreaCode: data.isborn ? (data.regAreaCode ? data.regAreaCode.trim() : '') : '',
-      RegAddress: data.isborn ? (data.regAddress ? data.regAddress.trim() : '') : '',
-
+      ChildSex: data.isborn ? data.childSex : null, // 預設幼兒性別      
+      LivingCityCode: data.livingCityCode?.trim() || '',
+      LivingAreaCode: data.livingAreaCode?.trim() || '',
+      LivingAdress: data.livingAdress?.trim() || '',
+      LivingAdressZip: data.livingAdressZip?.trim() || '',    
+      RegCityCode: data.isborn ? (data.regCityCode?.trim() || '') : '',
+      RegAreaCode: data.isborn ? (data.regAreaCode?.trim() || '') : '',
+      RegAddress: data.isborn ? (data.regAddress?.trim() || '') : '',
+      kid_no_census: data.KidNoCensus, //未完成戶籍登記
       CreateDT: new Date(),
       caseType: "1",  //新案申請
-
     };
-
+    
     // 使用 CityAreaService 取得郵遞區號
     const zipCode = await this.cityAreaService.getZipCodeByCityAndArea(
       data.livingAreaCode
@@ -529,7 +527,6 @@ export class VerificationService {
       applyJoinContactId = existingRecord.Sno;
     } else {
       // 插入新資料
-      //await this.applyJoinContactRepository.insert(completeData);
       const result = await this.applyJoinContactRepository.save(completeData);
       applyJoinContactId = result.Sno;
     }
@@ -622,10 +619,6 @@ export class VerificationService {
       ModifyDT: new Date(),
       caseType: "2",  //新案申請
     };
-
-    // const existingRecord = await this.applyJoinContactRepository.findOneBy({
-    //   ContacCaseNO: completeData.ContacCaseNO,
-    // });
 
     const existingRecord = await this.applyJoinContactRepository.findOneBy({
       ContacCaseNO: contacCaseNO 

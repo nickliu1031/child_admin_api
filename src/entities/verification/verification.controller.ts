@@ -27,10 +27,10 @@ export class VerificationController {
       if (
         !body.contactName || 
         !body.contactEmail||
-        !body.contactIdno||
+        !body.ContactIdno||
         !body.livingCityCode||
         !body.livingAreaCode||
-        !body.livingAddress
+        !body.livingAdress
       ) {
         throw new BadRequestException('必填欄位缺失');
       }
@@ -57,8 +57,11 @@ export class VerificationController {
       //手機驗證碼有效性檢核
       await this.verificationService.validatePhoneVerificationCode(body.contactTel, body.contactTelVerify);
       
-      //Email驗證碼有效性檢核
-      await this.verificationService.validateVerificationCode(body.contactEmail, body.verificationCode);
+      //Email驗證碼有效性檢核(舊case不檢查)
+      if (!body.OldCaseId) {
+        await this.verificationService.validateVerificationCode(body.contactEmail, body.verificationCode);
+      }
+      
       
       // 根據 isborn 檢查是否唯一約束
       let existingContact: ApplyJoinContact;

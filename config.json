@@ -19,7 +19,7 @@
       "port": 1433,
       "username": "sa",
       "password": "sa@123456",
-      "database": "doctorkidsdb",
+      "database": "docforkidsdb",
       "synchronize": true,
       "logging": false,
       "options": {

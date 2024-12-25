@@ -84,7 +84,7 @@ export class ApplyJoinContact {
   @Column({ type: 'nvarchar', length: 200, nullable: true })
   NationalityOther: string;
 
-  @Column({ type: 'nvarchar', length: 20, nullable: true })
+  @Column({ type: 'nvarchar', length: 200, nullable: true })
   OldCaseId: string;
 
   @Column({ type: 'nvarchar', length: 10, nullable: true })
