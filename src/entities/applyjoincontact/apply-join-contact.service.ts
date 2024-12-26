@@ -689,7 +689,7 @@ export class ApplyJoinContactService {
         fh.ContactName,
         c.IsNationality AS MomNationality,
         fh.MotherScCode AS Kidmontherid,
-        fh.ContactTel1 AS ContactTel,
+        fh.ContactTel AS ContactTel,
         NULL AS ContactTelVerify,
         fh.ContactEmail AS ContacteMail,
         NULL AS CaseVerifyCode,
@@ -748,7 +748,7 @@ export class ApplyJoinContactService {
       LEFT JOIN Users users
           ON fh.MID = users.MID
           AND users.IsDoctor = '1'      
-      WHERE fh.ContactTel1 = '${phonenumber}'
+      WHERE fh.ContactTel = '${phonenumber}'
       ORDER BY CreateDT DESC
     `);
 

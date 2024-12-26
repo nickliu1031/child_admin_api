@@ -20,17 +20,17 @@ export class FormsHead {
   @Column({ type: 'nvarchar', length: 50, nullable: true })
   Country: string | null; // nvarchar(50), NULLABLE
 
-  @Column({ type: 'nvarchar', length: 20, nullable: true })
+  @Column({ type: 'nvarchar', length: 50, nullable: true })
   ZipCode: string | null; // nvarchar(20), NULLABLE
 
   @Column({ type: 'nvarchar', length: 200, nullable: true })
   Address: string | null; // nvarchar(200), NULLABLE
 
-  @Column({ type: 'nvarchar', length: 50, nullable: true })
+  @Column({ type: 'nvarchar', length: 100, nullable: true })
   ContactName: string | null; // nvarchar(50), NULLABLE
 
   @Column({ type: 'nvarchar', length: 50, nullable: true })
-  ContactTel1: string | null; // nvarchar(50), NULLABLE
+  ContactTel: string | null; // nvarchar(50), NULLABLE
 
   @Column({ type: 'nvarchar', length: 50, nullable: true })
   ContactTel2: string | null; // nvarchar(50), NULLABLE
@@ -98,8 +98,8 @@ export class FormsHead {
   @Column({ type: 'nvarchar', length: 30, nullable: true })
   GuardianOther2: string | null; // nvarchar(30), NULLABLE
 
-  @Column({ type: 'bit', nullable: true })
-  Review: boolean | null; // bit, NULLABLE
+  @Column({ type: 'nvarchar', length: 5, nullable: true })
+  Review: string | null; // bit, NULLABLE
 
   @Column({ type: 'bit', nullable: true })
   ReviewChk1: boolean | null; // bit, NULLABLE
@@ -117,7 +117,7 @@ export class FormsHead {
   Vaccination: number | null; // float, NULLABLE
 
   @Column({ type: 'bit', nullable: true })
-  IsToolCardUpload: boolean | null; // bit, NULLABLE
+  IsStoolCardUpload: boolean | null; // bit, NULLABLE
 
   @Column({ type: 'nvarchar', length: 5, nullable: true })
   Year: string | null; // nvarchar(5), NULLABLE
@@ -207,5 +207,11 @@ export class FormsHead {
   Types_Sub: string | null; // nvarchar(20), NULLABLE
 
   @Column({ type: 'nvarchar', length: 2, nullable: true })
-  TypeSubGroup: string | null; // nvarchar(2), NULLABLE
+  TypeSub6Group: string | null; // nvarchar(2), NULLABLE
+
+  @Column({ type: 'nvarchar', length: 2, nullable: true })
+  contactTypes: string | null; // nvarchar(2), NULLABLE
+
+  @Column({ type: 'bit', nullable: true })
+  NoId: boolean | null; // nvarchar(2), NULLABLE
 }
