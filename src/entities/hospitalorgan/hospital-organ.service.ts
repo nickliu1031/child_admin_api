@@ -29,10 +29,11 @@ export class HospitalOrganService {
 
   async data_get_host_list(data_import: any): Promise<any[]> {
     const cityCode = data_import.cityCode;
-    const areaCode = data_import.areaCode;
+    const areaCode = data_import.areaCode || undefined;
+    const roleCode = data_import.roleCode ?? '2';
 
     return this.hospitalOrganRepository.find({
-      where: { OrganCityCode: cityCode, OrganAreaCode: areaCode },
+      where: { OrganCityCode: cityCode, OrganAreaCode: areaCode, OrganRole: roleCode },
     });
   }
 

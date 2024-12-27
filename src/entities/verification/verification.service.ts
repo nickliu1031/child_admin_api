@@ -175,6 +175,9 @@ export class VerificationService {
     let subject = '';
     let html = '';
 
+    const list_content_obj: any = JSON.parse(ListContent);
+
+
     switch (UserType) {
       /***前台家長送出後發送***/
       //1.to家長-收到申請完成通知信件(含案號)
@@ -267,7 +270,11 @@ export class VerificationService {
           <p>通知您，以下為貴局轄內申請變更幼兒專責醫師之個案，請至衛生福利部「幼兒專責醫師個
              案管理資訊系統」協助原收案醫療機構結案。</p>
           <br>
-          ${ListContent}
+
+          案件編號: ${ContacCaseNO} <br>
+          幼兒身分證字號: ${list_content_obj.childid }<br>
+          原收案醫療院所: ${list_content_obj.hospname }<br>
+
           <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
           <br>
           <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆<strong></p>
@@ -440,7 +447,7 @@ export class VerificationService {
       parity: parity,
       parity_num: parity_num,
     };
-  
+
     return this.applyJoinContactRepository.findOne({
       where: whereCondition,
     });
@@ -461,7 +468,7 @@ export class VerificationService {
     data: any,
   ): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
 
-    console.log('data:',data)
+    console.log('data:', data)
     // 生成 ContacCaseNO 和 CaseVerifyCode
     const contacCaseNO = await this.generateContacCaseNO();
     const caseVerifyCode = data.CaseVerifyCode
@@ -478,7 +485,7 @@ export class VerificationService {
       ...data,
       ContacCaseNO: contacCaseNO,
       CaseVerifyCode: caseVerifyCode,
-    
+
       Relation: data.contactRelation, //聯絡人關係
       ContactName: data.contactName?.trim() || '', //聯絡人姓名
       Nationality: data.momNationality, //媽媽身分證國籍
@@ -498,8 +505,8 @@ export class VerificationService {
       LivingCityCode: data.livingCityCode?.trim() || '',
       LivingAreaCode: data.livingAreaCode?.trim() || '',
       LivingAdress: data.livingAdress?.trim() || '',
-      LivingAdressZip: data.livingAdressZip?.trim() || '',  
-      ContactStatus: data.contactStatus? data.contactStatus : '1',
+      LivingAdressZip: data.livingAdressZip?.trim() || '',
+      ContactStatus: data.contactStatus ? data.contactStatus : '1',
       RegCityCode: data.isborn ? (data.regCityCode?.trim() || '') : '',
       RegAreaCode: data.isborn ? (data.regAreaCode?.trim() || '') : '',
       RegAddress: data.isborn ? (data.regAddress?.trim() || '') : '',
@@ -507,7 +514,7 @@ export class VerificationService {
       CreateDT: new Date(),
       caseType: data.OldCaseId ? '2' : '1', //新案申請給'1'，舊案變更給'2'
     };
-    
+
     // 使用 CityAreaService 取得郵遞區號
     const zipCode = await this.cityAreaService.getZipCodeByCityAndArea(
       data.livingAreaCode
@@ -587,7 +594,7 @@ export class VerificationService {
       //await this.priorityListRepository.save(priorityListData);
       const savedPriorityList = await this.priorityListRepository.save(priorityListData);
 
-      
+
 
       // 儲存 CASE_ACCEPT_LIST
       const caseAcceptListData: Partial<CaseAcceptList> = {
@@ -618,7 +625,7 @@ export class VerificationService {
     const contacCaseNO = data.ContacCaseNO;
     const caseVerifyCode = data.CaseVerifyCode;
 
-    console.log('data:',data)
+    console.log('data:', data)
 
     // 確保傳入資料的完整性
     const completeData: any = {
@@ -627,7 +634,7 @@ export class VerificationService {
     };
 
     const existingRecord = await this.applyJoinContactRepository.findOneBy({
-      ContacCaseNO: contacCaseNO 
+      ContacCaseNO: contacCaseNO
     });
 
     let applyJoinContactId: number;

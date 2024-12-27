@@ -24,8 +24,9 @@ export class HospitalOrganController {
   async get_host_list(
     @Query('cityCode') cityCode: string,
     @Query('areaCode') areaCode: string,
+    @Query('roleCode') roleCode: string = '2',
   ): Promise<any[]> {
-    const data_import = { cityCode: cityCode, areaCode: areaCode };
+    const data_import = { cityCode: cityCode, areaCode: areaCode, roleCode: roleCode };
     return this.hospitalOrganService.data_get_host_list(data_import);
   }
 

@@ -856,7 +856,11 @@ export class ApplyJoinContactService {
       const priorityList = combinedResults.reduce((acc, row) => {
         if (row.ContacCaseNO === mainApplyData.ContacCaseNO) {
           // 檢查是否為舊系統資料
-          const isOldSystem = !!row.OldCaseId;
+          let isOldSystem = false;
+          if (row.ContacCaseNO === row.OldCaseId) {
+            isOldSystem = true
+          }
+
           acc.push({
             PriorityListId: row.PriorityListId,
             Seq: isOldSystem ? 1 : row.Seq,
