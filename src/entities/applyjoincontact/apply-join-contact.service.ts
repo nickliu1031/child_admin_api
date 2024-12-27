@@ -572,8 +572,6 @@ export class ApplyJoinContactService {
     phonenumber: string,
   ): Promise<any> {
 
-
-
     //return this.applyJoinContactRepository
     //#region 
     const result = await this.applyJoinContactRepository
@@ -681,11 +679,7 @@ export class ApplyJoinContactService {
       SELECT 
         '' AS Sno,
         fh.ID AS ContacCaseNO,
-        CASE 
-            WHEN fh.ContactName = fh.MotherName THEN '1'
-            WHEN fh.ContactName = fh.FatherName THEN '2'
-            ELSE NULL
-        END AS Contactrelation,
+        fh.contactTypes AS Contactrelation,
         fh.ContactName,
         c.IsNationality AS MomNationality,
         fh.MotherScCode AS Kidmontherid,
@@ -725,7 +719,7 @@ export class ApplyJoinContactService {
         fh.ID AS OldCaseId,
         fh.GuardianScCode AS ContactIdno,
         '' AS ChildBrDt,
-        fh.Types AS caseType,
+        '2' AS caseType,
         '7' AS ContactStatusDesc,
         '' AS PriorityListId,
         1 AS Seq,
@@ -742,12 +736,14 @@ export class ApplyJoinContactService {
         mi.Country AS hosp_city_area_b
       FROM FormsHead fh
       LEFT JOIN Child c
-          ON fh.ID = c.PrincipalID      
+          ON fh.ID = c.PrincipalID
       LEFT JOIN MedicalInstitution mi
           ON fh.MID = mi.ID
+      LEFT JOIN medicalInstitutionMatch mim
+          ON fh.MID = mim.MID
+        and fh.OwnerID = mim.UserID
       LEFT JOIN Users users
-          ON fh.MID = users.MID
-          AND users.IsDoctor = '1'      
+          ON mim.UserID = users.ID
       WHERE fh.ContactTel = '${phonenumber}'
       ORDER BY CreateDT DESC
     `);
@@ -798,10 +794,10 @@ export class ApplyJoinContactService {
       const CONTACT_STATUS = codedtl.find(item => item.code_no === record.ContactStatusDesc && item.code_id === 'CONTACT_STATUS');
       const CASE_ACCEPT_LIST_STATUS = codedtl.find(item => item.code_no === record.CaseAcceptStatusDesc && item.code_id === 'CASE_ACCEPT_LIST_STATUS');
       if (CONTACT_STATUS) {
-        record.ContactStatusDesc = CONTACT_STATUS.code_dtl_desc; // 將匹配到的 AreaCode 更新到 hosp_city_area_a
+        record.ContactStatusDesc = CONTACT_STATUS.code_dtl_desc;
       }
       if (CASE_ACCEPT_LIST_STATUS) {
-        record.CaseAcceptStatusDesc = CASE_ACCEPT_LIST_STATUS.code_dtl_desc; // 將匹配到的 AreaCode 更新到 hosp_city_area_b
+        record.CaseAcceptStatusDesc = CASE_ACCEPT_LIST_STATUS.code_dtl_desc;
       }
     });
 
@@ -819,21 +815,33 @@ export class ApplyJoinContactService {
     let updatedOldDbResult = oldDbResult.map((item, index) => {
       const caseVerifyCode = caseverifyCodes[index] || null; // 取對應的 CaseVerifyCode
       const emailKey = emailKeys[index] || null; // 取對應的 EmailKey
+      
 
       return {
         ...item, // 保留原有資料
         ContactTelVerify: caseVerifyCode, // 動態更新 CaseVerifyCode
         CaseVerifyCode: caseVerifyCode, // 動態更新 CaseVerifyCode
         Kidmontherid: this.AES_Decrypt(item.Kidmontherid, 'CIli1h1||i!!l--d'), // 解密母親 ID
-        ContacteMail: this.AES_Decrypt(item.ContacteMail, emailKey || ''), // 解密 Email
+        //ContacteMail: this.AES_Decrypt(item.ContacteMail, emailKey || ''), // 解密 Email
+        ContacteMail: item.ContacteMail ? this.AES_Decrypt(item.ContacteMail, emailKey || '') : item.ContacteMail,
         KidId: this.AES_Decrypt(item.KidId, 'CIli1h1||i!!l--d'), // 解密 KidId
         ContactIdno: this.AES_Decrypt(item.ContactIdno, 'CIli1h1||i!!l--d'), // 解密 ContactIdno
       };
     });
 
-    // 過濾掉已存在於新資料中的舊資料
-    updatedOldDbResult = updatedOldDbResult.filter((option) => {
-      return !result.find((newItem) => newItem.OldCaseId === option.OldCaseId); // 移除重複資料
+    // 先從資料庫查詢 IsAccept=false 的案件
+    const excludedForms = await this.formsHeadRepository.find({
+      where: { IsAccept: false },
+      select: ['ID'] // 只選取需要的欄位以提升效能
+    });
+
+    const excludedCaseIds = excludedForms.map(form => form.ID);
+
+    // 過濾舊案件條件
+    updatedOldDbResult = updatedOldDbResult.filter((option) => {      
+      const isDuplicate = result.find((newItem) => newItem.OldCaseId === option.OldCaseId);  // 檢查是否在重複資料中
+      const isExcluded = excludedCaseIds.includes(option.ContacCaseNO);  // 檢查是否在 IsAccept=false 的案件中
+      return !isDuplicate && !isExcluded;
     });
 
     // 合併新舊系統的結果
@@ -851,7 +859,7 @@ export class ApplyJoinContactService {
           const isOldSystem = !!row.OldCaseId;
           acc.push({
             PriorityListId: row.PriorityListId,
-            Seq: isOldSystem ? 1 : row.Seq, // 動態設定 Seq
+            Seq: isOldSystem ? 1 : row.Seq,
             hosp_city_area_a: row.hosp_city_area_a,
             hosp_city_area_b: row.hosp_city_area_b,
             hosp_code: row.KidsHopsCode,
@@ -879,7 +887,7 @@ export class ApplyJoinContactService {
         contactEmail: mainApplyData.ContacteMail,
         caseVerifyCode: mainApplyData.CaseVerifyCode,
         isborn: mainApplyData.IsBorn,
-        childBornDate: mainApplyData.ChildBrDt, // 預產日期
+        childBornDate: mainApplyData.ChildBrDt,
         childName: mainApplyData.KidName,
         childId: mainApplyData.KidId,
         childBirthDate: mainApplyData.kidbirthdate,
@@ -916,110 +924,6 @@ export class ApplyJoinContactService {
         PriorityList: priorityList,
       };
     });
-
-    // const caseverifyCode = result[0]?.CaseVerifyCode
-
-    // //const Emailkey = 'AievrrnU3pFcavMkVEhyf6D'; //信箱金鑰
-    // const Emailkey = await this.getUserkey(oldDbResult[0]?.ContacCaseNO);
-    // const IdKey = 'CIli1h1||i!!l--d';  // 身分證專用金鑰
-
-    // let updateoldDbResult = oldDbResult.map((item,) => ({
-    //   ...item,                     // 保留原有資料
-    //   ContactTelVerify: caseverifyCode,
-    //   CaseVerifyCode: caseverifyCode,
-    //   Kidmontherid: this.AES_Decrypt(item.Kidmontherid, IdKey),
-    //   ContacteMail: this.AES_Decrypt(item.ContacteMail, Emailkey),
-    //   KidId: this.AES_Decrypt(item.KidId, IdKey),
-    //   ContactIdno: this.AES_Decrypt(item.ContactIdno, IdKey),
-    // }));
-
-    // // 刪除已經存在的oldcaseid
-    // updateoldDbResult = updateoldDbResult.filter((option: any) => {
-    //   if (!result.find((option1: any) => option1.OldCaseId === option.OldCaseId)) {
-    //     return true;
-    //   }
-    // })
-
-    // // 合併新舊系統的結果
-    // const combinedResults = [...result, ...updateoldDbResult];
-
-    // if (combinedResults.length <= 0) {
-    //   throw new BadRequestException('沒有資料');
-    // }
-
-    // // 使用合併後的資料進行處理
-    // return combinedResults.map((mainApplyData: any) => {
-    //   const priorityList = combinedResults.reduce((acc, row) => {
-    //     if (row.ContacCaseNO === mainApplyData.ContacCaseNO) {
-    //       // 檢查是否為舊系統資料
-    //       const isOldSystem = !!row.OldCaseId;
-    //       acc.push({
-    //         PriorityListId: row.PriorityListId,
-    //         Seq: isOldSystem ? 1 : row.Seq,
-    //         hosp_city_area_a: row.hosp_city_area_a,
-    //         hosp_city_area_b: row.hosp_city_area_b,
-    //         hosp_code: row.KidsHopsCode,
-    //         hosp_name: row.KidsHopsName,
-    //         childDoc: row.KidsDoctorCode,
-    //         childDocName: row.KidsDoctorName,
-    //         application_status: row.CaseAcceptStatus,
-    //         application_status_desc: row.CaseAcceptStatusDesc,
-    //         rejectionReasonDesc: row.StatusOther,
-    //         CreatedByHealth: row.CreatedByHealth,
-    //       });
-    //     }
-    //     return acc;
-    //   }, []);
-
-    //   return {
-    //     Sno: mainApplyData.Sno,
-    //     ContacCaseNO: mainApplyData.ContacCaseNO,
-    //     contactRelation: mainApplyData.Contactrelation,
-    //     contactName: mainApplyData.ContactName,
-    //     momNationality: mainApplyData.MomNationality,
-    //     momIdno: mainApplyData.Kidmontherid,
-    //     contactTel: mainApplyData.ContactTel,
-    //     contactTelVerify: mainApplyData.ContactTelVerify,
-    //     contactEmail: mainApplyData.ContacteMail,
-    //     caseVerifyCode: mainApplyData.CaseVerifyCode,
-    //     isborn: mainApplyData.IsBorn,
-    //     childBornDate: mainApplyData.ChildBrDt, //預產日期
-    //     childName: mainApplyData.KidName,
-    //     childId: mainApplyData.KidId,
-    //     childBirthDate: mainApplyData.kidbirthdate,
-    //     parity: mainApplyData.Parity,
-    //     parity_num: mainApplyData.ParityNum,
-    //     livingCityCode: mainApplyData.LivingCityCode,
-    //     livingAreaCode: mainApplyData.LivingAreaCode,
-    //     livingAdress: mainApplyData.LivingAdress,
-    //     regCityCode: mainApplyData.RegCityCode,
-    //     regAreaCode: mainApplyData.RegAreaCode,
-    //     regAddress: mainApplyData.RegAddress,
-    //     hosp_city_area_a: mainApplyData.hosp_city_area_a,
-    //     hosp_city_area_b: mainApplyData.hosp_city_area_b,
-    //     hosp_code: mainApplyData.KidsHopsCode,
-    //     hosp_name: mainApplyData.KidsHopsName,
-    //     childDoc: mainApplyData.KidsDoctorCode,
-    //     childDocName: mainApplyData.KidsDoctorName,
-    //     application_status: mainApplyData.CaseAcceptStatus,
-    //     application_status_desc: mainApplyData.CaseAcceptStatusDesc,
-    //     rejectionReasonDesc: mainApplyData.StatusOther,
-    //     KidNoCensus: mainApplyData.KidNoCensus,
-    //     CreateDT: mainApplyData.CreateDT,
-    //     ContactStatus: mainApplyData.ContactStatus,
-    //     CloseReason: mainApplyData.CloseReason,
-    //     ProcessUnit: mainApplyData.ProcessUnit,
-    //     ModifyDT: mainApplyData.ModifyDT,
-    //     ModifyUser: mainApplyData.ModifyUser,
-    //     OldCaseId: mainApplyData.OldCaseId,
-    //     ContactIdno: mainApplyData.ContactIdno,
-    //     ChildSex: mainApplyData.ChildSex,
-    //     CaseType: mainApplyData.caseType,
-    //     LivingAdressZip: mainApplyData.LivingAdressZip,
-    //     ContactStatusDesc: mainApplyData.ContactStatusDesc,
-    //     PriorityList: priorityList,
-    //   }
-    // });
   }
 
   // 後台管理查詢清單

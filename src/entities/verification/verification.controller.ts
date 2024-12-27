@@ -25,7 +25,7 @@ export class VerificationController {
     try {
       // 執行資料驗證
       if (
-        !body.contactName || 
+        !body.contactName ||
         !body.contactEmail||
         !body.ContactIdno||
         !body.livingCityCode||

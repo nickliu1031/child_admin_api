@@ -461,6 +461,7 @@ export class VerificationService {
     data: any,
   ): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
 
+    console.log('data:',data)
     // 生成 ContacCaseNO 和 CaseVerifyCode
     const contacCaseNO = await this.generateContacCaseNO();
     const caseVerifyCode = data.CaseVerifyCode
@@ -497,13 +498,14 @@ export class VerificationService {
       LivingCityCode: data.livingCityCode?.trim() || '',
       LivingAreaCode: data.livingAreaCode?.trim() || '',
       LivingAdress: data.livingAdress?.trim() || '',
-      LivingAdressZip: data.livingAdressZip?.trim() || '',    
+      LivingAdressZip: data.livingAdressZip?.trim() || '',  
+      ContactStatus: data.contactStatus? data.contactStatus : '1',
       RegCityCode: data.isborn ? (data.regCityCode?.trim() || '') : '',
       RegAreaCode: data.isborn ? (data.regAreaCode?.trim() || '') : '',
       RegAddress: data.isborn ? (data.regAddress?.trim() || '') : '',
       kid_no_census: data.KidNoCensus, //未完成戶籍登記
       CreateDT: new Date(),
-      caseType: "1",  //新案申請
+      caseType: data.OldCaseId ? '2' : '1', //新案申請給'1'，舊案變更給'2'
     };
     
     // 使用 CityAreaService 取得郵遞區號
@@ -585,6 +587,8 @@ export class VerificationService {
       //await this.priorityListRepository.save(priorityListData);
       const savedPriorityList = await this.priorityListRepository.save(priorityListData);
 
+      
+
       // 儲存 CASE_ACCEPT_LIST
       const caseAcceptListData: Partial<CaseAcceptList> = {
         VERSION: 1,
@@ -607,17 +611,19 @@ export class VerificationService {
     return { ContacCaseNO: contacCaseNO, CaseVerifyCode: caseVerifyCode };
   }
 
-  // 民眾申請儲存資料到 ApplyJoinContact
+  // 民眾變更儲存資料到 ApplyJoinContact
   async changeApplyJoinContact(
     data: any,
   ): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
     const contacCaseNO = data.ContacCaseNO;
     const caseVerifyCode = data.CaseVerifyCode;
 
+    console.log('data:',data)
+
     // 確保傳入資料的完整性
     const completeData: any = {
       ModifyDT: new Date(),
-      caseType: "2",  //新案申請
+      caseType: "1",  //新案申請
     };
 
     const existingRecord = await this.applyJoinContactRepository.findOneBy({
