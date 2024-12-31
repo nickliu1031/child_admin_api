@@ -960,11 +960,11 @@ export class ApplyJoinContactService {
           codeId2: 'CASE_ACCEPT_LIST_STATUS',
         },
       )
-      .leftJoin(
-        'HospitalOrgan',
-        'HospitalO',
-        'priority.KIDS_HOPS_CODE = HospitalO.OrganCode'
-      )
+      // .leftJoin(
+      //   'HospitalOrgan',
+      //   'HospitalO',
+      //   'priority.KIDS_HOPS_CODE = HospitalO.OrganCode'
+      // )
       .select([
         // 明確指定欄位別名，避免自動添加 apply_ 前綴
         'apply.Sno AS Sno',
