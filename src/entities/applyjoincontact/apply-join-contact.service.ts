@@ -815,7 +815,7 @@ export class ApplyJoinContactService {
     let updatedOldDbResult = oldDbResult.map((item, index) => {
       const caseVerifyCode = caseverifyCodes[index] || null; // 取對應的 CaseVerifyCode
       const emailKey = emailKeys[index] || null; // 取對應的 EmailKey
-      
+
 
       return {
         ...item, // 保留原有資料
@@ -838,7 +838,7 @@ export class ApplyJoinContactService {
     const excludedCaseIds = excludedForms.map(form => form.ID);
 
     // 過濾舊案件條件
-    updatedOldDbResult = updatedOldDbResult.filter((option) => {      
+    updatedOldDbResult = updatedOldDbResult.filter((option) => {
       const isDuplicate = result.find((newItem) => newItem.OldCaseId === option.OldCaseId);  // 檢查是否在重複資料中
       const isExcluded = excludedCaseIds.includes(option.ContacCaseNO);  // 檢查是否在 IsAccept=false 的案件中
       return !isDuplicate && !isExcluded;
@@ -1093,6 +1093,7 @@ export class ApplyJoinContactService {
         parity_num: searchParams.parity_num,
       });
     }
+    console.log('reserve_status:', searchParams.reserve_status)
 
     if (searchParams.reserve_status.length > 0) {
       query.andWhere('apply.ContactStatus IN (:...reserve_status)', {
@@ -1101,9 +1102,15 @@ export class ApplyJoinContactService {
     }
 
     if (searchParams.ccase_status.length > 0) {
-      query.andWhere('apply.caseType IN (:...ccase_status)', {
-        ccase_status: searchParams.ccase_status,
-      });
+      if (searchParams.ccase_status.length === 1 && searchParams.ccase_status.includes('2')) {
+        query.andWhere('apply.ContactStatus IN (:...ccase_status)', {
+          ccase_status: searchParams.ccase_status,
+        });
+      } else if (searchParams.ccase_status.length === 1 && !searchParams.ccase_status.includes('2')) {
+        query.andWhere('apply.ContactStatus NOT IN (:...ccase_status)', {
+          ccase_status: ['2'],
+        });
+      }
     }
 
     // 使用指定的別名進行排序
