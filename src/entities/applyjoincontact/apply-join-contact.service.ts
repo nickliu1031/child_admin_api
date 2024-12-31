@@ -960,6 +960,11 @@ export class ApplyJoinContactService {
           codeId2: 'CASE_ACCEPT_LIST_STATUS',
         },
       )
+      .leftJoin(
+        'HospitalOrgan',
+        'HospitalO',
+        'priority.KIDS_HOPS_CODE = HospitalO.OrganCode'
+      )
       .select([
         // 明確指定欄位別名，避免自動添加 apply_ 前綴
         'apply.Sno AS Sno',
@@ -1002,6 +1007,10 @@ export class ApplyJoinContactService {
         'priority.KIDS_HOPS_NAME AS KidsHopsName',
         // 新增 CASE_ACCEPT_LIST.STATUS_OTHER
         'caseAccept.STATUS_OTHER AS STATUS_OTHER',
+        // // 新增 HOSP_cITY_AREA_A
+        // 'HospitalO.OrganCityCode AS HospCityCode',
+        // // 新增 HOSP_cITY_AREA_B
+        // 'HospitalO.OrganAreaCode AS HospAreaCode'
       ]);
 
     query.andWhere('caseAccept.STATUS != \'\' AND caseAccept.STATUS in (:...status)', {
@@ -1015,9 +1024,21 @@ export class ApplyJoinContactService {
     }
     if (searchParams.city_area_b) {
       query.andWhere('apply.LivingAreaCode = :LivingAreaCode', {
-        LivingAreaCode: searchParams.city_area_a,
+        LivingAreaCode: searchParams.city_area_b,
       });
     }
+
+    // if (searchParams.match_hosp_city_area_a) {
+    //   query.andWhere('HospitalO.OrganCityCode = :HospCityCode', {
+    //     HospCityCode: searchParams.match_hosp_city_area_a,
+    //   });
+    // }
+
+    // if (searchParams.match_hosp_city_area_b) {
+    //   query.andWhere('HospitalO.OrganAreaCode = :HospAreaCode', {
+    //     HospAreaCode: searchParams.match_hosp_city_area_b,
+    //   });
+    // }
 
     if (searchParams.match_hosp_code) {
       query.andWhere('priority.KIDS_HOPS_CODE = :KidsHopsCode', {
