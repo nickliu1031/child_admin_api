@@ -10,6 +10,10 @@ export class CaptchaService {
       noise: 2, // 干擾線條
       color: true, // 是否使用顏色
       background: '#8ad8f2', // 背景色
+      charPreset: '0123456789abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNOPQRSTUVWXYZ', // 排除大寫 I 和小寫 l
+      width: 150, // 加寬一點，讓字元更清楚
+      height: 50, // 加高一點
+      fontSize: 50, // 加大字體
     });
 
     // 驗證碼圖片和文字
