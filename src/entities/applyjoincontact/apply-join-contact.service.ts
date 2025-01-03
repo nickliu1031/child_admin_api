@@ -10,6 +10,7 @@ import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
 import { FormsHead } from '../old_db/entity/formshead.entity';
 import { Account } from '../account/account.entity';
 import * as crypto from 'crypto';
+import { Not, IsNull } from 'typeorm';
 
 @Injectable()
 export class ApplyJoinContactService {
@@ -698,8 +699,8 @@ export class ApplyJoinContactService {
           ELSE 1 
         END AS KidNoCensus,
         CONVERT(VARCHAR(10), fh.BirthDay, 126) AS kidbirthdate,
-        fh.MultipleBirths AS Parity,
-        fh.Fetus AS ParityNum,
+        fh.MultipleBirths AS Parity,        
+        ISNULL(fh.Fetus, 0) AS ParityNum,
         fh.City AS LivingCityCode,
         fh.Country AS LivingAreaCode,
         fh.Address AS LivingAdress,
@@ -829,9 +830,11 @@ export class ApplyJoinContactService {
       };
     });
 
-    // 先從資料庫查詢 IsAccept=false 的案件
+    // 先從資料庫查詢 GetCaseDate 不等於NULL 的案件
     const excludedForms = await this.formsHeadRepository.find({
-      where: { IsAccept: false },
+      where: { 
+        GetCaseDate: IsNull()
+      },
       select: ['ID'] // 只選取需要的欄位以提升效能
     });
 
