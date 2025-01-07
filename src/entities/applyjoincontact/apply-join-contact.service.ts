@@ -337,7 +337,13 @@ export class ApplyJoinContactService {
 
     if (result.length <= 0) throw { success: true, message: 'no data', object: [] }
 
-    const mainApplyData = result[0];
+    const filterresult = result.filter((option) => {
+      return option.CaseAcceptStatus === '1';
+    });
+
+    const mainApplyData = filterresult[0];
+
+    //const mainApplyData = result[0];
 
     return {
       Sno: mainApplyData.Sno,
@@ -708,7 +714,7 @@ export class ApplyJoinContactService {
         '' AS RegAreaCode,
         '' AS RegAddress,
         CONVERT(VARCHAR(10), fh.CreateDate, 126) AS CreateDT,
-        '7' AS ContactStatus,
+        '2' AS ContactStatus,
         NULL AS CloseReason,
         fh.TransMedicalInstitutionCode AS TransferHospsCode,
         NULL AS TransferHospsName,
@@ -720,8 +726,8 @@ export class ApplyJoinContactService {
         fh.ID AS OldCaseId,
         fh.GuardianScCode AS ContactIdno,
         '' AS ChildBrDt,
-        '2' AS caseType,
-        '7' AS ContactStatusDesc,
+        '0' AS caseType,
+        '2' AS ContactStatusDesc,
         '' AS PriorityListId,
         1 AS Seq,
         mi.Code AS KidsHopsCode,
@@ -1043,11 +1049,32 @@ export class ApplyJoinContactService {
       });
     }
 
-    if (searchParams.match_hosp_code) {
-      query.andWhere('priority.KIDS_HOPS_CODE = :KidsHopsCode', {
-        KidsHopsCode: searchParams.match_hosp_code,
-      });
+    // 1:衛生局 /2: 醫療院所
+    if (searchParams.ProcessUnit === '1') {
+      if (searchParams.match_hosp_code) {
+        query.andWhere('priority.KIDS_HOPS_CODE = :KidsHopsCode', {
+          KidsHopsCode: searchParams.match_hosp_code,
+        });
+      }
+    } else if (searchParams.ProcessUnit === '2') {
+      if (searchParams.match_hosp_code) {
+        query.andWhere('priority.KIDS_HOPS_CODE = :KidsHopsCode', {
+          KidsHopsCode: searchParams.match_hosp_code,
+        });
+        if (searchParams.useraccount) {
+          query.andWhere('priority.KIDS_DOCTOR_CODE = :KidsDoctorCode', {
+            KidsDoctorCode: searchParams.useraccount,
+          });
+        }
+      }
     }
+    // if (searchParams.match_hosp_code) {
+    //   query.andWhere('priority.KIDS_HOPS_CODE = :KidsHopsCode', {
+    //     KidsHopsCode: searchParams.match_hosp_code,
+    //   });
+    // }
+
+
 
     if (searchParams.child_born_sdate && searchParams.child_born_edate) {
       query.andWhere(`
@@ -1116,6 +1143,7 @@ export class ApplyJoinContactService {
       }
     }
 
+
     // 使用指定的別名進行排序
     query.orderBy('ContacCaseNO', 'DESC');
 
@@ -1140,7 +1168,8 @@ export class ApplyJoinContactService {
 
     const existingPriorityList = await this.PriorityListRepository.findOneBy({
       APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
-      KIDS_HOPS_CODE: data.hosp_code
+      KIDS_HOPS_CODE: data.hosp_code,      
+      KIDS_DOCTOR_CODE: data.childDoc
     });
 
     if (!existingPriorityList) {
@@ -1223,15 +1252,21 @@ export class ApplyJoinContactService {
             },
           );
         } else {
-          throw new Error(`沒有下一家`);
+          await this.applyJoinContactRepository.update(
+            {
+              Sno: existingCaseAcceptList.APPLY_JOIN_CONTACT_ID,
+            },
+            {
+              ContactStatus: '5',
+            }
+          );         
         }
       }
     }
 
-    //若為衛生局,增加寫入一筆預約院所
-    if (data.ProcessUnit == "1") // 1:衛生局 /2: 醫療院所
-    {
-
+    //若為衛生局,增加寫入一筆預約院所 1:衛生局 /2: 醫療院所
+    if (data.ProcessUnit == "1") {
+      
     }
 
   }
