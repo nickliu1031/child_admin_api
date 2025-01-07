@@ -838,7 +838,7 @@ export class ApplyJoinContactService {
 
     // 先從資料庫查詢 GetCaseDate 不等於NULL 的案件
     const excludedForms = await this.formsHeadRepository.find({
-      where: { 
+      where: {
         GetCaseDate: IsNull()
       },
       select: ['ID'] // 只選取需要的欄位以提升效能
@@ -1022,27 +1022,38 @@ export class ApplyJoinContactService {
         'HospitalO.OrganAreaCode AS HospAreaCode'
       ]);
 
+    // 1:衛生局 /2: 醫療院所
+    // if (searchParams.ProcessUnit === '2') {
+    //   query.andWhere('caseAccept.STATUS != \'\' AND caseAccept.STATUS in (:...status)', {
+    //     status: ['1', '2'],
+    //   });
+    // }
     query.andWhere('caseAccept.STATUS != \'\' AND caseAccept.STATUS in (:...status)', {
       status: ['1', '2'],
     });
 
+    // 家長居住市
     if (searchParams.city_area_a) {
       query.andWhere('apply.LivingCityCode = :LivingCityCode', {
         LivingCityCode: searchParams.city_area_a,
       });
     }
+
+    //家長居住區
     if (searchParams.city_area_b) {
       query.andWhere('apply.LivingAreaCode = :LivingAreaCode', {
         LivingAreaCode: searchParams.city_area_b,
       });
     }
 
+    // 醫療院所縣市
     if (searchParams.match_hosp_city_area_a) {
       query.andWhere('HospitalO.OrganCityCode = :HospCityCode', {
         HospCityCode: searchParams.match_hosp_city_area_a,
       });
     }
 
+    // 醫療院所地區
     if (searchParams.match_hosp_city_area_b) {
       query.andWhere('HospitalO.OrganAreaCode = :HospAreaCode', {
         HospAreaCode: searchParams.match_hosp_city_area_b,
@@ -1068,14 +1079,8 @@ export class ApplyJoinContactService {
         }
       }
     }
-    // if (searchParams.match_hosp_code) {
-    //   query.andWhere('priority.KIDS_HOPS_CODE = :KidsHopsCode', {
-    //     KidsHopsCode: searchParams.match_hosp_code,
-    //   });
-    // }
 
-
-
+    // 幼兒出生日期
     if (searchParams.child_born_sdate && searchParams.child_born_edate) {
       query.andWhere(`
           CAST(apply.KidsBD AS datetime) >= 
@@ -1088,6 +1093,7 @@ export class ApplyJoinContactService {
       });
     }
 
+    // 申請日期
     if (searchParams.application_sdate && searchParams.application_edate) {
       query.andWhere(`
           CAST(apply.CreateDT AS datetime) >= 
@@ -1100,48 +1106,56 @@ export class ApplyJoinContactService {
       });
     }
 
+    // 家長身份證字號
     if (searchParams.parents_idno) {
       query.andWhere('apply.ContactIdno = :ContactIdno', {
         ContactIdno: searchParams.parents_idno,
       });
     }
 
+    // 案件編號
     if (searchParams.caseno) {
       query.andWhere('apply.ContacCaseNO = :ContacCaseNO', {
         ContacCaseNO: searchParams.caseno,
       });
     }
 
+    // 單胞胎/雙胞胎
     if (searchParams.parity) {
       query.andWhere('apply.parity = :parity', {
         parity: searchParams.parity,
       });
     }
 
+    // 胎次
     if (searchParams.parity_num) {
       query.andWhere('apply.parity_num = :parity_num', {
         parity_num: searchParams.parity_num,
       });
     }
-    console.log('reserve_status:', searchParams.reserve_status)
 
-    if (searchParams.reserve_status.length > 0) {
+    // 媒合狀態
+    if (searchParams.reserve_status && searchParams.reserve_status.length > 0) {
       query.andWhere('apply.ContactStatus IN (:...reserve_status)', {
-        reserve_status: searchParams.reserve_status,
+        reserve_status: searchParams.reserve_status ,
       });
     }
 
-    if (searchParams.ccase_status.length > 0) {
-      if (searchParams.ccase_status.length === 1 && searchParams.ccase_status.includes('2')) {
-        query.andWhere('apply.ContactStatus IN (:...ccase_status)', {
-          ccase_status: searchParams.ccase_status,
-        });
-      } else if (searchParams.ccase_status.length === 1 && !searchParams.ccase_status.includes('2')) {
-        query.andWhere('apply.ContactStatus NOT IN (:...ccase_status)', {
-          ccase_status: ['2'],
-        });
-      }
+    // 收案狀態
+    if (searchParams.ccase_status && searchParams.ccase_status.length > 0) {
+      query.andWhere('caseAccept.STATUS IN (:...ccase_status)', {
+        ccase_status: searchParams.ccase_status ,
+      });
     }
+
+
+    // 案件種類
+    if (searchParams.case_kind && searchParams.case_kind.length > 0) {
+      query.andWhere('apply.caseType IN (:...case_kind)', {
+        case_kind: searchParams.case_kind ,
+      });
+    }
+      
 
 
     // 使用指定的別名進行排序
@@ -1168,7 +1182,7 @@ export class ApplyJoinContactService {
 
     const existingPriorityList = await this.PriorityListRepository.findOneBy({
       APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
-      KIDS_HOPS_CODE: data.hosp_code,      
+      KIDS_HOPS_CODE: data.hosp_code,
       KIDS_DOCTOR_CODE: data.childDoc
     });
 
@@ -1259,14 +1273,14 @@ export class ApplyJoinContactService {
             {
               ContactStatus: '5',
             }
-          );         
+          );
         }
       }
     }
 
     //若為衛生局,增加寫入一筆預約院所 1:衛生局 /2: 醫療院所
     if (data.ProcessUnit == "1") {
-      
+
     }
 
   }
