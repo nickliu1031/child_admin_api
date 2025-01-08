@@ -501,7 +501,7 @@ export class VerificationService {
       ContactIdno: data.ContactIdno, //聯絡人身份證字號
       parity: data.isborn ? data.parity : null, // 預設是否為多胞胎
       parity_num: data.isborn ? data.parity_num : null, // 預設同胎次序
-      ChildSex: data.isborn ? data.childSex : null, // 預設幼兒性別      
+      ChildSex: data.isborn ? data.childSex : null, // 預設幼兒性別 
       LivingCityCode: data.livingCityCode?.trim() || '',
       LivingAreaCode: data.livingAreaCode?.trim() || '',
       LivingAdress: data.livingAdress?.trim() || '',

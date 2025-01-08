@@ -1023,14 +1023,15 @@ export class ApplyJoinContactService {
       ]);
 
     // 1:衛生局 /2: 醫療院所
-    // if (searchParams.ProcessUnit === '2') {
-    //   query.andWhere('caseAccept.STATUS != \'\' AND caseAccept.STATUS in (:...status)', {
-    //     status: ['1', '2'],
-    //   });
-    // }
-    query.andWhere('caseAccept.STATUS != \'\' AND caseAccept.STATUS in (:...status)', {
-      status: ['1', '2'],
-    });
+    if (searchParams.ProcessUnit === '2') {
+      query.andWhere('caseAccept.STATUS != \'\' AND caseAccept.STATUS in (:...status)', {
+        status: ['1', '2'],
+      });
+    }
+    // query.andWhere('caseAccept.STATUS != \'\' AND caseAccept.STATUS in (:...status)', {
+    //   status: ['1', '2'],
+    // });
+
 
     // 家長居住市
     if (searchParams.city_area_a) {
@@ -1048,8 +1049,9 @@ export class ApplyJoinContactService {
 
     // 醫療院所縣市
     if (searchParams.match_hosp_city_area_a) {
-      query.andWhere('HospitalO.OrganCityCode = :HospCityCode', {
+      query.andWhere('(HospitalO.OrganCityCode = :HospCityCode OR priority.SEQ = :prioritySeq)', {
         HospCityCode: searchParams.match_hosp_city_area_a,
+        prioritySeq: '4',
       });
     }
 
@@ -1060,7 +1062,9 @@ export class ApplyJoinContactService {
       });
     }
 
-    // 1:衛生局 /2: 醫療院所
+  
+
+    // 醫療院所名稱(1:衛生局 /2: 醫療院所)
     if (searchParams.ProcessUnit === '1') {
       if (searchParams.match_hosp_code) {
         query.andWhere('priority.KIDS_HOPS_CODE = :KidsHopsCode', {
@@ -1155,7 +1159,6 @@ export class ApplyJoinContactService {
         case_kind: searchParams.case_kind ,
       });
     }
-      
 
 
     // 使用指定的別名進行排序
@@ -1183,7 +1186,8 @@ export class ApplyJoinContactService {
     const existingPriorityList = await this.PriorityListRepository.findOneBy({
       APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
       KIDS_HOPS_CODE: data.hosp_code,
-      KIDS_DOCTOR_CODE: data.childDoc
+      KIDS_DOCTOR_CODE: data.childDoc,
+      ...(data.appli_childDoc ? { SEQ: 4 } : {}),     
     });
 
     if (!existingPriorityList) {
@@ -1215,7 +1219,7 @@ export class ApplyJoinContactService {
       LAST_UPDATED: new Date(),
       APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
       PRIORITY_LIST_ID: existingPriorityList.PRIORITY_LIST_ID,
-      STATUS: data.application_status,
+      STATUS: existingCaseAcceptList.STATUS, //注意
       STATUS_OTHER: data.newRejectionReasonDesc || null
     }
 
@@ -1245,6 +1249,25 @@ export class ApplyJoinContactService {
           ...ApplyJoinContactData,
         }
       );
+
+      if (existingPriorityList.SEQ === 4) {
+        const PriorityListData: any = {
+          LAST_UPDATED: new Date(),    
+          KIDS_HOPS_CODE: data.appli_hosp_code,
+          KIDS_HOPS_NAME: data.appli_hosp_name,
+          KIDS_DOCTOR_CODE: data.appli_childDoc,
+          KIDS_DOCTOR_NAME: data.appli_doc_name,
+        }
+        // 儲存資料至 PriorityList 表
+        await this.PriorityListRepository.update(
+          {
+            PRIORITY_LIST_ID: existingPriorityList.PRIORITY_LIST_ID,
+          },
+          {
+            ...PriorityListData,
+          }
+        );
+      }
     } else if (data.application_status === '3') { // 不同意收案，換下一家意願診所
       // 找出下一家
       const SEQNumber = existingPriorityList?.SEQ + 1;
@@ -1274,6 +1297,42 @@ export class ApplyJoinContactService {
               ContactStatus: '5',
             }
           );
+          // 儲存 PriorityList
+          const priorityListData: Partial<PriorityList> = {
+            VERSION: 1,
+            CREATED_BY: 1,  //由民眾端寫入都帶入1使用者
+            DATE_CREATED: new Date(),
+            LAST_UPDATED_BY: 1,  //由民眾端寫入都帶入1使用者
+            LAST_UPDATED: new Date(),
+            APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+            KIDS_HOPS_CODE: data.appli_hosp_code,
+            KIDS_HOPS_NAME: data.appli_hosp_name,
+            KIDS_DOCTOR_CODE: data.appli_childDoc,
+            KIDS_DOCTOR_NAME: data.appli_doc_name,
+            SEQ: 4, // Plan 的順序 (1, 2, 3) 4:衛生局媒合
+          };
+
+          //await this.priorityListRepository.save(priorityListData);
+          const savedPriorityList = await this.PriorityListRepository.save(priorityListData);
+
+
+
+          // 儲存 CASE_ACCEPT_LIST
+          const caseAcceptListData: Partial<CaseAcceptList> = {
+            VERSION: 1,
+            CREATED_BY: 1,
+            DATE_CREATED: new Date(),
+            LAST_UPDATED_BY: 1,
+            LAST_UPDATED: new Date(),
+            APPLY_JOIN_CONTACT_ID: savedPriorityList.APPLY_JOIN_CONTACT_ID,
+            PRIORITY_LIST_ID: savedPriorityList.PRIORITY_LIST_ID,
+            STATUS: '1', //未收案
+            STATUS_OTHER: null,
+            CREATED_BY_HEALTH: false,
+          };
+
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const savedcaseAcceptListData = await this.caseAcceptListRepository.save(caseAcceptListData);
         }
       }
     }
