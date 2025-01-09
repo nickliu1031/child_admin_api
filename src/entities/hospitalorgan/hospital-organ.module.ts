@@ -11,3 +11,5 @@ import { HospitalOrganController } from './hospital-organ.controller';
   controllers: [HospitalOrganController],
 })
 export class HospitalOrganModule {}
+
+export { HospitalOrgan };

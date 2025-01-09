@@ -247,11 +247,12 @@ export class VerificationService {
              案，個案詳細資料及媒合情形，請登入衛生福利部「幼兒專責醫師媒合平台」（路徑：衛生
              福利部官網-宣傳資料-幼兒專責醫師媒合平台）查看。請於預約狀態選擇「待協助媒合」並
              查詢，點選功能操作>檢視進到該個案管理頁面，並請於「協助媒合院所資訊」欄位選擇協助
-             個案媒合之幼兒專責醫師後送出媒合，謝謝。
-            已成功預約媒合至${HospName}，<strong style="color:red;">您</strong>可持「兒童健康手冊」逕至該院/診所簽署通知函以確認<br>
-            擇定專責醫師，或者該院/診所將與您聯繫，請您留意近日來電。謝謝您！</p>
+             個案媒合之幼兒專責醫師後送出媒合，謝謝。</p>
           <br>
-          ${ListContent}
+
+          案件編號: ${ContacCaseNO} <br>
+          幼兒身分證字號: ${list_content_obj.childid }<br>
+
           <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
           <br>
           <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆<strong></p>
@@ -344,7 +345,7 @@ export class VerificationService {
       /***後台排程-每7天彙整一次***/
       //9.to衛生局-每7天彙整一次民眾使用幼兒專責醫師媒合平台狀況予各縣市政府衛生局
       case 'WeeklyToBureau':
-        subject = `【幼兒專責醫師制度系統通知】${StartDate}-${EndDate}幼兒專責醫師媒合平台申請案件報表`;
+        subject = `【幼兒專責醫師制度計畫通知】${StartDate}-${EndDate}幼兒專責醫師媒合平台申請案件報表`;
         html = `
           <p>敬愛的衛生局夥伴您好：</p>
           <p>預約貴局轄內醫療院所之民眾於${StartDate}-${EndDate}期間使用衛生福利部「幼兒專責醫師媒合平台」之申請案報表如下，
@@ -506,7 +507,7 @@ export class VerificationService {
       LivingAreaCode: data.livingAreaCode?.trim() || '',
       LivingAdress: data.livingAdress?.trim() || '',
       LivingAdressZip: data.livingAdressZip?.trim() || '',
-      ContactStatus: data.contactStatus ? data.contactStatus : '1',
+      ContactStatus: data.contactStatus ? data.contactStatus : '1', // 媒合狀態 ContactStatus
       RegCityCode: data.isborn ? (data.regCityCode?.trim() || '') : '',
       RegAreaCode: data.isborn ? (data.regAreaCode?.trim() || '') : '',
       RegAddress: data.isborn ? (data.regAddress?.trim() || '') : '',
@@ -605,7 +606,7 @@ export class VerificationService {
         LAST_UPDATED: new Date(),
         APPLY_JOIN_CONTACT_ID: applyJoinContactId,
         PRIORITY_LIST_ID: savedPriorityList.PRIORITY_LIST_ID,
-        STATUS: (i === 0) ? '1' : '',
+        STATUS: (i === 0) ? '1' : '', //收案狀態 CASE_ACCEPT_LIST_STATUS
         STATUS_OTHER: null,
         CREATED_BY_HEALTH: false,
       };

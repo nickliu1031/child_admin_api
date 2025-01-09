@@ -964,7 +964,7 @@ export class ApplyJoinContactService {
       .leftJoinAndSelect(
         'CODE_DTL',
         'code1',
-        'apply.caseType = code1.CODE_NO AND code1.CODE_ID = :codeId2',
+        '"caseAccept".STATUS = code1.CODE_NO AND code1.CODE_ID = :codeId2',
         {
           codeId2: 'CASE_ACCEPT_LIST_STATUS',
         },
@@ -1028,9 +1028,6 @@ export class ApplyJoinContactService {
         status: ['1', '2'],
       });
     }
-    // query.andWhere('caseAccept.STATUS != \'\' AND caseAccept.STATUS in (:...status)', {
-    //   status: ['1', '2'],
-    // });
 
 
     // 家長居住市
@@ -1049,11 +1046,12 @@ export class ApplyJoinContactService {
 
     // 醫療院所縣市
     if (searchParams.match_hosp_city_area_a) {
-      query.andWhere('(HospitalO.OrganCityCode = :HospCityCode OR priority.SEQ = :prioritySeq)', {
+      query.andWhere('((HospitalO.OrganCityCode = :HospCityCode) OR (priority.SEQ = :prioritySeq AND apply.LivingCityCode = :LivingCityCode))', {
         HospCityCode: searchParams.match_hosp_city_area_a,
         prioritySeq: '4',
+        LivingCityCode: searchParams.match_hosp_city_area_a ,
       });
-    }
+    }    
 
     // 醫療院所地區
     if (searchParams.match_hosp_city_area_b) {
@@ -1061,8 +1059,6 @@ export class ApplyJoinContactService {
         HospAreaCode: searchParams.match_hosp_city_area_b,
       });
     }
-
-  
 
     // 醫療院所名稱(1:衛生局 /2: 醫療院所)
     if (searchParams.ProcessUnit === '1') {
@@ -1087,10 +1083,8 @@ export class ApplyJoinContactService {
     // 幼兒出生日期
     if (searchParams.child_born_sdate && searchParams.child_born_edate) {
       query.andWhere(`
-          CAST(apply.KidsBD AS datetime) >= 
-          DATEADD(HOUR, 8, :child_born_sdate) AND 
-          CAST(apply.KidsBD AS datetime) <= 
-          DATEADD(HOUR, 8, :child_born_edate)
+          CAST(apply.KidsBD AS datetime) >= DATEADD(HOUR, 8, :child_born_sdate) AND 
+          CAST(apply.KidsBD AS datetime) < DATEADD(DAY, 1, DATEADD(HOUR, 8, :child_born_edate))
       `, {
         child_born_sdate: searchParams.child_born_sdate,
         child_born_edate: searchParams.child_born_edate
@@ -1100,10 +1094,8 @@ export class ApplyJoinContactService {
     // 申請日期
     if (searchParams.application_sdate && searchParams.application_edate) {
       query.andWhere(`
-          CAST(apply.CreateDT AS datetime) >= 
-          DATEADD(HOUR, 8, :application_sdate) AND 
-          CAST(apply.CreateDT AS datetime) <= 
-          DATEADD(HOUR, 8, :application_edate)
+          CAST(apply.CreateDT AS datetime) >= DATEADD(HOUR, 8, :application_sdate) AND 
+          CAST(apply.CreateDT AS datetime) < DATEADD(DAY, 1, DATEADD(HOUR, 8, :application_edate))
       `, {
         application_sdate: searchParams.application_sdate,
         application_edate: searchParams.application_edate
@@ -1219,7 +1211,7 @@ export class ApplyJoinContactService {
       LAST_UPDATED: new Date(),
       APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
       PRIORITY_LIST_ID: existingPriorityList.PRIORITY_LIST_ID,
-      STATUS: existingCaseAcceptList.STATUS, //注意
+      STATUS: data.application_status, // CASE_ACCEPT_LIST_STATUS
       STATUS_OTHER: data.newRejectionReasonDesc || null
     }
 
@@ -1235,10 +1227,9 @@ export class ApplyJoinContactService {
     );
 
 
-    if (data.application_status === '2') { // 同意收案
+    if (data.application_status === '3') { // 同意收案
       const ApplyJoinContactData: any = {
         ModifyDT: new Date(),
-        ContactStatus: data.application_status,
       }
       // 儲存資料至 ApplyJoinContact 表
       await this.applyJoinContactRepository.update(
@@ -1268,7 +1259,7 @@ export class ApplyJoinContactService {
           }
         );
       }
-    } else if (data.application_status === '3') { // 不同意收案，換下一家意願診所
+    } else if (data.application_status === '4') { // 不同意收案，換下一家意願診所
       // 找出下一家
       const SEQNumber = existingPriorityList?.SEQ + 1;
       if (SEQNumber) {
@@ -1285,18 +1276,11 @@ export class ApplyJoinContactService {
               APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
             },
             {
-              STATUS: '1'
+              STATUS: '1' //CASE_ACCEPT_LIST_STATUS
             },
           );
         } else {
-          await this.applyJoinContactRepository.update(
-            {
-              Sno: existingCaseAcceptList.APPLY_JOIN_CONTACT_ID,
-            },
-            {
-              ContactStatus: '5',
-            }
-          );
+          // 沒有下一家 > 新增一筆資料待衛生局媒合          
           // 儲存 PriorityList
           const priorityListData: Partial<PriorityList> = {
             VERSION: 1,
@@ -1315,8 +1299,6 @@ export class ApplyJoinContactService {
           //await this.priorityListRepository.save(priorityListData);
           const savedPriorityList = await this.PriorityListRepository.save(priorityListData);
 
-
-
           // 儲存 CASE_ACCEPT_LIST
           const caseAcceptListData: Partial<CaseAcceptList> = {
             VERSION: 1,
@@ -1326,7 +1308,7 @@ export class ApplyJoinContactService {
             LAST_UPDATED: new Date(),
             APPLY_JOIN_CONTACT_ID: savedPriorityList.APPLY_JOIN_CONTACT_ID,
             PRIORITY_LIST_ID: savedPriorityList.PRIORITY_LIST_ID,
-            STATUS: '1', //未收案
+            STATUS: '5', //CASE_ACCEPT_LIST_STATUS 5:待衛生局媒合
             STATUS_OTHER: null,
             CREATED_BY_HEALTH: false,
           };
@@ -1338,9 +1320,7 @@ export class ApplyJoinContactService {
     }
 
     //若為衛生局,增加寫入一筆預約院所 1:衛生局 /2: 醫療院所
-    if (data.ProcessUnit == "1") {
-
-    }
+    // if (data.ProcessUnit == "1") { }
 
   }
 
