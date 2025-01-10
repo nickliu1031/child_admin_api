@@ -337,13 +337,13 @@ export class ApplyJoinContactService {
 
     if (result.length <= 0) throw { success: true, message: 'no data', object: [] }
 
-    const filterresult = result.filter((option) => {
-      return option.CaseAcceptStatus === '1';
-    });
+    // const filterresult = result.filter((option) => {
+    //   return option.CaseAcceptStatus === '1';
+    // });
 
-    const mainApplyData = filterresult[0];
+    // const mainApplyData = filterresult[0];
 
-    //const mainApplyData = result[0];
+    const mainApplyData = result[0];
 
     return {
       Sno: mainApplyData.Sno,
@@ -496,7 +496,7 @@ export class ApplyJoinContactService {
         'caseStatusCode.CODE_DTL_DESC AS CaseAcceptStatusDesc',
       ])
       .where('apply.ContacCaseNO = :caseNumber', { caseNumber })
-      .andWhere('priority.SEQ <= :seq', { seq: '3' })   //只取前3家
+      .andWhere('priority.SEQ <= :seq', { seq: '4' })   //只取前3家
       // .andWhere('apply.CaseVerifyCode = :caseVerificationCode', {
       //   caseVerificationCode,
       // })
@@ -552,7 +552,7 @@ export class ApplyJoinContactService {
       // hosp_name: mainApplyData.KidsHopsName,
       // childDoc: mainApplyData.KidsDoctorCode,
       // childDocName: mainApplyData.KidsDoctorName,
-      // application_status: mainApplyData.CaseAcceptStatus,
+      application_status: result[3].CaseAcceptStatus,
       // application_status_desc: mainApplyData.CaseAcceptStatusDesc,
       // rejectionReasonDesc: mainApplyData.StatusOther,
       KidNoCensus: mainApplyData.KidNoCensus,
@@ -1022,12 +1022,12 @@ export class ApplyJoinContactService {
         'HospitalO.OrganAreaCode AS HospAreaCode'
       ]);
 
-    // 1:衛生局 /2: 醫療院所
-    if (searchParams.ProcessUnit === '2') {
-      query.andWhere('caseAccept.STATUS != \'\' AND caseAccept.STATUS in (:...status)', {
-        status: ['1', '2'],
-      });
-    }
+    // // 1:衛生局 /2: 醫療院所
+    // if (searchParams.ProcessUnit === '2') {
+    //   query.andWhere('caseAccept.STATUS != \'\' AND caseAccept.STATUS in (:...status)', {
+    //     status: ['1', '2'],
+    //   });
+    // }
 
 
     // 家長居住市
