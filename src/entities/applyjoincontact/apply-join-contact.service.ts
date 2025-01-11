@@ -1008,6 +1008,7 @@ export class ApplyJoinContactService {
         'apply.NationalityOther AS NationalityOther',
         'apply.OldCaseId AS OldCaseId',
         'apply.MomIdno AS MomIdno',
+        'priority.SEQ AS SEQ',
         // 取得 CODE_DTL 的描述，並指定別名
         'code.CODE_DTL_DESC AS ContactStatusDesc',
         // 取得 CODE_DTL 的描述，並指定別名
@@ -1022,12 +1023,10 @@ export class ApplyJoinContactService {
         'HospitalO.OrganAreaCode AS HospAreaCode'
       ]);
 
-    // // 1:衛生局 /2: 醫療院所
-    // if (searchParams.ProcessUnit === '2') {
-    //   query.andWhere('caseAccept.STATUS != \'\' AND caseAccept.STATUS in (:...status)', {
-    //     status: ['1', '2'],
-    //   });
-    // }
+    // 1:衛生局 /2: 醫療院所
+    if (searchParams.ProcessUnit === '2') {
+      query.andWhere('caseAccept.STATUS IS NOT NULL AND caseAccept.STATUS != \'\'');
+    }
 
 
     // 家長居住市

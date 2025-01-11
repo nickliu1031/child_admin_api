@@ -56,7 +56,11 @@ import { Child } from './entities/old_db/entity/child.entity';
 import { MedicalInstitution } from './entities/old_db/entity/medicalinstitution.entity';
 import { OldDbService } from './entities/old_db/old_db.service';
 
-@Module({})
+//排程
+import { TaskModule } from './entities/task/task.module';
+
+@Module({
+})
 export class AppModule {
   static forRoot(config: any): DynamicModule {
     return {
@@ -151,6 +155,7 @@ export class AppModule {
         VerificationModule,
         AuthModule,
         QADataModule,
+        TaskModule,
       ],
       controllers: [
         ProxyController,
