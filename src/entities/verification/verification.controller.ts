@@ -139,7 +139,7 @@ export class VerificationController {
       ContacCaseNO: string;
       UserType: string;
       HospName: string;
-      ListContent: string;
+      ListContent: any[],
       StartDate: string;
       EndDate: string;
       AppointmentListContent: string;

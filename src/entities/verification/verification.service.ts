@@ -125,7 +125,7 @@ export class VerificationService {
     ContacCaseNO: string,
     UserType: string,
     HospName: string,
-    ListContent: string,
+    ListContent: any[],
     StartDate: string,
     EndDate: string,
     AppointmentListContent: string,
@@ -164,7 +164,7 @@ export class VerificationService {
     ContacCaseNO: string,
     UserType: string,
     HospName: string,
-    ListContent: string,
+    ListContent: any[],
     StartDate: string,
     EndDate: string,
     AppointmentListContent: string,
@@ -175,7 +175,7 @@ export class VerificationService {
     let subject = '';
     let html = '';
 
-    const list_content_obj: any = JSON.parse(ListContent);
+    //const list_content_obj: any = JSON.parse(ListContent);
 
 
     switch (UserType) {
@@ -240,24 +240,45 @@ export class VerificationService {
       /***當無下一家醫療院所時發送或排程檢查超過48小時***/
       //4.to衛生局-即時通知衛生局無法媒合案件列表
       case 'NonAgreeToBureau':
+        const NonAgreetableRows = ListContent.map((item, index) => `
+          <tr>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 10%; text-align: center;">${index + 1}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 45%; text-align: center;">${item.ContacCaseNO}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 45%; text-align: center;">${item.ChildId}</td>
+          </tr>
+        `).join('');
+
+        const NonAgreetableHTML = `
+          <table style="border-collapse: collapse; width: 65%; margin: 20px 0;">
+            <thead>
+              <tr>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 10%; text-align: center;">編號</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 45%; text-align: center;">案件編號</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 45%; text-align: center;">幼兒身分證字號</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${NonAgreetableRows}
+            </tbody>
+          </table>
+        `;
+
         subject = `【幼兒專責醫師制度計畫通知】無法媒合案件，請貴局協助`;
         html = `
           <p>敬愛的縣市衛生局夥伴您好：</p>
-          <p>通知您，以下為貴轄內申請預約加入幼兒專責醫師制度計畫照護服務，但無法成功媒合的個
-             案，個案詳細資料及媒合情形，請登入衛生福利部「幼兒專責醫師媒合平台」（路徑：衛生
-             福利部官網-宣傳資料-幼兒專責醫師媒合平台）查看。請於預約狀態選擇「待協助媒合」並
-             查詢，點選功能操作>檢視進到該個案管理頁面，並請於「協助媒合院所資訊」欄位選擇協助
-             個案媒合之幼兒專責醫師後送出媒合，謝謝。</p>
+          <p>通知您，以下為貴轄內申請預約加入幼兒專責醫師制度計畫照護服務，但無法成功媒合的個案，個案詳細資料及媒合情形，</p>
+          <p>請登入衛生福利部「幼兒專責醫師媒合平台」（路徑：衛生福利部官網-宣傳資料-幼兒專責醫師媒合平台）查看。</p>
+          <p>請於預約狀態選擇「待協助媒合」並查詢，點選功能操作>檢視進到該個案管理頁面，</p>
+          <p>並請於「協助媒合院所資訊」欄位選擇協助個案媒合之幼兒專責醫師後送出媒合，謝謝。</p>
           <br>
 
-          案件編號: ${ContacCaseNO} <br>
-          幼兒身分證字號: ${list_content_obj.childid }<br>
+          ${NonAgreetableHTML}
 
           <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
           <br>
-          <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆<strong></p>
+          <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆</strong></p>
           <p>感謝您為幼兒專責醫師制度計畫的付出，<br>
-             祝您平安順心<br>
+            祝您平安順心<br>
           幼兒專責醫師制度計畫管理團隊 敬上</p>
         `;
         break;
@@ -265,22 +286,44 @@ export class VerificationService {
       /***變更幼兒專責醫師***/
       //5.to衛生局-即時通知衛生局家長申請變更幼兒專責醫師
       case 'ChangeToBureau':
+        const changeTableRows = ListContent.map((item, index) => `
+          <tr>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 10%; text-align: center;">${index + 1}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 30%; text-align: center;">${item.ContacCaseNO}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 30%; text-align: center;">${item.ChildId}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 30%; text-align: center;">${item.hospname}</td>
+          </tr>
+        `).join('');
+
+        const changeTableHTML = `
+          <table style="border-collapse: collapse; width: 80%; margin: 20px 0;">
+            <thead>
+              <tr>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 10%; text-align: center;">編號</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 30%; text-align: center;">案件編號</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 30%; text-align: center;">幼兒身分證字號</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 30%; text-align: center;">原收案醫療院所</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${changeTableRows}
+            </tbody>
+          </table>
+        `;
+
         subject = `【幼兒專責醫師制度計畫通知】申請變更幼兒專責醫師案件`;
         html = `
           <p>敬愛的縣市衛生局夥伴您好：</p>
-          <p>通知您，以下為貴局轄內申請變更幼兒專責醫師之個案，請至衛生福利部「幼兒專責醫師個
-             案管理資訊系統」協助原收案醫療機構結案。</p>
+          <p>通知您，以下為貴局轄內申請變更幼兒專責醫師之個案，請至衛生福利部「幼兒專責醫師個案管理資訊系統」協助原收案醫療機構結案。</p>
           <br>
 
-          案件編號: ${ContacCaseNO} <br>
-          幼兒身分證字號: ${list_content_obj.childid }<br>
-          原收案醫療院所: ${list_content_obj.hospname }<br>
+          ${changeTableHTML}
 
           <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
           <br>
-          <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆<strong></p>
+          <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆</strong></p>
           <p>感謝您為幼兒專責醫師制度計畫的付出，<br>
-             祝您平安順心<br>
+            祝您平安順心<br>
           幼兒專責醫師制度計畫管理團隊 敬上</p>
         `;
         break;
@@ -311,8 +354,8 @@ export class VerificationService {
         subject = `【幼兒專責醫師制度計畫通知】案件編號${ContacCaseNO}已收案通知`;
         html = `
           <p>敬愛的家長您好：</p>
-          <p>您曾於衛生福利部「幼兒專責醫師媒合平台」申請預約加入幼兒專責醫師制度計畫照護服務，因為得知您的寶寶在預約後另於${HospName}收案，
-             系統已將您的寶寶正式登錄於${HospName}收案。</p>
+          <p>您曾於衛生福利部「幼兒專責醫師媒合平台」申請預約加入幼兒專責醫師制度計畫照護服務，因為得知您的寶寶在預約後另於${HospName}收案，</p>
+          <p>系統已將您的寶寶正式登錄於${HospName}收案。</p>
           <br>
           <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
           <br>
@@ -328,8 +371,8 @@ export class VerificationService {
         subject = `【幼兒專責醫師制度計畫通知】案件編號${ContacCaseNO}已於其他醫療院所收案`;
         html = `
           <p>敬愛的幼兒專責醫師制度計畫夥伴您好：</p>
-          <p>通知您，案件編號${ContacCaseNO}已自行由其他醫療機構收案，將終止貴院/診所對該個案之相關管理流程。詳請可登入衛生福利部「幼兒專責醫師媒合平台」（路徑：
-             衛生福利部官網-宣傳資料-幼兒專責醫師媒合平台）查看。</p>
+          <p>通知您，案件編號${ContacCaseNO}已自行由其他醫療機構收案，將終止貴院/診所對該個案之相關管理流程。</p>
+          <p>詳請可登入衛生福利部「幼兒專責醫師媒合平台」（路徑：衛生福利部官網-宣傳資料-幼兒專責醫師媒合平台）查看。</p>
           <br>
           <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
           <br>
@@ -469,7 +512,6 @@ export class VerificationService {
     data: any,
   ): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
 
-    console.log('data:', data)
     // 生成 ContacCaseNO 和 CaseVerifyCode
     const contacCaseNO = await this.generateContacCaseNO();
     const caseVerifyCode = data.CaseVerifyCode
@@ -625,8 +667,6 @@ export class VerificationService {
   ): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
     const contacCaseNO = data.ContacCaseNO;
     const caseVerifyCode = data.CaseVerifyCode;
-
-    console.log('data:', data)
 
     // 確保傳入資料的完整性
     const completeData: any = {

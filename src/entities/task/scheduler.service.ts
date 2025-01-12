@@ -7,7 +7,6 @@ export class SchedulerService implements OnModuleInit {
   constructor(private readonly taskService: TaskService) {}
 
   async onModuleInit() {
-    console.log('SchedulerService 初始化中...');
     try {
       await this.taskService.search();
     } catch (error) {

@@ -36,5 +36,6 @@ import { OldDbService } from '../old_db/old_db.service';
     ApplyJoinContactService,
     OldDbService
   ],
+  exports: [VerificationService],
 })
 export class VerificationModule {}
