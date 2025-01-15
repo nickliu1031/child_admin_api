@@ -1295,7 +1295,6 @@ export class ApplyJoinContactService {
             SEQ: 4, // Plan 的順序 (1, 2, 3) 4:衛生局媒合
           };
 
-          //await this.priorityListRepository.save(priorityListData);
           const savedPriorityList = await this.PriorityListRepository.save(priorityListData);
 
           // 儲存 CASE_ACCEPT_LIST
