@@ -504,7 +504,7 @@ export class ApplyJoinContactService {
       .orderBy('priority.SEQ', 'ASC') // 按 SEQ 排序
       .getRawMany();
 
-
+    const count = result.length;
 
     if (result.length <= 0) throw { success: true, message: 'no data', object: [] }
 
@@ -552,7 +552,7 @@ export class ApplyJoinContactService {
       // hosp_name: mainApplyData.KidsHopsName,
       // childDoc: mainApplyData.KidsDoctorCode,
       // childDocName: mainApplyData.KidsDoctorName,
-      application_status: result[3].CaseAcceptStatus,
+      application_status: result[count-1].CaseAcceptStatus,
       // application_status_desc: mainApplyData.CaseAcceptStatusDesc,
       // rejectionReasonDesc: mainApplyData.StatusOther,
       KidNoCensus: mainApplyData.KidNoCensus,
@@ -1036,7 +1036,7 @@ export class ApplyJoinContactService {
       });
     }
 
-    //家長居住區
+    // 家長居住區
     if (searchParams.city_area_b) {
       query.andWhere('apply.LivingAreaCode = :LivingAreaCode', {
         LivingAreaCode: searchParams.city_area_b,

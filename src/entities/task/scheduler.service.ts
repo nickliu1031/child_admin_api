@@ -7,11 +7,11 @@ export class SchedulerService implements OnModuleInit {
   constructor(private readonly taskService: TaskService) {}
 
   async onModuleInit() {
-    // try {
-    //   await this.taskService.search();
-    // } catch (error) {
-    //   console.error('Error executing task:', error);
-    // }
+    try {
+      await this.taskService.search();
+    } catch (error) {
+      console.error('Error executing task:', error);
+    }
     // this.scheduleTasks();
   }
 
