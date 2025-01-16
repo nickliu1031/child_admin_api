@@ -242,9 +242,9 @@ export class VerificationService {
       case 'NonAgreeToBureau':
         const NonAgreetableRows = ListContent.map((item, index) => `
           <tr>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 10%; text-align: center;">${index + 1}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 45%; text-align: center;">${item.ContacCaseNO}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 45%; text-align: center;">${item.ContactName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 10%; text-align: center; word-wrap: break-word; white-space: normal;">${index + 1}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 45%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContacCaseNO}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 45%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContactName}</td>
           </tr>
         `).join('');
 
@@ -288,10 +288,11 @@ export class VerificationService {
       case 'ChangeToBureau':
         const changeTableRows = ListContent.map((item, index) => `
           <tr>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 10%; text-align: center;">${index + 1}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 30%; text-align: center;">${item.ContacCaseNO}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 30%; text-align: center;">${item.ContactName}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 30%; text-align: center;">${item.hospname}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 10%; text-align: center; word-wrap: break-word; white-space: normal;">${index + 1}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 20%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ChildId}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 20%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContactName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 20%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContactTel}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 30%; text-align: center; word-wrap: break-word; white-space: normal;">${item.hospname}</td>
           </tr>
         `).join('');
 
@@ -300,8 +301,9 @@ export class VerificationService {
             <thead>
               <tr>
                 <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 10%; text-align: center;">編號</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 30%; text-align: center;">案件編號</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 30%; text-align: center;">聯絡人姓名</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 20%; text-align: center;">幼兒身分證號</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 20%; text-align: center;">聯絡人姓名</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 20%; text-align: center;">聯絡人聯絡電話</th>
                 <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 30%; text-align: center;">原收案醫療院所</th>
               </tr>
             </thead>
