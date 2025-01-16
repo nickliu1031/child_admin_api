@@ -141,6 +141,7 @@ export class ApplyJoinContactService {
         'priority.KIDS_DOCTOR_CODE AS KidsDoctorCode',
         'priority.KIDS_DOCTOR_NAME AS KidsDoctorName',
         // CASE_ACCEPT_LIST
+        'caseAccept.CASE_ACCEPT_LIST_ID AS CaseAcceptListId',
         'caseAccept.STATUS AS CaseAcceptStatus',
         'caseAccept.STATUS_OTHER AS StatusOther',
         'caseAccept.CREATED_BY_HEALTH AS CreatedByHealth',
@@ -164,6 +165,7 @@ export class ApplyJoinContactService {
           hosp_name: row.KidsHopsName,
           childDoc: row.KidsDoctorCode,
           childDocName: row.KidsDoctorName,
+          caseAcceptListId: row.CaseAcceptListId,
           application_status: row.CaseAcceptStatus,
           application_status_desc: row.CaseAcceptStatusDesc,
           rejectionReasonDesc: row.StatusOther,
@@ -229,6 +231,7 @@ export class ApplyJoinContactService {
   async findHosp(
     hospCode: string,
     caseNumber: string,
+    caseAcceptListId: number,
     //caseVerificationCode: string,
   ): Promise<any> {
     //return this.applyJoinContactRepository
@@ -320,12 +323,14 @@ export class ApplyJoinContactService {
         'priority.KIDS_DOCTOR_CODE AS KidsDoctorCode',
         'priority.KIDS_DOCTOR_NAME AS KidsDoctorName',
         // CASE_ACCEPT_LIST
+        'caseAccept.CASE_ACCEPT_LIST_ID AS CaseAcceptListId',
         'caseAccept.STATUS AS CaseAcceptStatus',
         'caseAccept.STATUS_OTHER AS StatusOther',
         'caseAccept.CREATED_BY_HEALTH AS CreatedByHealth',
         'caseStatusCode.CODE_DTL_DESC AS CaseAcceptStatusDesc',
       ])
       .where('apply.ContacCaseNO = :caseNumber', { caseNumber })
+      .andWhere('caseAccept.CASE_ACCEPT_LIST_ID = :caseAcceptListId', { caseAcceptListId })
       .andWhere('priority.kids_hops_code = :hospCode', { hospCode })
       // .andWhere('apply.CaseVerifyCode = :caseVerificationCode', {
       //   caseVerificationCode,
@@ -391,6 +396,7 @@ export class ApplyJoinContactService {
       LivingAdressZip: mainApplyData.LivingAdressZip,
       ContactStatusDesc: mainApplyData.ContactStatusDesc,
       PriorityListId: mainApplyData.PriorityListId,
+      CaseAcceptListId: mainApplyData.CaseAcceptListId,
       Seq: mainApplyData.Seq,
       CreatedByHealth: mainApplyData.CreatedByHealth,
     };
@@ -490,6 +496,7 @@ export class ApplyJoinContactService {
         'priority.KIDS_DOCTOR_CODE AS KidsDoctorCode',
         'priority.KIDS_DOCTOR_NAME AS KidsDoctorName',
         // CASE_ACCEPT_LIST
+        'caseAccept.CASE_ACCEPT_LIST_ID AS CaseAcceptListId',
         'caseAccept.STATUS AS CaseAcceptStatus',
         'caseAccept.STATUS_OTHER AS StatusOther',
         'caseAccept.CREATED_BY_HEALTH AS CreatedByHealth',
@@ -1020,7 +1027,8 @@ export class ApplyJoinContactService {
         // 新增 HOSP_cITY_AREA_A
         'HospitalO.OrganCityCode AS HospCityCode',
         // 新增 HOSP_cITY_AREA_B
-        'HospitalO.OrganAreaCode AS HospAreaCode'
+        'HospitalO.OrganAreaCode AS HospAreaCode',
+        'caseAccept.CASE_ACCEPT_LIST_ID AS CaseAcceptListId'
       ]);
 
     // 1:衛生局 /2: 醫療院所

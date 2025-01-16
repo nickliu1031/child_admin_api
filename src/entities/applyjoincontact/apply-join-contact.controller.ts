@@ -69,6 +69,7 @@ export class ApplyJoinContactController {
   async findHosp(
     @Query('hospCode') hospCode: string = '',
     @Query('caseNumber') caseNumber: string = '',
+    @Query('caseAcceptListId') caseAcceptListId: number,
   ): Promise<{
     success: boolean;
     message: string;
@@ -78,6 +79,7 @@ export class ApplyJoinContactController {
       const record = await this.applyJoinContactService.findHosp(
         hospCode,
         caseNumber,
+        caseAcceptListId,
         //caseverificationCode,
       );
 
