@@ -519,12 +519,15 @@ export class ApplyJoinContactService {
 
     const priorityData = result.reduce((acc: any, row: any) => {
       if (row.Seq) {
-        acc[`p${row.Seq}_hosp_city_area_a`] = row.hosp_city_area_a || '';
-        acc[`p${row.Seq}_hosp_city_area_b`] = row.hosp_city_area_b || '';
-        acc[`p${row.Seq}_hosp_code`] = row.KidsHopsCode || '';
-        acc[`p${row.Seq}_childDoc`] = row.KidsDoctorCode || '';
-        acc[`p${row.Seq}_application_status_desc`] = row.CaseAcceptStatusDesc || '';
-        acc[`p${row.Seq}_rejectionReasonDesc`] = row.StatusOther; // 預設為空，後續可由用戶輸入
+        // 如果是第4筆(衛生局媒合)就用 appli_ 前綴
+        const prefix = row.Seq === 4 ? 'appli' : `p${row.Seq}`;
+        
+        acc[`${prefix}_hosp_city_area_a`] = row.hosp_city_area_a || '';
+        acc[`${prefix}_hosp_city_area_b`] = row.hosp_city_area_b || '';
+        acc[`${prefix}_hosp_code`] = row.KidsHopsCode || '';
+        acc[`${prefix}_childDoc`] = row.KidsDoctorCode || '';
+        acc[`${prefix}_application_status_desc`] = row.CaseAcceptStatusDesc || '';
+        acc[`${prefix}_rejectionReasonDesc`] = row.StatusOther;
       }
       return acc;
     }, {});
@@ -835,11 +838,15 @@ export class ApplyJoinContactService {
         ...item, // 保留原有資料
         ContactTelVerify: caseVerifyCode, // 動態更新 CaseVerifyCode
         CaseVerifyCode: caseVerifyCode, // 動態更新 CaseVerifyCode
-        Kidmontherid: this.AES_Decrypt(item.Kidmontherid, 'CIli1h1||i!!l--d'), // 解密母親 ID
-        //ContacteMail: this.AES_Decrypt(item.ContacteMail, emailKey || ''), // 解密 Email
+        Kidmontherid: item.Kidmontherid ? this.AES_Decrypt(item.Kidmontherid, 'CIli1h1||i!!l--d') : item.Kidmontherid,
         ContacteMail: item.ContacteMail ? this.AES_Decrypt(item.ContacteMail, emailKey || '') : item.ContacteMail,
-        KidId: this.AES_Decrypt(item.KidId, 'CIli1h1||i!!l--d'), // 解密 KidId
-        ContactIdno: this.AES_Decrypt(item.ContactIdno, 'CIli1h1||i!!l--d'), // 解密 ContactIdno
+        KidId: item.KidId ? this.AES_Decrypt(item.KidId, 'CIli1h1||i!!l--d') : item.KidId,
+        ContactIdno: item.ContactIdno ? this.AES_Decrypt(item.ContactIdno, 'CIli1h1||i!!l--d') : item.ContactIdno,
+        // Kidmontherid: this.AES_Decrypt(item.Kidmontherid, 'CIli1h1||i!!l--d'), // 解密母親 ID
+        // //ContacteMail: this.AES_Decrypt(item.ContacteMail, emailKey || ''), // 解密 Email
+        // ContacteMail: item.ContacteMail ? this.AES_Decrypt(item.ContacteMail, emailKey || '') : item.ContacteMail,
+        // KidId: this.AES_Decrypt(item.KidId, 'CIli1h1||i!!l--d'), // 解密 KidId
+        // ContactIdno: this.AES_Decrypt(item.ContactIdno, 'CIli1h1||i!!l--d'), // 解密 ContactIdno
       };
     });
 
