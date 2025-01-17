@@ -989,6 +989,7 @@ export class ApplyJoinContactService {
         'apply.ContacteMail AS ContacteMail',
         'apply.ContacCaseNO AS ContacCaseNO',
         'apply.CaseVerifyCode AS CaseVerifyCode',
+        'apply.caseType AS caseType',
         'apply.KidsBD AS KidsBD',
         'apply.LivingCityCode AS LivingCityCode',
         'apply.LivingAreaCode AS LivingAreaCode',
@@ -1166,6 +1167,93 @@ export class ApplyJoinContactService {
     const result = await query.getRawMany();
     return result;
 
+  }
+
+  // 透過oldcaseID查舊資料
+  public  async findOldCaseData(searchParams: any) {
+    const query = this.formsHeadRepository
+    .createQueryBuilder('fh')
+    .leftJoin('Child', 'c', 'fh.ID = c.PrincipalID')
+    .leftJoin('MedicalInstitution', 'mi', 'fh.MID = mi.ID')
+    .leftJoin(
+      'medicalInstitutionMatch',
+      'mim',
+      'fh.MID = mim.MID AND fh.OwnerID = mim.UserID'
+    )
+    .leftJoin('Users', 'users', 'mim.UserID = users.ID')
+    .select([
+      `'' AS Sno`,
+      'fh.ID AS ContacCaseNO',
+      'fh.contactTypes AS Contactrelation',
+      'fh.ContactName',
+      'c.IsNationality AS MomNationality',
+      'fh.MotherScCode AS Kidmontherid',
+      'fh.ContactTel AS ContactTel',
+      'NULL AS ContactTelVerify',
+      'fh.ContactEmail AS ContacteMail',
+      'NULL AS CaseVerifyCode',
+      `CASE 
+        WHEN fh.BirthDay <= GETDATE() THEN 1
+        ELSE 0
+      END AS IsBorn`,
+      'fh.Name AS KidName',
+      'fh.ScCode AS KidId',
+      `CASE 
+        WHEN fh.ScCode IS NOT NULL AND fh.ScCode != '' THEN 0 
+        ELSE 1 
+      END AS KidNoCensus`,
+      'CONVERT(VARCHAR(10), fh.BirthDay, 126) AS kidbirthdate',
+      'fh.MultipleBirths AS Parity',
+      'CAST(ISNULL(fh.Fetus, 0) AS INT) AS ParityNum',
+      'fh.City AS LivingCityCode',
+      'fh.Country AS LivingAreaCode',
+      'fh.Address AS LivingAdress',
+      `'' AS RegCityCode`,
+      `'' AS RegAreaCode`,
+      `'' AS RegAddress`,
+      'CONVERT(VARCHAR(10), fh.CreateDate, 126) AS CreateDT',
+      `'2' AS ContactStatus`,
+      'NULL AS CloseReason',
+      'fh.TransMedicalInstitutionCode AS TransferHospsCode',
+      'NULL AS TransferHospsName',
+      'NULL AS TransferHospsDT',
+      'NULL AS ProcessUnit',
+      'CONVERT(VARCHAR(10), fh.getCaseDate, 126) AS ModifyDT',
+      'fh.ModifyUserName AS ModifyUser',
+      'fh.Sex AS ChildSex',
+      'fh.ID AS OldCaseId',
+      'fh.GuardianScCode AS ContactIdno',
+      `'' AS ChildBrDt`,
+      `'0' AS caseType`,
+      `'2' AS ContactStatusDesc`,
+      `'' AS PriorityListId`,
+      '1 AS Seq',
+      'mi.Code AS KidsHopsCode',
+      'mi.Title AS KidsHopsName',
+      'users.DoctorCode AS KidsDoctorCode',
+      'users.Name AS KidsDoctorName',
+      `'2' AS CaseAcceptStatus`,
+      'NULL AS StatusOther',
+      `'0' AS CreatedByHealth`,
+      `'2' AS CaseAcceptStatusDesc`,
+      'fh.Name AS ChildName',
+      'mi.City AS hosp_city_area_a',
+      'mi.Country AS hosp_city_area_b'
+    ])
+    .orderBy('fh.CreateDate', 'DESC');
+
+    // 案件編號
+    if (searchParams.OldCaseID) {
+      query.andWhere('CONVERT(NVARCHAR(36), fh.ID) = :OldCaseID', {
+        OldCaseID: searchParams.OldCaseID
+      });
+    }
+
+    // 取得新系統資料
+    const oldCaseResult = await query.getRawMany();
+
+    // 返回解密後的舊資料和新資料
+    return oldCaseResult;
   }
 
   // 醫療院所/衛生局回寫

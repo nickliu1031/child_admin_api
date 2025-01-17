@@ -1,12 +1,17 @@
 import { Controller, Get, Post, Query, Body } from '@nestjs/common';
 import { ApplyJoinContactService } from './apply-join-contact.service';
 import { ApplyJoinContact } from './apply-join-contact.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { FormsHead } from '../old_db/entity/formshead.entity';
 
 @Controller('applyjoincontact')
 export class ApplyJoinContactController {
   repository: any;
   constructor(
     private readonly applyJoinContactService: ApplyJoinContactService,
+    @InjectRepository(FormsHead, 'oldConnection')  // 添加這行
+    private formsHeadRepository: Repository<FormsHead>, // 添加這行
   ) {}
 
   @Post()
@@ -193,6 +198,42 @@ export class ApplyJoinContactController {
   @Post('findNextHosp')
   async findNextHosp(@Body() data: any): Promise<any> {
     return this.applyJoinContactService.findNextHosp(data);
+  }
+
+  @Post('findOldCase')
+  async findOldCase(
+    @Body() searchParams: any,
+  ): Promise<{
+    success: boolean;
+    message: string;
+    object: any[];
+  }> {
+    try {
+      const record = await this.applyJoinContactService.findOldCaseData(searchParams);
+
+      // 如果找到記錄，回傳成功訊息和數據
+      if (record) {
+        return {
+          success: true,
+          message: '',
+          object: record, // 直接返回記錄數組
+        };
+      } else {
+        // 找不到記錄，回傳錯誤訊息
+        return {
+          success: false,
+          message: 'Record not found',
+          object: [],
+        };
+      }
+    } catch (error) {
+      // 捕獲可能的例外，回傳錯誤訊息
+      return {
+        success: false,
+        message: error.message || 'An error occurred while fetching the record',
+        object: [],
+      };
+    }
   }
 
 
