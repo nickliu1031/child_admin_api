@@ -865,6 +865,20 @@ export class ApplyJoinContactService {
       throw new BadRequestException('沒有資料');
     }
 
+    // 先依據 ContacCaseNO 分組並檢查是否有空值的 CaseAcceptStatus
+    const caseStatusCheck = combinedResults.reduce<Record<string, boolean>>((acc, current) => {
+      if (!acc[current.ContacCaseNO]) {
+        acc[current.ContacCaseNO] = true; // 預設為 true (都有值)
+      }
+      // 如果發現任何一筆 CaseAcceptStatus 為空，就標記為 false
+      if (current.CaseAcceptStatus === null || 
+          current.CaseAcceptStatus === undefined || 
+          current.CaseAcceptStatus === '') {
+        acc[current.ContacCaseNO] = false;
+      }
+      return acc;
+    }, {});
+
     // 根據 ContacCaseNO 分組,找出每組中 Seq 最大且 CaseAcceptStatus 不為空的資料
     const latestResults = Object.values(
       combinedResults.reduce<Record<string, any>>((acc, current) => {
@@ -879,7 +893,12 @@ export class ApplyJoinContactService {
         if (isValidStatus && 
             (!existingCase || 
             (Number(current.Seq) > Number(existingCase.Seq)))) {
-          acc[current.ContacCaseNO] = current;
+          acc[current.ContacCaseNO] = {
+            ...current,
+            // 保留現有的 AllowModify='1'，或根據檢查結果設定新的值
+            AllowModify: existingCase?.AllowModify === '1' ? '1' : 
+                        (caseStatusCheck[current.ContacCaseNO] ? '0' : '1')
+          };
         }
         return acc;
       }, {})
@@ -960,6 +979,7 @@ export class ApplyJoinContactService {
         LivingAdressZip: mainApplyData.LivingAdressZip,
         ContactStatusDesc: mainApplyData.ContactStatusDesc,
         SEQ: mainApplyData.Seq,
+        AllowModify:mainApplyData.AllowModify,
         PriorityList: priorityList,
       };
     });

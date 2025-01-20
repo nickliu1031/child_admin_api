@@ -729,17 +729,54 @@ export class VerificationService {
         continue;
       }
 
-      await this.priorityListRepository.update(
-        { PRIORITY_LIST_ID: plan.PriorityListId, APPLY_JOIN_CONTACT_ID: applyJoinContactId },
-        {
+      const updateData = {
+        LAST_UPDATED_BY: 1,
+        LAST_UPDATED: new Date(),
+        KIDS_HOPS_CODE: plan.kidsHopsCode,
+        KIDS_HOPS_NAME: plan.kidsHospName,
+        KIDS_DOCTOR_CODE: plan.docCode,
+        KIDS_DOCTOR_NAME: plan.docName,
+      };
+  
+      if (plan.PriorityListId) {
+        // 如果有 PriorityListId，執行更新
+        await this.priorityListRepository.update(
+          { 
+            PRIORITY_LIST_ID: plan.PriorityListId, 
+            APPLY_JOIN_CONTACT_ID: applyJoinContactId 
+          },
+          updateData
+        );
+      } else {
+        // 如果沒有 PriorityListId，執行新增
+        const newPriorityList = {
+          ...updateData,
+          CREATED_BY: 1,
+          DATE_CREATED: new Date(),
           LAST_UPDATED_BY: 1,
           LAST_UPDATED: new Date(),
-          KIDS_HOPS_CODE: plan.kidsHopsCode,
-          KIDS_HOPS_NAME: plan.kidsHospName,
-          KIDS_DOCTOR_CODE: plan.docCode,
-          KIDS_DOCTOR_NAME: plan.docName,
-        }
-      );
+          APPLY_JOIN_CONTACT_ID: applyJoinContactId,
+          SEQ: i + 1, // 設定志願序
+        };
+        
+        const savedPriorityList = await this.priorityListRepository.save(newPriorityList);
+  
+        // 新增對應的 CASE_ACCEPT_LIST
+        const caseAcceptList = {
+          VERSION: 1,
+          CREATED_BY: 1,
+          DATE_CREATED: new Date(),
+          LAST_UPDATED_BY: 1,
+          LAST_UPDATED: new Date(),
+          APPLY_JOIN_CONTACT_ID: applyJoinContactId,
+          PRIORITY_LIST_ID: savedPriorityList.PRIORITY_LIST_ID,
+          STATUS: '', // 初始狀態為空
+          STATUS_OTHER: null,
+          CREATED_BY_HEALTH: false,
+        };
+        
+        await this.caseAcceptListRepository.save(caseAcceptList);
+      }
     }
 
     // 回傳 ContacCaseNO 和 CaseVerifyCode
