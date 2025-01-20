@@ -684,10 +684,6 @@ export class ApplyJoinContactService {
         'caseStatusCode.CODE_DTL_DESC AS CaseAcceptStatusDesc',
       ])
       .where('apply.contactTel = :phonenumber', { phonenumber })
-      // .andWhere('apply.CaseVerifyCode = :caseVerificationCode', {
-      //   caseVerificationCode,
-      // })
-      //.getRawOne();
       .getRawMany();
     //#endregion
 
@@ -842,11 +838,6 @@ export class ApplyJoinContactService {
         ContacteMail: item.ContacteMail ? this.AES_Decrypt(item.ContacteMail, emailKey || '') : item.ContacteMail,
         KidId: item.KidId ? this.AES_Decrypt(item.KidId, 'CIli1h1||i!!l--d') : item.KidId,
         ContactIdno: item.ContactIdno ? this.AES_Decrypt(item.ContactIdno, 'CIli1h1||i!!l--d') : item.ContactIdno,
-        // Kidmontherid: this.AES_Decrypt(item.Kidmontherid, 'CIli1h1||i!!l--d'), // 解密母親 ID
-        // //ContacteMail: this.AES_Decrypt(item.ContacteMail, emailKey || ''), // 解密 Email
-        // ContacteMail: item.ContacteMail ? this.AES_Decrypt(item.ContacteMail, emailKey || '') : item.ContacteMail,
-        // KidId: this.AES_Decrypt(item.KidId, 'CIli1h1||i!!l--d'), // 解密 KidId
-        // ContactIdno: this.AES_Decrypt(item.ContactIdno, 'CIli1h1||i!!l--d'), // 解密 ContactIdno
       };
     });
 
@@ -874,8 +865,28 @@ export class ApplyJoinContactService {
       throw new BadRequestException('沒有資料');
     }
 
+    // 根據 ContacCaseNO 分組,找出每組中 Seq 最大且 CaseAcceptStatus 不為空的資料
+    const latestResults = Object.values(
+      combinedResults.reduce<Record<string, any>>((acc, current) => {
+        const existingCase = acc[current.ContacCaseNO];
+        
+        // 檢查是否符合條件: CaseAcceptStatus 不為空
+        const isValidStatus = current.CaseAcceptStatus !== null && 
+                            current.CaseAcceptStatus !== undefined && 
+                            current.CaseAcceptStatus !== '';
+        
+        // 如果是第一筆符合條件的資料,或是找到更大的 Seq
+        if (isValidStatus && 
+            (!existingCase || 
+            (Number(current.Seq) > Number(existingCase.Seq)))) {
+          acc[current.ContacCaseNO] = current;
+        }
+        return acc;
+      }, {})
+    );
+
     // 使用 map 處理合併後的資料，確保所有資料處理完整
-    return combinedResults.map((mainApplyData) => {
+    return latestResults.map((mainApplyData) => {
       const priorityList = combinedResults.reduce((acc, row) => {
         if (row.ContacCaseNO === mainApplyData.ContacCaseNO) {
           // 檢查是否為舊系統資料
@@ -948,6 +959,7 @@ export class ApplyJoinContactService {
         CaseType: mainApplyData.caseType,
         LivingAdressZip: mainApplyData.LivingAdressZip,
         ContactStatusDesc: mainApplyData.ContactStatusDesc,
+        SEQ: mainApplyData.Seq,
         PriorityList: priorityList,
       };
     });
