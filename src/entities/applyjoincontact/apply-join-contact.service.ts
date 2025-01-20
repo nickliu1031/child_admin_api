@@ -888,18 +888,39 @@ export class ApplyJoinContactService {
         const isValidStatus = current.CaseAcceptStatus !== null && 
                             current.CaseAcceptStatus !== undefined && 
                             current.CaseAcceptStatus !== '';
-        
-        // 如果是第一筆符合條件的資料,或是找到更大的 Seq
-        if (isValidStatus && 
-            (!existingCase || 
-            (Number(current.Seq) > Number(existingCase.Seq)))) {
+
+        // 當處理新的 ContacCaseNO 時，檢查該組內是否有案件等於1
+        if (!acc[current.ContacCaseNO]) {
+          // 找出同一個 ContacCaseNO 的所有案件
+          const sameGroupCases = combinedResults.filter(item => 
+            item.ContacCaseNO === current.ContacCaseNO
+          );
+          
+          // 檢查這組案件中是否有任何一個案件等於1
+          const hasOneCase = sameGroupCases.length === 1 && 
+                    sameGroupCases.some(item => item.CaseAcceptStatus === '1');
+          
+          // 設定 flag
+          const caseFlag = hasOneCase ? '1' : '0';
+          
+          // 將 flag 存入 acc
           acc[current.ContacCaseNO] = {
-            ...current,
-            // 保留現有的 AllowModify='1'，或根據檢查結果設定新的值
-            AllowModify: existingCase?.AllowModify === '1' ? '1' : 
-                        (caseStatusCheck[current.ContacCaseNO] ? '0' : '1')
+            flag: caseFlag
           };
         }
+        
+        if (isValidStatus && 
+          (!existingCase?.CaseAcceptStatus || 
+          (Number(current.Seq) > Number(existingCase.Seq)))) {
+        acc[current.ContacCaseNO] = {
+          ...current,
+          flag: acc[current.ContacCaseNO].flag, // 保留 flag 值
+          // 根據 flag 決定 AllowModify 的值
+          AllowModify: acc[current.ContacCaseNO].flag === '1' ? '1' : 
+                      (existingCase?.AllowModify === '1' ? '1' : 
+                      (caseStatusCheck[current.ContacCaseNO] ? '0' : '1'))
+        };
+      }
         return acc;
       }, {})
     );
