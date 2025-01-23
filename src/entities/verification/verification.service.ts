@@ -13,7 +13,6 @@ import { PhoneVerificationCodeLog } from '../Phoneverificationcodelog/phoneverif
 import { PriorityList } from '../PriorityList/priority-list.entity';
 import { SmsService } from '../../common/sms.service';
 import { ApplyJoinContactService } from '../applyjoincontact/apply-join-contact.service';
-import { Raw } from 'typeorm';
 import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
 import { CityAreaService } from '../cityarea/cityarea.service';
 
@@ -101,7 +100,6 @@ export class VerificationService {
         object: []
       };
     }
-
   }
 
 
@@ -823,6 +821,4 @@ export class VerificationService {
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
   }
-
-
 }

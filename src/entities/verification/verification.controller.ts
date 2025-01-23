@@ -202,34 +202,4 @@ export class VerificationController {
       body.contactTel,
     );
   }
-
-  // @Post('send-finish-email')
-  // async sendFinishEmail(
-  //   @Body()
-  //   body: {
-  //     email: string;
-  //     ContacCaseNO: string;
-  //     CaseVerifyCode: string;
-  //   },
-  // ) {
-  //   const { email, ContacCaseNO, CaseVerifyCode } = body;
-
-  //   if (!email || !ContacCaseNO || !CaseVerifyCode) {
-  //     throw new BadRequestException('缺少必要的參數');
-  //   }
-    
-  //   try {
-  //     //發送申請完成信-家長
-  //     await this.verificationService.sendEmail(
-  //       email,
-  //       ContacCaseNO,
-  //       CaseVerifyCode,
-  //     );
-
-  //     return { success: true, message: '完成信件已成功發送' };
-  //   } catch {
-  //     throw new BadRequestException('發送完成信件失敗');
-  //   }
-
-  // }
 }

@@ -1,7 +1,4 @@
-import {
-  Injectable,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ApplyJoinContact } from './apply-join-contact.entity';
@@ -39,16 +36,7 @@ export class ApplyJoinContactService {
     return this.applyJoinContactRepository.find();
   }
 
-  // 依據caseNumber及caseverificationCode查詢單筆記錄
-  //   async findOne(caseNumber: string = '', caseverificationCode: string = ''): Promise<ApplyJoinContact> {
-  //     return this.applyJoinContactRepository.findOneBy({
-  //       ContacCaseNO: caseNumber,
-  //       CaseVerifyCode: caseverificationCode,
-  //     });
-  //   }
-
   // 查詢 ApplyJoinContact 並 JOIN CODE_DTL 取得 ContactStatus 的描述
-
   async findOne(
     caseNumber: string,
     //caseVerificationCode: string,
@@ -148,10 +136,6 @@ export class ApplyJoinContactService {
         'caseStatusCode.CODE_DTL_DESC AS CaseAcceptStatusDesc',
       ])
       .where('apply.ContacCaseNO = :caseNumber', { caseNumber })
-      // .andWhere('apply.CaseVerifyCode = :caseVerificationCode', {
-      //   caseVerificationCode,
-      // })
-      //.getRawOne();
       .getRawMany();
 
     const priorityList = result.reduce((acc, row) => {
@@ -332,21 +316,11 @@ export class ApplyJoinContactService {
       .where('apply.ContacCaseNO = :caseNumber', { caseNumber })
       .andWhere('caseAccept.CASE_ACCEPT_LIST_ID = :caseAcceptListId', { caseAcceptListId })
       .andWhere('priority.kids_hops_code = :hospCode', { hospCode })
-      // .andWhere('apply.CaseVerifyCode = :caseVerificationCode', {
-      //   caseVerificationCode,
-      // })
-      //.getRawOne();
       .getRawMany();
 
 
 
     if (result.length <= 0) throw { success: true, message: 'no data', object: [] }
-
-    // const filterresult = result.filter((option) => {
-    //   return option.CaseAcceptStatus === '1';
-    // });
-
-    // const mainApplyData = filterresult[0];
 
     const mainApplyData = result[0];
 
@@ -403,11 +377,8 @@ export class ApplyJoinContactService {
   }
 
   async findBureau(
-    //hospCode: string,
     caseNumber: string,
-    //caseVerificationCode: string,
   ): Promise<any> {
-    //return this.applyJoinContactRepository
     const result = await this.applyJoinContactRepository
       .createQueryBuilder('apply')
       .leftJoinAndSelect(
@@ -504,10 +475,6 @@ export class ApplyJoinContactService {
       ])
       .where('apply.ContacCaseNO = :caseNumber', { caseNumber })
       .andWhere('priority.SEQ <= :seq', { seq: '4' })   //只取前3家
-      // .andWhere('apply.CaseVerifyCode = :caseVerificationCode', {
-      //   caseVerificationCode,
-      // })
-      //.getRawOne();
       .orderBy('priority.SEQ', 'ASC') // 按 SEQ 排序
       .getRawMany();
 
@@ -1381,7 +1348,6 @@ export class ApplyJoinContactService {
       },
     );
 
-
     if (data.application_status === '3') { // 同意收案
       const ApplyJoinContactData: any = {
         ModifyDT: new Date(),
@@ -1472,10 +1438,6 @@ export class ApplyJoinContactService {
         }
       }
     }
-
-    //若為衛生局,增加寫入一筆預約院所 1:衛生局 /2: 醫療院所
-    // if (data.ProcessUnit == "1") { }
-
   }
 
   // 找下一順位的醫療院所
