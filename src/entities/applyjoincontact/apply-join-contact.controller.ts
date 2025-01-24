@@ -235,10 +235,4 @@ export class ApplyJoinContactController {
       };
     }
   }
-
-
-  // @Post('save-apply-join-contact')
-  // async saveApplyJoinContact(@Body() data: any): Promise<void> {
-  //   await this.applyJoinContactService.saveApplyJoinContact(data);
-  // }
 }

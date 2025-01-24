@@ -19,7 +19,6 @@ export class VerificationController {
 
   @Post('submit')
   async onSubmit(
-    //@Body() applyJoinContactData: Partial<ApplyJoinContact>,
     @Body() body: any,
   ): Promise<{ ContacCaseNO: string; CaseVerifyCode: string }> {
     try {
@@ -61,6 +60,7 @@ export class VerificationController {
       if (!body.OldCaseId) {
         await this.verificationService.validateVerificationCode(body.contactEmail, body.verificationCode);
       }
+
       
       
       // 根據 isborn 檢查是否唯一約束
@@ -83,6 +83,24 @@ export class VerificationController {
           body.contactEmail,
           body.childBornDate,
         );
+      }
+      
+      const searchParams = {
+        Kidmontherid: body.momIdno ? this.applyjoincontactService.AES_Encrypt(body.momIdno, 'CIli1h1||i!!l--d') : null,
+        KidId: body.childId ? this.applyjoincontactService.AES_Encrypt(body.childId, 'CIli1h1||i!!l--d') : null,
+        Parity: body.parity,
+        ParityNum: body.parity_num,
+        AcceptedCase: true, //排除已收案
+      };
+
+      if (searchParams) {
+        const oldCaseResult = await this.applyjoincontactService.findOldCaseData(searchParams)
+
+        if (oldCaseResult.length) {
+          throw new BadRequestException(
+            '親愛的家長，您好<br>您的幼童已收案，若有需要，請您選擇變更幼兒專責醫師！'
+          );
+        }
       }
 
       if (existingContact) {

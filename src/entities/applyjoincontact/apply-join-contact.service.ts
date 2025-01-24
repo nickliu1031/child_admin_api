@@ -694,6 +694,7 @@ export class ApplyJoinContactService {
         NULL AS TransferHospsDT,
         NULL AS ProcessUnit,
         CONVERT(VARCHAR(10), fh.getCaseDate, 126) AS ModifyDT,
+        CONVERT(VARCHAR(10), c.CaseEndDate, 126) AS EndDT,
         fh.ModifyUserName AS ModifyUser,
         fh.Sex AS ChildSex,
         fh.ID AS OldCaseId,
@@ -725,6 +726,7 @@ export class ApplyJoinContactService {
       LEFT JOIN Users users
           ON mim.UserID = users.ID
       WHERE fh.ContactTel = '${phonenumber}'
+      AND c.CaseEndDate IS NULL
       ORDER BY CreateDT DESC
     `);
 
@@ -1196,7 +1198,7 @@ export class ApplyJoinContactService {
 
   }
 
-  // 透過oldcaseID查舊資料
+  // 查詢舊系統資料
   public  async findOldCaseData(searchParams: any) {
     const query = this.formsHeadRepository
     .createQueryBuilder('fh')
@@ -1245,7 +1247,8 @@ export class ApplyJoinContactService {
       'NULL AS TransferHospsName',
       'NULL AS TransferHospsDT',
       'NULL AS ProcessUnit',
-      'CONVERT(VARCHAR(10), fh.getCaseDate, 126) AS ModifyDT',
+      'CONVERT(VARCHAR(10), fh.GetCaseDate, 126) AS ModifyDT',
+      'CONVERT(VARCHAR(10), c.CaseEndDate, 120) AS EndDT',
       'fh.ModifyUserName AS ModifyUser',
       'fh.Sex AS ChildSex',
       'fh.ID AS OldCaseId',
@@ -1269,10 +1272,62 @@ export class ApplyJoinContactService {
     ])
     .orderBy('fh.CreateDate', 'DESC');
 
+    // 已收案
+    if (searchParams.AcceptedCase) {
+      query.andWhere('fh.GetCaseDate IS NOT NULL');
+    }
+
+    // 已結案
+    if (searchParams.ClosedCase) {
+      query.andWhere('c.CaseEndDate IS NOT NULL');
+    }
+
     // 案件編號
     if (searchParams.OldCaseID) {
       query.andWhere('CONVERT(NVARCHAR(36), fh.ID) = :OldCaseID', {
         OldCaseID: searchParams.OldCaseID
+      });
+    }
+
+    // 母親身份證字號
+    if (searchParams.Kidmontherid) {
+      query.andWhere('fh.MotherScCode = :Kidmontherid', {
+        Kidmontherid: searchParams.Kidmontherid,
+      });
+    }
+
+    // 幼兒身份證字號
+    if (searchParams.KidId) {
+      query.andWhere('fh.ScCode = :KidId', {
+        KidId: searchParams.KidId,
+      });
+    }
+
+    // 是否為多胞胎
+    if (searchParams.Parity) {
+      query.andWhere('fh.MultipleBirths = :Parity', {
+        Parity: searchParams.Parity,
+      });
+    }
+
+    // 胎次
+    if (searchParams.ParityNum != null && searchParams.ParityNum !== 0) {
+      query.andWhere('CAST(ISNULL(fh.Fetus, 0) AS INT) = :ParityNum', {
+        ParityNum: searchParams.ParityNum,
+      });
+    }
+
+    // 醫院代碼
+    if (searchParams.KidsHopsCode) {
+      query.andWhere('mi.Code = :KidsHopsCode', {
+        KidsHopsCode: searchParams.KidsHopsCode,
+      });
+    }
+
+    // 醫生代碼
+    if (searchParams.KidsDoctorCode) {
+      query.andWhere('users.DoctorCode = :KidsDoctorCode', {
+        KidsDoctorCode: searchParams.KidsDoctorCode,
       });
     }
 
@@ -1511,7 +1566,7 @@ export class ApplyJoinContactService {
   }
 
   // 加密函數(OldDB)
-  private AES_Encrypt(plainText: string, GoldKey: string): string {
+  public AES_Encrypt(plainText: string, GoldKey: string): string {
     let encryptedText = '';
     try {
       const key = crypto
@@ -1530,7 +1585,7 @@ export class ApplyJoinContactService {
   }
 
   // 解密函數(OldDB)
-  private AES_Decrypt(Contant: string, GoldKey: string): string {
+  public AES_Decrypt(Contant: string, GoldKey: string): string {
     let Decrypt_Word = '';
     try {
       const key = crypto
