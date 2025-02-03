@@ -686,7 +686,7 @@ export class ApplyJoinContactService {
         '' AS RegCityCode,
         '' AS RegAreaCode,
         '' AS RegAddress,
-        CONVERT(VARCHAR(10), fh.CreateDate, 126) AS CreateDT,
+        
         '2' AS ContactStatus,
         NULL AS CloseReason,
         fh.TransMedicalInstitutionCode AS TransferHospsCode,
@@ -727,7 +727,6 @@ export class ApplyJoinContactService {
           ON mim.UserID = users.ID
       WHERE fh.ContactTel = '${phonenumber}'
       AND c.CaseEndDate IS NULL
-      ORDER BY CreateDT DESC
     `);
 
     // 查詢 CityArea 清單

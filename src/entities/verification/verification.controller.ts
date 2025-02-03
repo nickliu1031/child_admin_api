@@ -93,15 +93,19 @@ export class VerificationController {
         AcceptedCase: true, //排除已收案
       };
 
-      if (searchParams) {
-        const oldCaseResult = await this.applyjoincontactService.findOldCaseData(searchParams)
+      // 只有新申請才需要進行檢查
+      if (body.ChangeHosp === '0') {
+        if (searchParams) {
+          const oldCaseResult = await this.applyjoincontactService.findOldCaseData(searchParams)
 
-        if (oldCaseResult.length) {
-          throw new BadRequestException(
-            '親愛的家長，您好<br>您的幼童已收案，若有需要，請您選擇變更幼兒專責醫師！'
-          );
+          if (oldCaseResult.length) {
+            throw new BadRequestException(
+              '親愛的家長，您好<br>您的幼童已收案，若有需要，請您選擇變更幼兒專責醫師！'
+            );
+          }
         }
       }
+      delete body.ChangeHosp; //僅用來判斷是否要執行檢查，用完後刪除
 
       if (existingContact) {
         throw new BadRequestException(
