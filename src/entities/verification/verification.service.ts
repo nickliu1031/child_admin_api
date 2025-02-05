@@ -4,7 +4,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { MoreThan, Repository } from 'typeorm';
 import * as crypto from 'crypto'; // 用於生成隨機案件驗證碼
 import { ApplyJoinContact } from '../applyjoincontact/apply-join-contact.entity';
 import { MailerService } from '@nestjs-modules/mailer';
@@ -504,6 +504,34 @@ export class VerificationService {
     return this.applyJoinContactRepository.findOne({
       where: { ContacteMail: email, ChildBrDt: childBrDt },
     });
+  }
+
+  async findApplyJoinContactByBirthDate(
+    minCreateDT: Date,
+    email: string,
+    kidsBD: Date,
+    parity: string,
+    parity_num?: number,    
+  ): Promise<ApplyJoinContact[]> {
+      return this.applyJoinContactRepository.findBy({
+          ContacteMail: email,
+          KidsBD: kidsBD,
+          parity: parity,
+          parity_num: parity_num,
+          CreateDT: MoreThan(minCreateDT),
+      });
+  }
+
+  async findApplyJoinContactByBornDate(
+    minCreateDT: Date,
+    email: string,
+    childBrDt: Date,
+  ): Promise<ApplyJoinContact[]> {
+      return this.applyJoinContactRepository.findBy({
+          ContacteMail: email,
+          ChildBrDt: childBrDt,
+          CreateDT: MoreThan(minCreateDT),
+      });
   }
 
 

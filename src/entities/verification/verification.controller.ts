@@ -61,30 +61,37 @@ export class VerificationController {
         await this.verificationService.validateVerificationCode(body.contactEmail, body.verificationCode);
       }
 
-      
-      
-      // 根據 isborn 檢查是否唯一約束
-      let existingContact: ApplyJoinContact;
+      //let existingContact: ApplyJoinContact;
+      let existingContact=[];
+      const minCreateDT = new Date();
+      minCreateDT.setDate(minCreateDT.getDate() - 31);
 
+      // 根據 isborn 檢查是否唯一約束
       if (body.isborn) {
         // 如果 parity 是 '1'，給 parity_num 設置預設值為 0
         if (body.parity === '1' || body.parity_num === undefined || body.parity_num === null) {
           body.parity_num = 0; // 設置預設值
         }
-      
-        existingContact = await this.verificationService.findApplyJoinContactBirthDate(
+
+        existingContact = await this.verificationService.findApplyJoinContactByBirthDate(
+          minCreateDT,
           body.contactEmail,
           body.childBirthDate,
           body.parity,
-          body.parity_num, // 確保這裡傳遞的 parity_num 不為空
+          body.parity_num,
         );
+
       } else {
-        existingContact = await this.verificationService.findApplyJoinContactBornDate(
+        existingContact = await this.verificationService.findApplyJoinContactByBornDate(
+          minCreateDT,
           body.contactEmail,
           body.childBornDate,
         );
       }
-      
+
+      const ProcessContact = existingContact.filter(item => item.ContactStatus.trim() === '2');
+
+
       const searchParams = {
         Kidmontherid: body.momIdno ? this.applyjoincontactService.AES_Encrypt(body.momIdno, 'CIli1h1||i!!l--d') : null,
         KidId: body.childId ? this.applyjoincontactService.AES_Encrypt(body.childId, 'CIli1h1||i!!l--d') : null,
@@ -107,11 +114,18 @@ export class VerificationController {
       }
       delete body.ChangeHosp; //僅用來判斷是否要執行檢查，用完後刪除
 
-      if (existingContact) {
+      if (existingContact.length >= 3) {
         throw new BadRequestException(
-          '相同聯絡人信箱、幼兒生日、胎次已存在，請確認之前是否已使用過家長選擇工具。',
+          '親愛的家長，您好<br>當月份不得重複申請超過三次，若有需求請家長下個月份再次使用!',
         );
       }
+
+      if (ProcessContact.length != 0) {
+        throw new BadRequestException(
+          '親愛的家長，您好<br>相同聯絡人信箱、幼兒生日、胎次已存在，請確認之前是否已使用過家長選擇工具。',
+        );
+      }
+
       // 呼叫服務儲存資料
       return this.verificationService.saveApplyJoinContact(
         body,

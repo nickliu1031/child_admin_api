@@ -1018,7 +1018,7 @@ export class ApplyJoinContactService {
         'apply.ContacCaseNO AS ContacCaseNO',
         'apply.CaseVerifyCode AS CaseVerifyCode',
         'apply.caseType AS caseType',
-        'apply.KidsBD AS KidsBD',
+        'COALESCE(apply.KidsBD, apply.ChildBrDt) AS KidsBD',
         'apply.LivingCityCode AS LivingCityCode',
         'apply.LivingAreaCode AS LivingAreaCode',
         'apply.CreateDT AS CreateDT',
