@@ -1281,6 +1281,11 @@ export class ApplyJoinContactService {
       query.andWhere('c.CaseEndDate IS NOT NULL');
     }
 
+    // 未結案
+    if (searchParams.NotClosedCase) {
+      query.andWhere('c.CaseEndDate IS NULL');
+    }
+
     // 案件編號
     if (searchParams.OldCaseID) {
       query.andWhere('CONVERT(NVARCHAR(36), fh.ID) = :OldCaseID', {

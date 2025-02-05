@@ -91,6 +91,7 @@ export class VerificationController {
         Parity: body.parity,
         ParityNum: body.parity_num,
         AcceptedCase: true, //排除已收案
+        NotClosedCase: true, //排除已結案
       };
 
       // 只有新申請才需要進行檢查
