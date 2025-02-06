@@ -851,7 +851,6 @@ export class ApplyJoinContactService {
           
           const hasOneCase = sameGroupCases.some(item => item.CaseAcceptStatus === '1');
           
-          // 直接存入完整資料，而不是只存 flag
           acc[current.ContacCaseNO] = {
             ...current,
             AllowModify: hasOneCase ? '1' : '0',
