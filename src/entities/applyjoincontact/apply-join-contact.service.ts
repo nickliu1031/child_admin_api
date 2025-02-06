@@ -833,20 +833,6 @@ export class ApplyJoinContactService {
       throw new BadRequestException('沒有資料');
     }
 
-    // 先依據 ContacCaseNO 分組並檢查是否有空值的 CaseAcceptStatus
-    const caseStatusCheck = combinedResults.reduce<Record<string, boolean>>((acc, current) => {
-      if (!acc[current.ContacCaseNO]) {
-        acc[current.ContacCaseNO] = true; // 預設為 true (都有值)
-      }
-      // 如果發現任何一筆 CaseAcceptStatus 為空，就標記為 false
-      if (current.CaseAcceptStatus === null || 
-          current.CaseAcceptStatus === undefined || 
-          current.CaseAcceptStatus === '') {
-        acc[current.ContacCaseNO] = false;
-      }
-      return acc;
-    }, {});
-
     // 根據 ContacCaseNO 分組,找出每組中 Seq 最大且 CaseAcceptStatus 不為空的資料
     const latestResults = Object.values(
       combinedResults.reduce<Record<string, any>>((acc, current) => {
@@ -857,44 +843,47 @@ export class ApplyJoinContactService {
                             current.CaseAcceptStatus !== undefined && 
                             current.CaseAcceptStatus !== '';
 
-        // 當處理新的 ContacCaseNO 時，檢查該組內是否有案件等於1
-        if (!acc[current.ContacCaseNO]) {
-          // 找出同一個 ContacCaseNO 的所有案件
+        // 如果是新的 ContacCaseNO
+        if (!existingCase) {
           const sameGroupCases = combinedResults.filter(item => 
             item.ContacCaseNO === current.ContacCaseNO
           );
           
-          // 檢查這組案件中是否有任何一個案件等於1
-          const hasOneCase = sameGroupCases.length === 1 && 
-                    sameGroupCases.some(item => item.CaseAcceptStatus === '1');
+          const hasOneCase = sameGroupCases.some(item => item.CaseAcceptStatus === '1');
           
-          // 設定 flag
-          const caseFlag = hasOneCase ? '1' : '0';
-          
-          // 將 flag 存入 acc
+          // 直接存入完整資料，而不是只存 flag
           acc[current.ContacCaseNO] = {
-            flag: caseFlag
+            ...current,
+            AllowModify: hasOneCase ? '1' : '0',
+          };
+        } else if (isValidStatus && Number(current.Seq) > Number(existingCase.Seq)) {
+          // 更新現有資料
+          acc[current.ContacCaseNO] = {
+            ...current,
+            AllowModify: existingCase.flag,
           };
         }
         
-        if (isValidStatus && 
-          (!existingCase?.CaseAcceptStatus || 
-          (Number(current.Seq) > Number(existingCase.Seq)))) {
-        acc[current.ContacCaseNO] = {
-          ...current,
-          flag: acc[current.ContacCaseNO].flag, // 保留 flag 值
-          // 根據 flag 決定 AllowModify 的值
-          AllowModify: acc[current.ContacCaseNO].flag === '1' ? '1' : 
-                      (existingCase?.AllowModify === '1' ? '1' : 
-                      (caseStatusCheck[current.ContacCaseNO] ? '0' : '1'))
-        };
-      }
+        return acc;
+      }, {})
+    );
+
+    const conformResults = Object.values(
+      latestResults.reduce<Record<string, any>>((acc, current) => {
+        // 建立分組鍵
+        const groupKey = `${current.kidbirthdate}|${current.ChildBrDt}|${current.ContacteMail}|${current.Parity}|${current.ParityNum}`;
+    
+        // 如果該分組尚未存在，或該組內的 CreateDT 比目前的舊，則更新
+        if (!acc[groupKey] || new Date(current.CreateDT) > new Date(acc[groupKey].CreateDT)) {
+          acc[groupKey] = current;
+        }
+    
         return acc;
       }, {})
     );
 
     // 使用 map 處理合併後的資料，確保所有資料處理完整
-    return latestResults.map((mainApplyData) => {
+    return conformResults.map((mainApplyData) => {
       const priorityList = combinedResults.reduce((acc, row) => {
         if (row.ContacCaseNO === mainApplyData.ContacCaseNO) {
           // 檢查是否為舊系統資料

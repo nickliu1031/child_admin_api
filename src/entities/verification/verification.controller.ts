@@ -89,7 +89,7 @@ export class VerificationController {
         );
       }
 
-      const ProcessContact = existingContact.filter(item => item.ContactStatus.trim() === '2');
+      const ProcessContact = existingContact.filter(item => item.ContactStatus.trim() !== '2');
 
 
       const searchParams = {
