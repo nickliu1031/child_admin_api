@@ -17,24 +17,6 @@ export class AccountService {
     private readonly mailerService: MailerService, // 使用 NestJS 的 MailerService 發送郵件
   ) {}
 
-  // async create(data: Partial<Account>): Promise<Account> {
-  //   const newAccount = this.accountRepository.create(data);
-  //   return this.accountRepository.save(newAccount);
-  // }
-  // async create(data: Partial<Account>): Promise<Account> {
-  //   //console.log(data);
-  //   const salt = await bcrypt.genSalt();
-  //   const hashedPassword = await bcrypt.hash(data.passwordHash, salt);
-  //   const newAccount = this.accountRepository.create({
-  //     ...data,
-  //     PASSWORD_HASH: data.PASSWORD_HASH,
-  //     PASSWORD_SALT: data.PASSWORD_SALT,
-  //   });
-  //   return this.accountRepository.save(newAccount);
-
-    
-  // }
-
   async findAll(): Promise<Account[]> {
     return this.accountRepository.find();
   }
@@ -46,15 +28,6 @@ export class AccountService {
   async findFirst(username: string): Promise<Account> {
     return this.accountRepository.findOneBy({ USERNAME: username });
   }
-
-  // async findByUsername(
-  //   username: string,
-  //   pass: string,
-  // ): Promise<Account | undefined> {
-  //   return this.accountRepository.findOne({
-  //     where: { USERNAME: username, PASSWORD_HASH: pass },
-  //   });
-  // }
 
   async findByUsername(
     username: string,
@@ -90,12 +63,16 @@ export class AccountService {
       .getRawOne();
   }
 
-  
-
   async search(searchParams: any) {
     const query = this.accountRepository
       .createQueryBuilder('account')
-      .select(['account.accountId', 'account.username', 'account.cName']);
+      .select([
+        'account.account_id',
+        'account.username', 
+        'account.c_Name', 
+        'account.email',
+        'account.unit_id'
+      ]);
 
     if (searchParams.username) {
       query.andWhere('account.username = :username', {
@@ -103,7 +80,14 @@ export class AccountService {
       });
     }
 
-    return query.getMany();
+    if (searchParams.unit_id) {
+      query.andWhere('account.unit_id = :unit_id', {
+        unit_id: searchParams.unit_id,
+      });
+    }
+
+    const result = await query.getRawMany();
+    return result;
   }
 
   async validateUser(username: string, password: string): Promise<any> {

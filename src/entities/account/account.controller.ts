@@ -9,18 +9,6 @@ export class AccountController {
     private readonly accountService: AccountService,
   ) { }
 
-  // @Post()
-  // async create(@Body() data: Partial<Account>): Promise<Account> {
-  //   console.log(data);
-  //   return this.accountService.create(data);
-  // }
-
-  // @Post('change-password')
-  // async chPassword(@Body() data: Partial<Account>): Promise<Account> {
-  //   console.log(data);
-  //   return this.accountService.create(data);
-  // }
-
   @Get()
   async findAll(): Promise<Account[]> {
     return this.accountService.findAll();
@@ -31,11 +19,10 @@ export class AccountController {
     return this.accountService.findOne(accountId);
   }
 
-  @Post('search')
-  async search(@Body() searchParams: any) {
+  @Get('search')
+  async search(@Query() searchParams: any) {
     return this.accountService.search(searchParams);
   }
-
 
   //第一次登入檢核
   @Post('check-first-login')
