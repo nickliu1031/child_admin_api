@@ -6,10 +6,11 @@ import { PriorityList } from '../PriorityList/priority-list.entity';
 import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
 import { FormsHead } from '../old_db/entity/formshead.entity';
 import { VerificationService } from '../verification/verification.service';
+import { Account } from '../account/account.entity';
 import * as crypto from 'crypto';
 
 @Injectable()
-export class TaskService {
+export class DailyTaskService {
   constructor(
     @InjectRepository(FormsHead, 'oldConnection')
     private formsHeadRepository: Repository<FormsHead>,
@@ -20,6 +21,8 @@ export class TaskService {
     @InjectRepository(CaseAcceptList)
     private caseAcceptListRepository: Repository<CaseAcceptList>,
     private readonly verificationService: VerificationService,
+    @InjectRepository(Account)
+    private accountRepository: Repository<Account>,
   ) {}
 
   async search() {
@@ -46,17 +49,12 @@ export class TaskService {
     .createQueryBuilder('fh')
     .leftJoin('Child', 'c', 'fh.ID = c.PrincipalID')
     .leftJoin('MedicalInstitution', 'mi', 'fh.MID = mi.ID')
-    .leftJoin(
-      'medicalInstitutionMatch',
-      'mim',
-      'fh.MID = mim.MID AND fh.OwnerID = mim.UserID'
-    )
-    .leftJoin('Users', 'users', 'mim.UserID = users.ID')
+    .leftJoin('Users', 'users', 'fh.OwnerID = users.ID')
     .select([
       `'' AS Sno`,
       'fh.ID AS ContacCaseNO',
       'fh.contactTypes AS Contactrelation',
-      'fh.ContactName',
+      'fh.ContactName AS ContactName',
       'c.IsNationality AS MomNationality',
       'fh.MotherScCode AS Kidmontherid',
       'fh.ContactTel AS ContactTel',
@@ -170,7 +168,7 @@ export class TaskService {
     return oldCaseResult;
   }
 
-  // 找出新系統超過2天未動作的案子 & 狀態1 狀態3
+  // 找出新系統的案子 & 狀態1 狀態3
   private async findUpdateCaseData() {
     // 找出新系統案子
     const query = this.applyJoinContactRepository
@@ -261,10 +259,9 @@ export class TaskService {
       'priority.SEQ AS SEQ',
       'HospitalO.OrganCityCode AS HospCityCode',
       'HospitalO.OrganAreaCode AS HospAreaCode',
-      'HealthBureau.OrganContactEmail AS HealthBureauEmail',
+      'HealthBureau.OrganSno AS OrganSno',
     ])
     .where('caseAccept.STATUS IN (:...statuses)', { statuses: ['1', '3', ''] })
-    .andWhere('caseAccept.LAST_UPDATED < :twoDaysAgo', { twoDaysAgo: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) })
     .orderBy('ContacCaseNO', 'DESC');
     
     const result = await query.getRawMany();
@@ -274,13 +271,18 @@ export class TaskService {
   // 分析新舊資料，找出需要處理的案子
   private async analyzeCaseData(UpdateCaseDataResult: any[]) {
     // 案子分類
-    const casesStatus1 = UpdateCaseDataResult.filter(newCase => newCase.CaseStatus === '1');
+    const twoDaysAgo = new Date();
+    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+
+    const casesStatus1 = UpdateCaseDataResult.filter(newCase => 
+        newCase.CaseStatus === '1' && new Date(newCase.CaseLastUpdated) < twoDaysAgo
+    );
     const casesStatus3 = UpdateCaseDataResult.filter(newCase => newCase.CaseStatus === '3');
 
     const NextCases = [];
     const noNextCases = [];
 
-    // 對每個回圈 status '1' 的案件
+    // 將狀態為'1'的清單分類
     casesStatus1.forEach(case1 => {
       // 找這個案件的下一個順位
       const nextCase = UpdateCaseDataResult.find(nextCase => 
@@ -298,6 +300,7 @@ export class TaskService {
       }
     });
 
+    // 身分證加密後的清單
     const casesStatus3Encrypt = casesStatus3.map((item) => {
       return {
         ...item,
@@ -306,217 +309,284 @@ export class TaskService {
         ContactIdno: item.ContactIdno ? this.AES_Encrypt(item.ContactIdno, 'CIli1h1||i!!l--d') : null,
       };
     });
+
+    // 找出一週內的清單
+    const oneWeek = new Date();
+    oneWeek.setDate(oneWeek.getDate() - 7);
+    const weeklyCasesStatus1 = UpdateCaseDataResult.filter(newCase => 
+      newCase.CaseStatus === '1' && new Date(newCase.CreateDT) >= oneWeek
+    );
     
     return {
       casesStatus1, //新系統狀態變更用
       casesStatus3, //舊系統資料比對用
       noNextCases, //無下一志願序Case
       NextCases, //下一志願序Case
-      casesStatus3Encrypt //ID加密
+      casesStatus3Encrypt, //ID加密
+      weeklyCasesStatus1, //一週內家長申請清單
     };
   }
 
-  // 針對資料做後續[狀態變更]和[發信通知]
+  //#region 針對資料做後續[狀態變更]和[發信通知]
   private async updateCaseStatuses(analyzedData: {
     casesStatus1: any[];
     casesStatus3: any[];
     noNextCases: any[];
     NextCases: any[];
     casesStatus3Encrypt: any[];
+    weeklyCasesStatus1: any[];
   }) {
-    // 更新案例狀態的邏輯
-    const updates = [];
-
-    // 處理超過兩天沒有動作的案子
-    if (analyzedData.casesStatus1.length > 0) {
-      updates.push(this.StatusChange(analyzedData.casesStatus1, '1', '4', '已超過2天未處理'));
-    }
-
-    // 處理超過兩天沒有動作，並且有下一個志願序的案件
-    if (analyzedData.NextCases.length > 0) {
-      updates.push(this.StatusChange(analyzedData.NextCases, '1', '1', ''));
-    
-      // 處理每一筆資料的發信通知
-      const nextCasesEmailPromises = analyzedData.NextCases.map(async (caseItem) => {
-        await this.SendNotifyEmail({
-          email: caseItem.KidsDoctorEmail,
-          ContacCaseNO: caseItem.ContacCaseNO,
-          UserType: 'FinishToHosp', //2.醫療院所
-          HospName: null,
-          ListContent: null,
-          StartDate: null,
-          EndDate: null,
-          AppointmentListContent: null,
-          SuccessListContent: null,
-          PenddingListContent: null,
-          NotPairListContent: null,
-        });
-      });
-    
-      // 將發信任務加入更新佇列
-      updates.push(Promise.all(nextCasesEmailPromises));
-    }
-
-    // 處理超過兩天沒有動作，並且沒有下一個志願序的案件
-    if (analyzedData.noNextCases.length > 0) {
-      updates.push(this.CreateNextCase(analyzedData.noNextCases));
-
-      // 先依照衛生局 Email 分組
-      const groupedByHealthBureau = analyzedData.noNextCases.reduce((groups, caseItem) => {
-        const email = caseItem.HealthBureauEmail;
-        // 如果還沒有這個 email 的群組，就建立一個
-        if (!groups[email]) {
-          groups[email] = [];
-        }
-        // 將案件加入對應的群組
-        groups[email].push(caseItem);
-        return groups;
-      }, {});
-
-      // 對每個衛生局分別發送郵件
-      const emailPromises = [];
-
-      Object.keys(groupedByHealthBureau).map(email => {
-        const cases = groupedByHealthBureau[email];
-        const listContent = cases.map(item => ({
-          ContacCaseNO: item.ContacCaseNO,
-          ContactName: item.ContactName
-        }));
-
-        emailPromises.push(
-          this.SendNotifyEmail({
-            email,
-            ContacCaseNO: null,
-            UserType: 'NonAgreeToBureau', //4.衛生局
-            HospName: null,
-            ListContent: listContent,
-            StartDate: null,
-            EndDate: null,
-            AppointmentListContent: null,
-            SuccessListContent: null,
-            PenddingListContent: null,
-            NotPairListContent: null,
-          })
-        );
-      });
-
-      // 將所有發信任務加入更新佇列
-      updates.push(Promise.all(emailPromises));
-    }
-
-    // 新舊Case比對，找出對應OldCase
-    
-    const casesStatus3data = await Promise.all(
-      analyzedData.casesStatus3Encrypt.map(async (caseItem) => {
-        const searchParams = {
-          Kidmontherid: caseItem.MomIdno,
-          KidId: caseItem.ChildIdno, 
-          Parity: caseItem.Parity,
-          ParityNum: caseItem.parity_num,
-          OldCaseID: caseItem.OldCaseId
-        };
-     
-        return await this.findOldCaseData(searchParams);
-      })
-     );
-
-    // 找出nextCases的下一個志願序
-    const oldCaseResult = casesStatus3data.flat();
-
-    // 先將結果分類到兩個陣列
-    const { sameDocCases, diffDocCases } = analyzedData.casesStatus3Encrypt
-    .filter(newCase => 
-      // 先過濾出在 oldCaseResult 中有對應資料的案件
-      oldCaseResult.some(oldCase => 
-        newCase.ChildIdno === oldCase.KidId
-      )
-    )
-    .reduce((result, newCase) => {
-      // 找出對應的舊系統案件
-      const matchedOldCase = oldCaseResult.find(oldCase =>
-        newCase.KidsHopsCode === oldCase.KidsHopsCode && 
-        newCase.KidsDoctorCode === oldCase.KidsDoctorCode
-      );
-
-      // 將新案件分類
-      if (matchedOldCase) {
-        result.sameDocCases.push(newCase);
-      } else {
-        result.diffDocCases.push(newCase);
-      }
-
-      return result;
-    }, { 
-      sameDocCases: [],
-      diffDocCases: [] 
-    });
-
-
-    // 處理相同醫師的案件
-    if (sameDocCases.length > 0) {
-      updates.push(this.StatusChange(sameDocCases, '2', '2', ''));
-    }
-
-    // 處理不同醫師的案件
-    if (diffDocCases.length > 0) {
-      updates.push(this.StatusChange(diffDocCases, '1', '6', ''));
-    }
-
-    // 處理每一筆資料的發信通知
-    const diffDocCasesEmailPromises = diffDocCases.map(async (caseItem) => {
-      await this.SendNotifyEmail({
-        email: caseItem.ContactEmail,
-        ContacCaseNO: caseItem.ContacCaseNO,
-        UserType: 'NonPairToParent', //7.家長
-        HospName: caseItem.KidsHopsName,
-        ListContent: null,
-        StartDate: null,
-        EndDate: null,
-        AppointmentListContent: null,
-        SuccessListContent: null,
-        PenddingListContent: null,
-        NotPairListContent: null,
-      });
-
-      await this.SendNotifyEmail({
-        email: caseItem.KidsDoctorEmail,
-        ContacCaseNO: caseItem.ContacCaseNO,
-        UserType: 'NonPairToHosp', //8.醫療院所
-        HospName: null,
-        ListContent: null,
-        StartDate: null,
-        EndDate: null,
-        AppointmentListContent: null,
-        SuccessListContent: null,
-        PenddingListContent: null,
-        NotPairListContent: null,
-      });
-    });
-  
-    // 將發信任務加入更新佇列
-    updates.push(Promise.all(diffDocCasesEmailPromises));
-    
-
-    // 執行所有更新
-    await Promise.all(updates);
+      // 處理超過兩天沒動作的案件
+      await this.handleStatus1Cases(analyzedData.casesStatus1);
+      
+      // 處理有下一志願序的案件
+      await this.handleNextCases(analyzedData.NextCases);
+      
+      // 處理沒有下一志願序的案件
+      await this.handleNoNextCases(analyzedData.noNextCases);
+      
+      // 處理加密案件
+      await this.handleEncryptedCases(analyzedData.casesStatus3Encrypt);
   }
+
+  private async handleStatus1Cases(cases: any[]) {
+    if (cases.length === 0) return;
+    
+    try {
+        await this.StatusChange(cases, '1', '4', '已超過2天未處理');
+    } catch (error) {
+        console.error('Status1 更新失敗:', error);
+    }
+  }
+
+  private async handleNextCases(cases: any[]) {
+      if (cases.length === 0) return;
+      
+      try {
+          await this.StatusChange(cases, '1', '1', '');
+          
+          for (const caseItem of cases) {
+              try {
+                  const listContent = [{
+                      ContacCaseNO: caseItem.ContacCaseNO,
+                      DoctorName: caseItem.KidsDoctorName
+                  }];
+                  
+                  await this.SendNotifyEmail({
+                      email: caseItem.KidsDoctorEmail,
+                      ContacCaseNO: caseItem.ContacCaseNO,
+                      UserType: 'FinishToHosp',
+                      HospName: null,
+                      ListContent: listContent,
+                      StartDate: null,
+                      EndDate: null,
+                      AppointmentListContent: null,
+                      SuccessListContent: null,
+                      PenddingListContent: null,
+                      NotPairListContent: null,
+                  });
+              } catch (error) {
+                  console.error(`案件 ${caseItem.ContacCaseNO} 郵件發送失敗:`, error);
+              }
+          }
+      } catch (error) {
+          console.error('NextCases 處理失敗:', error);
+      }
+  }
+
+  private async handleNoNextCases(cases: any[]) {
+    if (cases.length === 0) return;
+    
+    try {
+        // 創建下一個案件
+        await this.CreateNextCase(cases);
+        
+        // 獲取唯一的單位 ID
+        const unitIds = [...new Set(cases.map(caseData => caseData.OrganSno))];
+        
+        try {
+            // 查詢 email 清單
+            const emailList = await this.findBureauEmail({ unit_id: unitIds });
+            
+            // 處理每個 email
+            for (const emailData of emailList) {
+                const relatedCase = cases.find(
+                    caseData => caseData.OrganSno === emailData.Unit_ID
+                );
+                
+                if (relatedCase) {
+                    const listContent = [{
+                        ContacCaseNO: relatedCase.ContacCaseNO,
+                        ContactName: relatedCase.ContactName
+                    }];
+
+                    try {
+                        await this.SendNotifyEmail({
+                            email: emailData.Email,
+                            ContacCaseNO: null,
+                            UserType: 'NonAgreeToBureau',
+                            HospName: emailData.OrganName,
+                            ListContent: listContent,
+                            StartDate: null,
+                            EndDate: null,
+                            AppointmentListContent: null,
+                            SuccessListContent: null,
+                            PenddingListContent: null,
+                            NotPairListContent: null,
+                        });
+                    } catch (error) {
+                        console.error(`發信失敗: ${emailData.Email}`, error);
+                    }
+                }
+            }
+        } catch (error) {
+            console.error("取得 Email 清單失敗:", error);
+        }
+    } catch (error) {
+        console.error('noNextCases 處理失敗:', error);
+    }
+  }
+
+  private async handleEncryptedCases(cases: any[]) {
+    for (const caseItem of cases) {
+        try {
+            const searchParams = {
+                Kidmontherid: caseItem.MomIdno,
+                KidId: caseItem.ChildIdno,
+                Parity: caseItem.Parity,
+                ParityNum: caseItem.parity_num,
+                OldCaseID: caseItem.OldCaseId
+            };
+            
+            try {
+                // 查詢舊案件資料
+                const oldCaseData = await this.findOldCaseData(searchParams);
+                const oldCaseResult = Array.isArray(oldCaseData) ? oldCaseData : [oldCaseData];
+                
+                // 檢查是否有匹配的舊案件
+                const hasMatchingCase = oldCaseResult.some(oldCase => 
+                    caseItem.ChildIdno === oldCase.KidId
+                );
+
+                if (hasMatchingCase) {
+                    // 檢查是否為相同醫師
+                    // const isMatchingDoctor = oldCaseResult.some(oldCase =>
+                    //     caseItem.KidsHopsCode === oldCase.KidsHopsCode &&
+                    //     caseItem.KidsDoctorCode === oldCase.KidsDoctorCode
+                    // );
+                    const matchingDoctors = oldCaseResult
+                    .filter(oldCase =>
+                        caseItem.KidsHopsCode === oldCase.KidsHopsCode &&
+                        caseItem.KidsDoctorCode === oldCase.KidsDoctorCode
+                    ) // 先篩選符合條件的資料
+                    .reduce((latest, current) => 
+                        new Date(current.ModifyDT) > new Date(latest.ModifyDT) ? current : latest
+                    , oldCaseResult[0]); // 取得 ModifyDT 最新的那筆資料
+
+                    if (matchingDoctors) {
+                        // 相同醫師案件處理
+                        await this.StatusChange([caseItem], '2', '2', '');
+                    } else {
+                        // 不同醫師案件處理
+                        await this.StatusChange([caseItem], '1', '6', '');
+
+                        // 發送郵件通知給家長
+                        await this.SendNotifyEmail({
+                            email: caseItem.ContactEmail,
+                            ContacCaseNO: caseItem.ContacCaseNO,
+                            UserType: 'NonPairToParent',
+                            HospName: caseItem.KidsHopsName,
+                            ListContent: null,
+                            StartDate: null,
+                            EndDate: null,
+                            AppointmentListContent: null,
+                            SuccessListContent: null,
+                            PenddingListContent: null,
+                            NotPairListContent: null,
+                        });
+
+                        // 發送郵件通知給醫療院所
+                        await this.SendNotifyEmail({
+                            email: caseItem.KidsDoctorEmail,
+                            ContacCaseNO: caseItem.ContacCaseNO,
+                            UserType: 'NonPairToHosp',
+                            HospName: null,
+                            ListContent: null,
+                            StartDate: null,
+                            EndDate: null,
+                            AppointmentListContent: null,
+                            SuccessListContent: null,
+                            PenddingListContent: null,
+                            NotPairListContent: null,
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error('查詢舊案件資料失敗:', error);
+            }
+        } catch (error) {
+            console.error(`加密案件 ${caseItem.ContacCaseNO} 處理失敗:`, error);
+        }
+    }
+  }
+  //#endregion
   
+  // 找出衛生局人員Email清單
+  private async findBureauEmail(searchParams: any) {
+    const query = this.accountRepository
+      .createQueryBuilder('account')
+      .leftJoin(
+        'HospitalOrgan',
+        'hospitalorgan',
+        'account.UNIT_ID = hospitalorgan.OrganSno',
+      )
+      .select([
+        'account.account_id AS Account_ID',
+        'account.username AS UserName', 
+        'account.c_Name AS C_Name', 
+        'account.email AS Email',
+        'account.unit_id AS Unit_ID',
+        'hospitalorgan.OrganName AS OrganName'
+      ]);
+
+    if (searchParams.username) {
+      query.andWhere('account.username = :username', {
+        username: searchParams.username,
+      });
+    }
+
+    if (searchParams.unit_id) {
+      if (Array.isArray(searchParams.unit_id)) {
+          query.andWhere('account.unit_id IN (:...unitIds)', {
+              unitIds: searchParams.unit_id,
+          });
+      } else {
+          query.andWhere('account.unit_id = :unit_id', {
+              unit_id: searchParams.unit_id,
+          });
+      }
+    }
+
+    const result = await query.getRawMany();
+    return result;
+  }
 
   // 狀態變更
   private async StatusChange(cases: any[], contactStatus: string, caseStatus: string, caseStatusOther: string) {
     try {
-      const updatePromises = cases.map(async (caseItem) => {
+      // 直接遍歷案件進行更新，不等待完成
+      cases.forEach(async (caseItem) => {
         try {
           const CaseAcceptListData: any = {
             VERSION: caseItem.CaseVersion + 1,
             LAST_UPDATED: new Date(),
             LAST_UPDATED_BY: 1,
-            STATUS: caseStatus, // 媒合狀態 CaseStatus
+            STATUS: caseStatus,
             STATUS_OTHER: caseStatusOther
           };
   
-          // 儲存資料至 CaseAcceptList 表
-          const updateResult = await this.caseAcceptListRepository.update(
+          // 更新 CaseAcceptList 表
+          this.caseAcceptListRepository.update(
             {
               PRIORITY_LIST_ID: caseItem.PriorityListId,
               APPLY_JOIN_CONTACT_ID: caseItem.Sno,
@@ -524,42 +594,31 @@ export class TaskService {
             {
               ...CaseAcceptListData,
             },
-          );
-  
-          // 檢查更新是否成功
-          if (!updateResult.affected || updateResult.affected === 0) {
-            console.error(`更新失敗: CaseAcceptList, PriorityListId: ${caseItem.PriorityListId}, Sno: ${caseItem.Sno}`);
-            return; // 或者可以選擇 throw new Error(...)
-          }
+          ).catch(error => {
+            console.error(`更新失敗: CaseAcceptList, PriorityListId: ${caseItem.PriorityListId}, Sno: ${caseItem.Sno}`, error);
+          });
   
           const ApplyJoinContactData: any = {
             ModifyDT: new Date(),
-            ContactStatus: contactStatus, // 收案狀態
+            ContactStatus: contactStatus,
           };
   
-          // 儲存資料至 ApplyJoinContact 表
-          const applyJoinContactResult = await this.applyJoinContactRepository.update(
+          // 更新 ApplyJoinContact 表
+          this.applyJoinContactRepository.update(
             {
               Sno: caseItem.Sno,
             },
             {
               ...ApplyJoinContactData,
             },
-          );
+          ).catch(error => {
+            console.error(`更新失敗: ApplyJoinContact, Sno: ${caseItem.PriorityListId}`, error);
+          });
   
-          // 檢查更新是否成功
-          if (!applyJoinContactResult.affected || applyJoinContactResult.affected === 0) {
-            console.error(`更新失敗: ApplyJoinContact, Sno: ${caseItem.PriorityListId}`);
-            return; // 或者可以選擇 throw new Error(...)
-          }
         } catch (innerError) {
           console.error(`處理案件時發生錯誤: ${JSON.stringify(caseItem)}`, innerError);
-          throw innerError; // 可選擇是否繼續拋出錯誤
         }
       });
-  
-      // 等待所有更新完成
-      await Promise.all(updatePromises);
     } catch (error) {
       console.error('Process same doc cases error:', error);
       throw error;
@@ -569,67 +628,65 @@ export class TaskService {
   // 創建新案子
   private async CreateNextCase(cases: any[]) {
     try {
-      const updatePromises = cases.map(async (caseItem) => {
+      // 直接遍歷並創建，不等待完成
+      cases.forEach(async (caseItem) => {
         try {
           // 創建 PriorityList
           const priorityListData: any = {
-            VERSION: 1,
-            CREATED_BY: 1,  //由民眾端寫入都帶入1使用者
-            DATE_CREATED: new Date(),
-            LAST_UPDATED_BY: 1,  //由民眾端寫入都帶入1使用者
-            LAST_UPDATED: new Date(),
-            APPLY_JOIN_CONTACT_ID: caseItem.Sno,
-            SEQ: 4, // Plan 的順序 (1, 2, 3) 4:衛生局媒合
-          };
-  
-          // 創建資料至 PriorityList 表
-          const savedPriorityList = await this.PriorityListRepository.save(priorityListData);
-
-          // 檢查創建是否成功
-          if (!savedPriorityList || !savedPriorityList.PRIORITY_LIST_ID) {
-            console.error(`創建失敗: PriorityList, Sno: ${caseItem.Sno}`);
-            return;
-          }
-
-          // 創建 CaseAcceptList
-          const CaseAcceptListData: any = {
             VERSION: 1,
             CREATED_BY: 1,
             DATE_CREATED: new Date(),
             LAST_UPDATED_BY: 1,
             LAST_UPDATED: new Date(),
-            APPLY_JOIN_CONTACT_ID: savedPriorityList.APPLY_JOIN_CONTACT_ID,
-            PRIORITY_LIST_ID: savedPriorityList.PRIORITY_LIST_ID,
-            STATUS: '5', //CASE_ACCEPT_LIST_STATUS 5:待衛生局媒合
-            STATUS_OTHER: null,
-            CREATED_BY_HEALTH: false,
+            APPLY_JOIN_CONTACT_ID: caseItem.Sno,
+            SEQ: 4,
           };
   
-          // 創建資料至 CaseAcceptList 表
-          const savedcaseAcceptListData = await this.caseAcceptListRepository.save(CaseAcceptListData);
+          // 儲存 PriorityList 並處理可能的錯誤
+          this.PriorityListRepository.save(priorityListData)
+            .then(savedPriorityList => {
+              if (!savedPriorityList || !savedPriorityList.PRIORITY_LIST_ID) {
+                console.error(`創建失敗: PriorityList, Sno: ${caseItem.Sno}`);
+                return;
+              }
   
-          // 檢查創建是否成功
-          if (!savedcaseAcceptListData || !savedcaseAcceptListData.APPLY_JOIN_CONTACT_ID) {
-            console.error(
-              `創建失敗: CaseAcceptList, PriorityListId: ${savedPriorityList.PRIORITY_LIST_ID}, Sno: ${caseItem.Sno}`,
-            );
-            return;
-          }
-
+              // 創建 CaseAcceptList
+              const CaseAcceptListData: any = {
+                VERSION: 1,
+                CREATED_BY: 1,
+                DATE_CREATED: new Date(),
+                LAST_UPDATED_BY: 1,
+                LAST_UPDATED: new Date(),
+                APPLY_JOIN_CONTACT_ID: savedPriorityList.APPLY_JOIN_CONTACT_ID,
+                PRIORITY_LIST_ID: savedPriorityList.PRIORITY_LIST_ID,
+                STATUS: '5',
+                STATUS_OTHER: null,
+                CREATED_BY_HEALTH: false,
+              };
+  
+              // 儲存 CaseAcceptList 並處理可能的錯誤
+              this.caseAcceptListRepository.save(CaseAcceptListData)
+                .catch(error => {
+                  console.error(
+                    `創建失敗: CaseAcceptList, PriorityListId: ${savedPriorityList.PRIORITY_LIST_ID}, Sno: ${caseItem.Sno}`,
+                    error
+                  );
+                });
+            })
+            .catch(error => {
+              console.error(`創建 PriorityList 失敗: ${caseItem.Sno}`, error);
+            });
+  
         } catch (innerError) {
           console.error(`處理案件時發生錯誤: ${JSON.stringify(caseItem)}`, innerError);
-          throw innerError; // 可選擇是否繼續拋出錯誤
         }
       });
-  
-      // 等待所有更新完成
-      await Promise.all(updatePromises);
     } catch (error) {
       console.error('Process same doc cases error:', error);
       throw error;
     }
   }
-
+  
   // 加密函數(OldDB)
   private AES_Encrypt(plainText: string, GoldKey: string): string {
     let encryptedText = '';
@@ -717,6 +774,4 @@ export class TaskService {
       throw error;
     }
   }
-    
-
 }
