@@ -9,11 +9,14 @@ export class SchedulerService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
+    // 啟動時執行一次
     try {
       await this.TaskService.search();
     } catch (error) {
       console.error('Error executing task:', error);
     }
+
+    // 每(日/週)排程運行
     this.scheduleTasks();
   }
 

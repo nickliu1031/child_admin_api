@@ -38,11 +38,11 @@ export class TaskService {
       // 3. 更新資料
       await this.updateCaseStatuses(dailyData);
 
-      let weeklyData = null; // 預設 weeklyData 為 null
+      let weeklyData = null;
 
       //*** Weekly Jobs ****/
       const today = new Date();
-      if (today.getDay() === 1) {  // 只有星期日才執行
+      if (today.getDay() === 0) {  // 只有星期日才執行
         // 1. 取得資料
         const WeeklyApplyCaseResult = await this.findWeeklyApplyCase();
         const WeeklyAllCasesResult = await this.findWeeklyAllCases();
@@ -61,8 +61,6 @@ export class TaskService {
     }
   }
   //#endregion
-
-
 
 
   //#region Daily Jobs
@@ -586,8 +584,6 @@ export class TaskService {
   //#endregion
 
 
-
-
   //#region Weekly Jobs
   // 找出新系統一週內家長申請的案子
   private async findWeeklyApplyCase() {
@@ -1015,8 +1011,6 @@ export class TaskService {
   //#endregion
   
 
-
-
   //#region Other Functions
   // 找出衛生局人員Email清單
   private async findBureauEmail(searchParams: any) {
@@ -1206,4 +1200,5 @@ export class TaskService {
       throw error;
     }
   }
+  //#endregion
 }

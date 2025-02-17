@@ -637,7 +637,6 @@ export class VerificationService {
     }
   }
 
-
   async findApplyJoinContactBirthDate(
     email: string,
     kidsBD: Date,
