@@ -179,10 +179,6 @@ export class VerificationController {
       ListContent: any[],
       StartDate: string;
       EndDate: string;
-      AppointmentListContent: string;
-      SuccessListContent: string;
-      PenddingListContent: string;
-      NotPairListContent: string;
     },
   ) {
     const { 
@@ -193,10 +189,6 @@ export class VerificationController {
       ListContent,
       StartDate,
       EndDate,
-      AppointmentListContent,
-      SuccessListContent,
-      PenddingListContent,
-      NotPairListContent, 
     } = body;
 
     if (!email) {
@@ -213,11 +205,6 @@ export class VerificationController {
         ListContent,
         StartDate,
         EndDate,
-        AppointmentListContent,
-        SuccessListContent,
-        PenddingListContent,
-        NotPairListContent,
-
       );
 
       return { success: true, message: '完成信件已成功發送' };

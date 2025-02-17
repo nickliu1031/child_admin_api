@@ -113,10 +113,6 @@ export class VerificationService {
    * @param ListContent 收案清單<table></table>
    * @param StartDate 每7天發送的起日
    * @param EndDate 每7天發送的迄日
-   * @param AppointmentListContent 預約清單
-   * @param SuccessListContent 成功收案清單
-   * @param PenddingListContent 待媒合清單
-   * @param NotPairListContent 比對不一致清單
    */
   async sendEmail(
     email: string,
@@ -126,10 +122,6 @@ export class VerificationService {
     ListContent: any[],
     StartDate: string,
     EndDate: string,
-    AppointmentListContent: string,
-    SuccessListContent: string,
-    PenddingListContent: string,
-    NotPairListContent: string
   ): Promise<void> {
     try {
       const { subject, html } = this.getEmailContent(
@@ -139,10 +131,6 @@ export class VerificationService {
         ListContent,
         StartDate,
         EndDate,
-        AppointmentListContent,
-        SuccessListContent,
-        PenddingListContent,
-        NotPairListContent
       );
 
       // 發送郵件
@@ -165,10 +153,6 @@ export class VerificationService {
     ListContent: any[],
     StartDate: string,
     EndDate: string,
-    AppointmentListContent: string,
-    SuccessListContent: string,
-    PenddingListContent: string,
-    NotPairListContent: string
   ): { subject: string; html: string } {
     let subject = '';
     let html = '';
@@ -434,28 +418,30 @@ export class VerificationService {
       /***後台排程-每7天彙整一次***/
       //9.to衛生局-每7天彙整一次民眾使用幼兒專責醫師媒合平台狀況予各縣市政府衛生局
       case 'WeeklyToBureau':
-        const AppointmentListContentRows = ListContent.map((item, index) => `
+        const AppointmentListContentRows = ListContent
+          .filter(item => item.type === 'CaseSeq1') // 只篩選 CaseSeq1
+          .map((item, index) => `
           <tr>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${index + 1}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContacCaseNO}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.CreateDT}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.Area}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.contactName}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 40%; text-align: center; word-wrap: break-word; white-space: normal;">${item.HospName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${index + 1}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContacCaseNO}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.AreaName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContactName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 20%; text-align: center; word-wrap: break-word; white-space: normal;">${item.HospName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ModifyDT}</td>
             
           </tr>
         `).join('');
 
         const AppointmentListContentHTML = `
-          <table style="border-collapse: collapse; width: 80%; margin: 20px 0;">
+          <table style="border-collapse: collapse; width: 90%; margin: 20px 0;">
             <thead>
               <tr>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">編號</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">案件編號</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">申請日期</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">區域</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">聯絡人姓名</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 40%; text-align: center;">醫療院所</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">編號</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">案件編號</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">區域</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">聯絡人姓名</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 20%; text-align: center;">醫療院所</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">申請日期</th>
                 
               </tr>
             </thead>
@@ -465,27 +451,29 @@ export class VerificationService {
           </table>
         `;
 
-        const SuccessListContentRows = ListContent.map((item, index) => `
+        const SuccessListContentRows = ListContent
+          .filter(item => item.type === 'AcceptCases') // 只篩選 AcceptCases
+          .map((item, index) => `
           <tr>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${index + 1}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContacCaseNO}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.CreateDT}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.Area}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.contactName}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 40%; text-align: center; word-wrap: break-word; white-space: normal;">${item.HospName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${index + 1}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContacCaseNO}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.AreaName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContactName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 20%; text-align: center; word-wrap: break-word; white-space: normal;">${item.HospName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ModifyDT}</td>
           </tr>
         `).join('');
 
         const SuccessListContentHTML = `
-          <table style="border-collapse: collapse; width: 80%; margin: 20px 0;">
+          <table style="border-collapse: collapse; width: 90%; margin: 20px 0;">
             <thead>
               <tr>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">編號</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">案件編號</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">申請日期</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">區域</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">聯絡人姓名</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 40%; text-align: center;">醫療院所</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">編號</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">案件編號</th>                
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">區域</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">聯絡人姓名</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 20%; text-align: center;">醫療院所</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">收案日期</th>
               </tr>
             </thead>
             <tbody>
@@ -494,27 +482,31 @@ export class VerificationService {
           </table>
         `;
 
-        const PenddingListContentRows = ListContent.map((item, index) => `
+        const PenddingListContentRows = ListContent
+          .filter(item => item.type === 'RejectCases') // 只篩選 RejectCases
+          .map((item, index) => `
           <tr>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${index + 1}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContacCaseNO}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.CreateDT}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.Area}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.contactName}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 40%; text-align: center; word-wrap: break-word; white-space: normal;">${item.HospName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${index + 1}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContacCaseNO}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.AreaName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContactName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 20%; text-align: center; word-wrap: break-word; white-space: normal;">${item.HospName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ModifyDT}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.StatusOther}</td>
           </tr>
         `).join('');
 
         const PenddingListContentHTML = `
-          <table style="border-collapse: collapse; width: 80%; margin: 20px 0;">
+          <table style="border-collapse: collapse; width: 90%; margin: 20px 0;">
             <thead>
               <tr>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">編號</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">案件編號</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">申請日期</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">區域</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">聯絡人姓名</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 40%; text-align: center;">醫療院所</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">編號</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">案件編號</th>                
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">區域</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">聯絡人姓名</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 20%; text-align: center;">醫療院所</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">未能同意收案日期</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">未能同意收案原因</th>
               </tr>
             </thead>
             <tbody>
@@ -523,38 +515,40 @@ export class VerificationService {
           </table>
         `;
 
-        const NotPairListContentRows = ListContent.map((item, index) => `
+        const StoppedListContentRows = ListContent
+          .filter(item => item.type === 'StoppedCases') // 只篩選 StoppedCases
+          .map((item, index) => `
           <tr>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${index + 1}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContacCaseNO}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.CreateDT}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.Area}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 12%; text-align: center; word-wrap: break-word; white-space: normal;">${item.contactName}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 40%; text-align: center; word-wrap: break-word; white-space: normal;">${item.HospName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${index + 1}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContacCaseNO}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.AreaName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContactName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 20%; text-align: center; word-wrap: break-word; white-space: normal;">${item.HospName}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 8%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ModifyDT}</td>
           </tr>
         `).join('');
 
-        const NotPairListContentHTML = `
-          <table style="border-collapse: collapse; width: 80%; margin: 20px 0;">
+        const StoppedListContentHTML = `
+          <table style="border-collapse: collapse; width: 90%; margin: 20px 0;">
             <thead>
               <tr>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">編號</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">案件編號</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">申請日期</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">區域</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 12%; text-align: center;">聯絡人姓名</th>
-                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 40%; text-align: center;">醫療院所</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">編號</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">案件編號</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">區域</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">聯絡人姓名</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 20%; text-align: center;">醫療院所</th>
+                <th style="border: 1px solid #ddd; padding: 8px; background-color: #f2f2f2; width: 8%; text-align: center;">日期</th>
               </tr>
             </thead>
             <tbody>
-              ${NotPairListContentRows}
+              ${StoppedListContentRows}
             </tbody>
           </table>
         `;
 
         subject = `【幼兒專責醫師制度計畫通知】${StartDate}-${EndDate}幼兒專責醫師媒合平台申請案件報表`;
         html = `
-          <p>敬愛的衛生局夥伴您好：</p>
+          <p>敬愛的${HospName}夥伴您好：</p>
           <p>預約貴局轄內醫療院所之民眾於${StartDate}-${EndDate}期間使用衛生福利部「幼兒專責醫師媒合平台」之申請案報表如下，
              請至「幼兒專責醫師媒合平台」（路徑：衛生福利部官網-宣傳資料-幼兒專責醫師媒合平台）了解個案狀況，謝謝您！</p>
           
@@ -569,7 +563,8 @@ export class VerificationService {
           ${PenddingListContentHTML}
           <br>
           <p>四、比對民眾申請預約媒合醫療機構與實際被收案院所不一致之案件：</p>
-          ${NotPairListContentHTML}
+          ${StoppedListContentHTML}
+
           <br>
           <p>如有疑問，請洽系統客服人員或「優化兒童醫療照護計畫協調管理中心」窗口（聯絡資訊詳見「幼兒專責醫師媒合平台」首頁）。</p>
           <p><strong style="font-weight:bolder;">提醒：此信件為系統自動發送，請勿直接回覆<strong></p>

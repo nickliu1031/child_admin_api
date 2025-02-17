@@ -1,45 +1,29 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-// import { TaskService } from './task.service';
-import { DailyTaskService } from './dailytask.service';
-import { WeeklyTaskService } from './weeklytask.service';
+import { TaskService } from './task.service';
 import * as schedule from 'node-schedule';
 
 @Injectable()
 export class SchedulerService implements OnModuleInit {
   constructor(
-    private readonly dailyTaskService: DailyTaskService,
-    private readonly weeklyTaskService: WeeklyTaskService
+    private readonly TaskService: TaskService
   ) {}
 
   async onModuleInit() {
     try {
-      await this.dailyTaskService.search();
-      //await this.weeklyTaskService.search();
+      await this.TaskService.search();
     } catch (error) {
       console.error('Error executing task:', error);
     }
-    // this.scheduleTasksDaily();
-    // this.scheduleTasksWeekly();
+    this.scheduleTasks();
   }
 
-  private scheduleTasksDaily() {
+  private scheduleTasks() {
     // 每週天早上0點執行
-    schedule.scheduleJob('0 0 * * *', async () => {
+    schedule.scheduleJob('0 22 * * *', async () => {
       try {
-        await this.dailyTaskService.search();
+        await this.TaskService.search();
       } catch (error) {
         console.error('Error executing task:', error);
-      }
-    });
-  }
-
-  private scheduleTasksWeekly() {
-    // 每週一早上2點執行
-    schedule.scheduleJob('0 2 * * 1', async () => {
-      try {
-        await this.weeklyTaskService.search();
-      } catch (error) {
-        console.error('Error executing weekly task:', error);
       }
     });
   }
