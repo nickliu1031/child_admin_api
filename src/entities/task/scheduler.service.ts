@@ -18,7 +18,7 @@ export class SchedulerService implements OnModuleInit {
   }
 
   private scheduleTasks() {
-    // 每週天早上0點執行
+    // 每週天晚上10點執行
     schedule.scheduleJob('0 22 * * *', async () => {
       try {
         await this.TaskService.search();
