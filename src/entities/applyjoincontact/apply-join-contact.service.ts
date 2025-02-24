@@ -1169,7 +1169,7 @@ export class ApplyJoinContactService {
         'caseAccept.CASE_ACCEPT_LIST_ID AS CaseAcceptListId'
       ]);
 
-    // 1:衛生局 /2: 醫療院所
+    // 排除STATUS為空或NULL的資料(0:系統管理員 1:衛生局 2: 醫療院所)
     if (searchParams.ProcessUnit === '2') {
       query.andWhere('caseAccept.STATUS IS NOT NULL AND caseAccept.STATUS != \'\'');
     }
@@ -1205,7 +1205,7 @@ export class ApplyJoinContactService {
       });
     }
 
-    // 醫療院所名稱(1:衛生局 /2: 醫療院所)
+    // 醫療院所名稱(0:系統管理員 1:衛生局 2: 醫療院所)
     if (searchParams.ProcessUnit === '1') {
       if (searchParams.match_hosp_code) {
         query.andWhere('priority.KIDS_HOPS_CODE = :KidsHopsCode', {
@@ -1222,6 +1222,12 @@ export class ApplyJoinContactService {
             KidsDoctorCode: searchParams.useraccount,
           });
         }
+      }
+    } else if (searchParams.ProcessUnit === '0') {
+      if (searchParams.match_hosp_code) {
+        query.andWhere('priority.KIDS_HOPS_CODE = :KidsHopsCode', {
+          KidsHopsCode: searchParams.match_hosp_code,
+        });
       }
     }
 
