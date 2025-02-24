@@ -34,8 +34,7 @@ export class AccountService {
     pass: string,
   ): Promise<{ 
     useraccount: number; 
-    //PASSWORD_SALT: string; 
-    //PASSWORD_HASH: string; 
+    unit_id: number;
     priorityHospcode: string; 
     TransferHospsName: string; 
     priorityCitycode: string; 
@@ -52,6 +51,7 @@ export class AccountService {
       .select([
         'account.USERNAME AS useraccount',
         'account.C_NAME AS username',
+        'account.UNIT_ID AS unit_id',
         'hospitalOrgan.OrganCode AS priorityHospcode',
         'hospitalOrgan.OrganName AS TransferHospsName',
         'hospitalOrgan.OrganCityCode AS priorityCitycode',
@@ -93,10 +93,7 @@ export class AccountService {
   async validateUser(username: string, password: string): Promise<any> {
     const user = await this.findByUsername(username, password);
     if (user) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { 
-        //PASSWORD_HASH, 
-        //PASSWORD_SALT, 
         ...result } = user;
       return result;
     }

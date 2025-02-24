@@ -21,6 +21,7 @@ export class AuthService {
     return {
       useraccount: user.useraccount,
       username: user.username,
+      unit_id: user.unit_id,
       priorityHospcode: user.priorityHospcode,
       TransferHospsName: user.TransferHospsName,
       priorityCitycode: user.priorityCitycode,

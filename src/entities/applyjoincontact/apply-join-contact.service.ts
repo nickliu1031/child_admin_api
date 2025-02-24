@@ -506,6 +506,7 @@ export class ApplyJoinContactService {
       contactName: mainApplyData.ContactName,
       momNationality: mainApplyData.MomNationality,
       momIdno: mainApplyData.Kidmontherid,
+      contactIdno: mainApplyData.ContactIdno,
       contactTel: mainApplyData.ContactTel,
       contactTelVerify: mainApplyData.ContactTelVerify,
       contactEmail: mainApplyData.ContacteMail,
@@ -1246,7 +1247,7 @@ export class ApplyJoinContactService {
       });
     }
 
-    // 家長身份證字號
+    // 聯絡人證字號
     if (searchParams.parents_idno) {
       query.andWhere('apply.ContactIdno = :ContactIdno', {
         ContactIdno: searchParams.parents_idno,
@@ -1293,6 +1294,34 @@ export class ApplyJoinContactService {
     if (searchParams.case_kind && searchParams.case_kind.length > 0) {
       query.andWhere('apply.caseType IN (:...case_kind)', {
         case_kind: searchParams.case_kind ,
+      });
+    }
+
+    // 聯絡人電話
+    if (searchParams.contact_tel) {
+      query.andWhere('apply.ContactTel = :ContactTel', {
+        ContactTel: searchParams.contact_tel ,
+      });
+    }
+
+    // 聯絡人信箱
+    if (searchParams.contact_email) {
+      query.andWhere('apply.ContacteMail = :ContacteMail', {
+        ContacteMail: searchParams.contact_email ,
+      });
+    }
+
+    // 媽媽身份證字號
+    if (searchParams.mom_id) {
+      query.andWhere('apply.MomIdno = :MomIdno', {
+        MomIdno: searchParams.mom_id,
+      });
+    }
+
+    // 幼兒身份證字號
+    if (searchParams.child_id) {
+      query.andWhere('apply.ChildIdno = :ChildIdno', {
+        ChildIdno: searchParams.child_id,
       });
     }
 
@@ -1452,6 +1481,203 @@ export class ApplyJoinContactService {
 
   // 醫療院所/衛生局回寫
   async updateApplyJoinContactCaseAcceptList(
+    data: any,
+  ): Promise<void> {
+
+    // 找出 ApplyJoinContact 對應的 Sno
+    const applyJoinContact = await this.applyJoinContactRepository.findOneBy({
+      ContacCaseNO: data.ContacCaseNO,
+    });
+
+    if (!applyJoinContact) {
+      throw new Error(`找不到案 ${data.ContacCaseNO} .`);
+    }
+
+    const existingPriorityList = await this.PriorityListRepository.findOneBy({
+      APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+      KIDS_HOPS_CODE: data.hosp_code,
+      KIDS_DOCTOR_CODE: data.childDoc,
+      ...(data.appli_childDoc ? { SEQ: 4 } : {}),     
+    });
+
+    if (!existingPriorityList) {
+      throw new Error(`找不到案 ${data.ContacCaseNO} .`);
+    }
+
+    // 計算 caseAcceptList 的 VERSION
+    const existingCaseAcceptList = await this.caseAcceptListRepository.findOneBy({
+      PRIORITY_LIST_ID: existingPriorityList.PRIORITY_LIST_ID,
+    });
+
+    const newVersion = existingCaseAcceptList ? existingCaseAcceptList.VERSION + 1 : 1;
+
+    const account = await this.accountRepository.findOneBy({
+      USERNAME: data.useraccount,      
+    });
+
+    if (!account) {
+      throw new Error(`Account with USERNAME ${data.childDoc} not found.`);
+    }
+
+    const createdBy = account.ACCOUNT_ID;
+    const modifyUser = account.C_NAME;
+
+    const CaseAcceptListData: any = {
+      VERSION: newVersion,
+      //CREATED_BY: createdBy,
+      //DATE_CREATED: new Date(),
+      LAST_UPDATED_BY: createdBy,
+      LAST_UPDATED: new Date(),
+      APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+      PRIORITY_LIST_ID: existingPriorityList.PRIORITY_LIST_ID,
+      STATUS: data.application_status, // CASE_ACCEPT_LIST_STATUS
+      STATUS_OTHER: data.newRejectionReasonDesc || null
+    }
+
+    // 儲存資料至 CaseAcceptList 表
+    await this.caseAcceptListRepository.update(
+      {
+        PRIORITY_LIST_ID: existingCaseAcceptList.PRIORITY_LIST_ID,
+        APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+      },
+      {
+        ...CaseAcceptListData,
+      },
+    );
+
+    if (data.unit_id === 0) {
+      const ApplyJoinContactData: any = {
+        ModifyDT: new Date(),
+        ModifyUser: modifyUser,
+        ContactName: data.contactName,
+        ContactTel: data.contactTel,
+        ContacteMail: data.contactEmail,
+        KidsBD: data.childBirthDate,
+        ChildBrDt: data.ChildBrDt,
+        LivingCityCode: data.livingCityCode,
+        LivingAreaCode: data.livingAreaCode,
+        LivingAdress: data.livingAdress,
+        RegCityCode: data.regCityCode,
+        RegAreaCode: data.regAreaCode,
+        RegAddress: data.regAddress,
+        ChildName: data.childName,
+        ChildIdno: data.childId,
+        parity: data.parity,
+        parity_num: data.parity_num,
+        isborn: data.isborn,
+      }
+
+      Object.entries(ApplyJoinContactData).forEach(([key, value]) => {
+        if (value === undefined) {
+            ApplyJoinContactData[key] = null;
+        }
+      });
+
+      // 儲存資料至 ApplyJoinContact 表
+      await this.applyJoinContactRepository.update(
+        {
+          Sno: existingCaseAcceptList.APPLY_JOIN_CONTACT_ID,
+        },
+        {
+          ...ApplyJoinContactData,
+        }
+      );
+    }
+
+    if (data.application_status === '3') { // 同意收案
+      const ApplyJoinContactData: any = {
+        ModifyDT: new Date(),
+      }
+      // 儲存資料至 ApplyJoinContact 表
+      await this.applyJoinContactRepository.update(
+        {
+          Sno: existingCaseAcceptList.APPLY_JOIN_CONTACT_ID,
+        },
+        {
+          ...ApplyJoinContactData,
+        }
+      );
+
+      if (existingPriorityList.SEQ === 4) {
+        const PriorityListData: any = {
+          LAST_UPDATED: new Date(),    
+          KIDS_HOPS_CODE: data.appli_hosp_code,
+          KIDS_HOPS_NAME: data.appli_hosp_name,
+          KIDS_DOCTOR_CODE: data.appli_childDoc,
+          KIDS_DOCTOR_NAME: data.appli_doc_name,
+        }
+        // 儲存資料至 PriorityList 表
+        await this.PriorityListRepository.update(
+          {
+            PRIORITY_LIST_ID: existingPriorityList.PRIORITY_LIST_ID,
+          },
+          {
+            ...PriorityListData,
+          }
+        );
+      }
+    } else if (data.application_status === '4') { // 不同意收案，換下一家意願診所
+      // 找出下一家
+      const SEQNumber = existingPriorityList?.SEQ + 1;
+      if (SEQNumber) {
+
+        const existingPriorityList = await this.PriorityListRepository.findOneBy({
+          APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+          SEQ: SEQNumber,
+        });
+
+        if (existingPriorityList) {
+          await this.caseAcceptListRepository.update(
+            {
+              PRIORITY_LIST_ID: existingPriorityList.PRIORITY_LIST_ID,
+              APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+            },
+            {
+              STATUS: '1' //CASE_ACCEPT_LIST_STATUS
+            },
+          );
+        } else {
+          // 沒有下一家 > 新增一筆資料待衛生局媒合          
+          // 儲存 PriorityList
+          const priorityListData: Partial<PriorityList> = {
+            VERSION: 1,
+            CREATED_BY: 1,  //由民眾端寫入都帶入1使用者
+            DATE_CREATED: new Date(),
+            LAST_UPDATED_BY: 1,  //由民眾端寫入都帶入1使用者
+            LAST_UPDATED: new Date(),
+            APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+            KIDS_HOPS_CODE: data.appli_hosp_code,
+            KIDS_HOPS_NAME: data.appli_hosp_name,
+            KIDS_DOCTOR_CODE: data.appli_childDoc,
+            KIDS_DOCTOR_NAME: data.appli_doc_name,
+            SEQ: 4, // Plan 的順序 (1, 2, 3) 4:衛生局媒合
+          };
+
+          const savedPriorityList = await this.PriorityListRepository.save(priorityListData);
+
+          // 儲存 CASE_ACCEPT_LIST
+          const caseAcceptListData: Partial<CaseAcceptList> = {
+            VERSION: 1,
+            CREATED_BY: 1,
+            DATE_CREATED: new Date(),
+            LAST_UPDATED_BY: 1,
+            LAST_UPDATED: new Date(),
+            APPLY_JOIN_CONTACT_ID: savedPriorityList.APPLY_JOIN_CONTACT_ID,
+            PRIORITY_LIST_ID: savedPriorityList.PRIORITY_LIST_ID,
+            STATUS: '5', //CASE_ACCEPT_LIST_STATUS 5:待衛生局媒合
+            STATUS_OTHER: null,
+            CREATED_BY_HEALTH: false,
+          };
+
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const savedcaseAcceptListData = await this.caseAcceptListRepository.save(caseAcceptListData);
+        }
+      }
+    }
+  }
+
+  // 修改家長申請資料
+  async updateApplyJoinContactData(
     data: any,
   ): Promise<void> {
 
