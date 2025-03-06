@@ -14,6 +14,9 @@ import { VerificationModule } from './entities/verification/verification.module'
 import { VerificationService } from './entities/verification/verification.service';
 import { AuthModule } from './auth/auth.module'; // 匯入 AuthModule
 import { QADataModule } from './entities/qadata/qadata.module';
+import { TaskModule } from './entities/task/task.module';
+import { NewsModule } from './entities/news/news.module';
+
 //Proxy 暫未使用
 import { ProxyController } from './proxy.controller';
 import { ProxyService } from './proxy.service';
@@ -56,8 +59,6 @@ import { Child } from './entities/old_db/entity/child.entity';
 import { MedicalInstitution } from './entities/old_db/entity/medicalinstitution.entity';
 import { OldDbService } from './entities/old_db/old_db.service';
 
-//排程
-import { TaskModule } from './entities/task/task.module';
 
 @Module({
 })
@@ -156,6 +157,7 @@ export class AppModule {
         AuthModule,
         QADataModule,
         TaskModule,
+        NewsModule
       ],
       controllers: [
         ProxyController,

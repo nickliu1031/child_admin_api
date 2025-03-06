@@ -3,41 +3,41 @@ import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
 @Entity('NEWS')
 export class News {
   @PrimaryGeneratedColumn('increment')
-  newsId: number;
+  NEWS_ID: number;
 
   @Column({ type: 'numeric', precision: 5, scale: 0 })
-  version: number;
+  VERSION: number;
 
   @Column({ type: 'nvarchar', length: 50 })
-  createdBy: string;
+  CREATED_BY: string;
 
   @Column({ type: 'datetime' })
-  dateCreated: Date;
+  DATE_CREATED: Date;
 
   @Column({ type: 'nvarchar', length: 50 })
-  lastUpdatedBy: string;
+  LAST_UPDATED_BY: string;
 
   @Column({ type: 'datetime' })
-  lastUpdated: Date;
+  LAST_UPDATED: Date;
 
   @Column({ type: 'nvarchar', length: 20 })
-  title: string;
+  TITLE: string;
 
   @Column({ type: 'nvarchar', length: 'max' })
-  content: string;
+  CONTENT: string;
 
   @Column({ type: 'datetime' })
-  stDt: Date;
+  ST_DT: Date;
 
   @Column({ type: 'datetime' })
-  edDt: Date;
+  ED_DT: Date;
 
   @Column({ type: 'nvarchar', length: 20 })
-  classCode: string;
+  CLASS_CODE: string;
 
   @Column({ type: 'varchar', length: 1 })
-  isTop: string;
+  ISTOP: string;
 
   @Column({ type: 'varchar', length: 1 })
-  isShow: string;
+  ISSHOW: string;
 }

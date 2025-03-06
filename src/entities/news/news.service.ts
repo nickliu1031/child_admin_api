@@ -20,7 +20,7 @@ export class NewsService {
   }
 
   async findOne(newsId: number): Promise<News> {
-    return this.newsRepository.findOneBy({ newsId });
+    return this.newsRepository.findOneBy({ NEWS_ID: newsId });
   }
 
   async search(searchParams: any) {
