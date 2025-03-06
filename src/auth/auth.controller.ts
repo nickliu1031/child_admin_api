@@ -23,6 +23,28 @@ export class AuthController {
     return this.authService.login(user);
   }
 
+  // @Post('logout')
+  // async logout(@Session() session: Record<string, any>) {
+  //   // 檢查是否存在有效的 Session
+  //   if (session.user) {
+  //     try {
+  //       // 使用 await 等待 session 銷毀完成
+  //       await new Promise<void>((resolve, reject) => {
+  //         session.destroy((err) => {
+  //           if (err) {
+  //             reject(new Error('Failed to destroy session'));
+  //           } else {
+  //             resolve();
+  //           }
+  //         });
+  //       });
+  //     } catch (err) {
+  //       throw new Error('登出失敗: ' + err.message);
+  //     }
+  //   }
+  //   return { message: '登出成功' };
+  // }
+
   @Post('logout')
   async logout(@Session() session: Record<string, any>) {
     // 檢查是否存在有效的 Session

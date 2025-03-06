@@ -3,18 +3,23 @@ import { CaptchaService } from './captcha.service';
 
 @Controller('captcha')
 export class CaptchaController {
-  constructor(private readonly captchaService: CaptchaService) {}
+  constructor(private readonly captchaService: CaptchaService) { }
 
   @Get()
   getCaptcha(@Session() session: Record<string, any>) {
     const captcha = this.captchaService.generateCaptcha();
     // 儲存到 session
     session.captcha = captcha.text;
-    
-    return {
-      imageUrl: captcha.imageUrl,
-      token: captcha.text  // 維持與前端相容
-    };
+
+    return new Promise((resolve, reject) => {
+      session.save((err) => {
+        if (err) reject(err);
+        else resolve({
+          imageUrl: captcha.imageUrl,
+          token: captcha.text
+        });
+      });
+    });
   }
 
   @Post('validate')
@@ -23,7 +28,7 @@ export class CaptchaController {
     @Body() body: { input: string; token: string }
   ) {
     const sessionCaptcha = session.captcha;
-    
+
     if (!sessionCaptcha) {
       return { valid: false, message: '驗證碼已過期' };
     }
