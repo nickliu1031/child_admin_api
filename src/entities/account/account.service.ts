@@ -15,7 +15,7 @@ export class AccountService {
     @InjectRepository(VerificationCodeLog)
     private verificaioncodelogRepository: Repository<VerificationCodeLog>,
     private readonly mailerService: MailerService, // 使用 NestJS 的 MailerService 發送郵件
-  ) {}
+  ) { }
 
   async findAll(): Promise<Account[]> {
     return this.accountRepository.find();
@@ -32,15 +32,15 @@ export class AccountService {
   async findByUsername(
     username: string,
     pass: string,
-  ): Promise<{ 
-    useraccount: number; 
+  ): Promise<{
+    useraccount: number;
     unit_id: number;
-    priorityHospcode: string; 
-    TransferHospsName: string; 
-    priorityCitycode: string; 
+    priorityHospcode: string;
+    TransferHospsName: string;
+    priorityCitycode: string;
     priorityAreacode: string;
     ProcessUnit: string;
-   } | undefined> {
+  } | undefined> {
     return this.accountRepository
       .createQueryBuilder('account')
       .leftJoin(
@@ -68,8 +68,8 @@ export class AccountService {
       .createQueryBuilder('account')
       .select([
         'account.account_id',
-        'account.username', 
-        'account.c_Name', 
+        'account.username',
+        'account.c_Name',
         'account.email',
         'account.unit_id'
       ]);
@@ -90,10 +90,82 @@ export class AccountService {
     return result;
   }
 
+  async searchby(searchParams: any) {
+    const query = this.accountRepository
+      .createQueryBuilder('account')
+      .select([
+        'account.account_id',
+        'account.unit_id',
+        'account.username',
+        'account.c_name',
+        'account.idno',
+        'account.email',
+        'account.cellphone',
+        'account.date_created',
+        'account.last_updated',
+      ]);
+
+    if (searchParams.username) {
+      query.andWhere('account.username = :username', {
+        username: searchParams.username,
+      });
+    }
+
+    if (searchParams.c_name) {
+      query.andWhere('account.c_name = :c_name', {
+        c_name: searchParams.c_name,
+      });
+    }
+
+    if (searchParams.idno) {
+      query.andWhere('account.idno = :idno', {
+        idno: searchParams.idno,
+      });
+    }
+
+    if (searchParams.email) {
+      query.andWhere('account.email = :email', {
+        email: searchParams.email,
+      });
+    }
+
+    if (searchParams.cellphone) {
+      query.andWhere('account.cellphone = :cellphone', {
+        cellphone: searchParams.cellphone,
+      });
+    }
+
+    if (searchParams.date_created_sdate && searchParams.date_created_edate) {
+      query.andWhere(`
+          CAST(account.DATE_CREATED AS datetime) >= DATEADD(HOUR, 8, :date_created_sdate) AND 
+          CAST(account.DATE_CREATED AS datetime) < DATEADD(DAY, 1, DATEADD(HOUR, 8, :date_created_edate))
+      `);
+      query.setParameters({
+        date_created_sdate: searchParams.date_created_sdate,
+        date_created_edate: searchParams.date_created_edate
+      });
+    }
+    
+    if (searchParams.last_updated_sdate && searchParams.last_updated_ddate) {
+      query.andWhere(`
+          CAST(account.LAST_UPDATED AS datetime) >= DATEADD(HOUR, 8, :last_updated_sdate) AND 
+          CAST(account.LAST_UPDATED AS datetime) < DATEADD(DAY, 1, DATEADD(HOUR, 8, :last_updated_ddate))
+      `);
+      query.setParameters({
+        last_updated_sdate: searchParams.last_updated_sdate,
+        last_updated_ddate: searchParams.last_updated_ddate
+      });
+    }
+    
+
+    const result = await query.getRawMany();
+    return result;
+  }
+
   async validateUser(username: string, password: string): Promise<any> {
     const user = await this.findByUsername(username, password);
     if (user) {
-      const { 
+      const {
         ...result } = user;
       return result;
     }
@@ -109,7 +181,7 @@ export class AccountService {
     }
 
     const salt = await bcrypt.genSalt();
-  
+
     account.PASSWORD_HASH = password;
     account.PASSWORD_SALT = salt;
     account.LAST_UPDATED = new Date();
@@ -123,7 +195,7 @@ export class AccountService {
   }
 
   // 發送信箱密碼變更驗證碼
-  async sendVerificationCode(username: string){
+  async sendVerificationCode(username: string) {
     const account = await this.findFirst(username);
 
     if (!account) {
@@ -146,7 +218,7 @@ export class AccountService {
         text: `您的 幼兒專責系統 帳號驗證碼是：${verificationCode}，此信件認證碼將於10分鐘後失效，敬請儘速完成登入密碼變更作業。此為系統自動發送，請勿直接回覆。 `,
       });
     }
-    
+
   }
 
   // 檢查驗證碼是否在有效期內
@@ -179,5 +251,5 @@ export class AccountService {
       throw new BadRequestException('Email驗證碼已過期');
     }
   }
-    
+
 }

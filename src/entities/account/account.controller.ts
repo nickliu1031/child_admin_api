@@ -24,6 +24,11 @@ export class AccountController {
     return this.accountService.search(searchParams);
   }
 
+  @Get('searchby')
+  async searchby(@Query() searchParams: any) {
+    return this.accountService.searchby(searchParams);
+  }
+
   //第一次登入檢核
   @Post('check-first-login')
   async checkFirstLogin(@Body() { username }: { username: string }) {
