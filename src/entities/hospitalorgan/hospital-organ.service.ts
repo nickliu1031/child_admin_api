@@ -3,7 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { HospitalOrgan } from './hospital-organ.entity';
 import { HospitalDoctor } from './HospitalDoctor.entity';
-import { Account } from '../account/account.entity';
+import { CityArea } from '../cityarea/cityarea.entity';
+import { OrganLevel } from '../OrganLevel/OrganLevel.entity';
 
 @Injectable()
 export class HospitalOrganService {
@@ -13,7 +14,13 @@ export class HospitalOrganService {
 
     @InjectRepository(HospitalDoctor)
     private HospitalDoctorRepository: Repository<HospitalDoctor>,
-  ) {}
+
+    @InjectRepository(CityArea)
+    private CityAreaRepository: Repository<CityArea>,
+
+    @InjectRepository(OrganLevel)
+    private OrganLevelRepository: Repository<OrganLevel>,
+  ) { }
 
   // 取得所有 HospitalOrgan
   async findAll(): Promise<HospitalOrgan[]> {
@@ -41,18 +48,102 @@ export class HospitalOrganService {
     const hosp_code = data_import.hosp_code;
 
     const result = await this.HospitalDoctorRepository
-        .createQueryBuilder('hospitalDoctor')
-        .leftJoinAndSelect('ACCOUNT', 'account', 'account.USERNAME = hospitalDoctor.account')
-        .select([
-            'hospitalDoctor.account as account',
-            'hospitalDoctor.doctorName as doctorName', 
-            'hospitalDoctor.HospitalDoctorId as HospitalDoctorId',
-            'hospitalDoctor.oldId as oldId', 
-            'hospitalDoctor.OrganCode as OrganCode', 
-            'account.EMAIL as email'  
-        ])
-        .where('hospitalDoctor.OrganCode = :hosp_code', { hosp_code })
-        .getRawMany();    
+      .createQueryBuilder('hospital')
+      .leftJoinAndSelect(
+        'ACCOUNT', 
+        'account', 
+        'account.USERNAME = hospital.account'
+      )
+      .select([
+        'hospital.account as account',
+        'hospital.doctorName as doctorName',
+        'hospital.HospitalDoctorId as HospitalDoctorId',
+        'hospital.oldId as oldId',
+        'hospital.OrganCode as OrganCode',
+        'account.EMAIL as email'
+      ])
+      .where('hospital.OrganCode = :hosp_code', { hosp_code })
+      .getRawMany();
+    return result;
+  }
+
+  async search_by(searchParams: any) {
+    const query = this.hospitalOrganRepository
+      .createQueryBuilder('organ')
+      .leftJoinAndSelect(
+        'CODE_DTL', 'code',
+        'organ.OrganRole = code.CODE_NO AND code.CODE_ID = :codeId',
+        { codeId: 'ORGANIZATION_TYPE' },
+      )
+      .select([
+        'organ.OrganCode AS OrganCode',
+        'organ.OrganName AS OrganName',
+        'organ.OrganShortName AS OrganShortName',
+        'organ.OrganTel AS OrganTel',
+        'organ.OrganContactEmail AS OrganContactEmail', //聯絡人信箱
+        'organ.OrganCityCode AS OrganCityCode',
+        'organ.OrganAreaCode AS OrganAreaCode',
+        'code.CODE_DTL_DESC AS OrganType',
+        'organ.OrganAddress AS OrganAddress',
+        'organ.ContactName AS ContactName',
+        'organ.ContactJobTitle AS ContactJobTitle',
+        'organ.OrganContactTel AS OrganContactTel',
+        'organ.IsMedicalInstitutionMail AS OrganEmail', //單位信箱
+        'organ.OrganStatus AS OrganStatus',
+        'organ.OrganLevel AS OrganLevel',
+        'organ.OrganRole AS OrganRole',
+        'organ.OwnerPName AS OwnerPName',
+        'organ.OwnerPJobTitle AS OwnerPJobTitle',
+        'organ.PreProcess AS PreProcess',
+        'organ.PreCancel AS PreCancel',
+        'organ.QualStartDate AS QualStartDate',
+        'organ.QualEndDate AS QualEndDate',
+        // 'organ.WebsiteLink AS WebsiteLink', //後續再加欄位
+        'organ.ModifyUser AS ModifyUser',
+        'organ.ModifyDT AS ModifyDT',
+        'organ.ModifyUser AS CreateUser', //後續再加欄位
+        'organ.CreateDT AS CreateDT',
+
+      ]);
+
+    if (searchParams.OrganName) {
+      query.andWhere('organ.OrganName = :OrganName', {
+        OrganName: searchParams.OrganName.trim(),
+      });
+    }
+
+    if (searchParams.OrganCode) {
+      query.andWhere('organ.OrganCode = :OrganCode', {
+        OrganCode: searchParams.OrganCode.trim(),
+      });
+    }
+
+    if (searchParams.city_area_a) {
+      query.andWhere('organ.OrganCityCode = :OrganCityCode', {
+        OrganCityCode: searchParams.city_area_a.trim(),
+      });
+    }
+
+    if (searchParams.city_area_b) {
+      query.andWhere('organ.OrganAreaCode = :OrganAreaCode', {
+        OrganAreaCode: searchParams.city_area_b.trim(),
+      });
+    }
+
+    if (searchParams.ContactName) {
+      query.andWhere('organ.ContactName = :ContactName', {
+        ContactName: searchParams.ContactName.trim(),
+      });
+    }
+
+    if (searchParams.OrganEmail) {
+      query.andWhere('organ.IsMedicalInstitutionMail = :OrganEmail', {
+        OrganEmail: searchParams.OrganEmail.trim(),
+      });
+    }
+
+
+    const result = await query.getRawMany();
     return result;
   }
 }

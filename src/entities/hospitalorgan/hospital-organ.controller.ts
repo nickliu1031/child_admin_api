@@ -30,6 +30,10 @@ export class HospitalOrganController {
     return this.hospitalOrganService.data_get_host_list(data_import);
   }
 
+  @Get('search_by')
+  async search_by(@Query() searchParams: any) {
+    return this.hospitalOrganService.search_by(searchParams);
+  }
 
   @Get('host_doc')
   async get_host_doc(

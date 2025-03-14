@@ -53,8 +53,8 @@ export class HospitalOrgan {
   @Column({ type: 'nvarchar', length: 500, nullable: true })
   OrganContactOther: string;
 
-  @Column({ type: 'bit', nullable: true })
-  OrganStatus: boolean;
+  @Column({ type: 'char', length: 1, nullable: true })
+  OrganStatus: string;
 
   @Column({ type: 'nvarchar', length: 200, nullable: true })
   ContactDoctorMail: string;
