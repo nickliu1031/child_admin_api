@@ -7,7 +7,7 @@ import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
 import { FormsHead } from '../old_db/entity/formshead.entity';
 import { Account } from '../account/account.entity';
 import * as crypto from 'crypto';
-import { Not, IsNull } from 'typeorm';
+import { IsNull } from 'typeorm';
 
 @Injectable()
 export class ApplyJoinContactService {
@@ -1011,6 +1011,7 @@ export class ApplyJoinContactService {
 
   // 後台管理查詢清單
   async search(searchParams: any) {
+    console.log('searchParams:', JSON.stringify(searchParams));
     const query = this.applyJoinContactRepository
       .createQueryBuilder('apply')
       .leftJoin(
@@ -1214,6 +1215,7 @@ export class ApplyJoinContactService {
       });
     }
 
+    
     // 收案狀態
     if (searchParams.ccase_status && searchParams.ccase_status.length > 0) {
       query.andWhere('caseAccept.STATUS IN (:...ccase_status)', {

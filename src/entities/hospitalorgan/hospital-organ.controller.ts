@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, Post, Body } from '@nestjs/common';
 import { HospitalOrganService } from './hospital-organ.service';
 import { HospitalOrgan } from './hospital-organ.entity';
 
@@ -30,8 +30,8 @@ export class HospitalOrganController {
     return this.hospitalOrganService.data_get_host_list(data_import);
   }
 
-  @Get('search_by')
-  async search_by(@Query() searchParams: any) {
+  @Post('search_by')
+  async search_by(@Body() searchParams: any) {
     return this.hospitalOrganService.search_by(searchParams);
   }
 

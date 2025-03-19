@@ -36,7 +36,6 @@ import { CityArea } from './entities/cityarea/cityarea.entity';
 import { CodeDtl } from './entities/codedtl/code-dtl.entity';
 import { HealthPromotion } from './entities/healthPromotion/health-promotion.entity';
 import { HealthWeb } from './entities/healthWeb/health-web.entity';
-import { OrganLevel } from './entities/OrganLevel/OrganLevel.entity';
 import { HospitalOrgan } from './entities/hospitalorgan/hospital-organ.entity';
 import { HospitalDoctor } from './entities/hospitalorgan/HospitalDoctor.entity';
 import { KidsCaseBase } from './entities/kidsCaseBase/kids-case-base.entity';
@@ -117,7 +116,6 @@ export class AppModule {
                 CodeDtl,
                 HealthPromotion,
                 HealthWeb,
-                OrganLevel,
                 HospitalOrgan,
                 HospitalDoctor,
                 KidsCaseBase,
