@@ -41,6 +41,9 @@ export class HospitalOrgan {
   @Column({ type: 'nvarchar', length: 200, nullable: true })
   ContactName: string;
 
+  @Column({ type: 'nvarchar', length: 600, nullable: true })
+  ContactEmail: string;
+
   @Column({ type: 'nvarchar', length: 100, nullable: true })
   ContactJobTitle: string;
 
@@ -134,9 +137,15 @@ export class HospitalOrgan {
   @Column({ type: 'datetime2', nullable: true })
   CreateDT: Date;
 
+  @Column({ type: 'nvarchar', length: 20, nullable: true })
+  CreateUser: string;
+
   @Column({ type: 'datetime2', nullable: true })
   ModifyDT: Date;
 
   @Column({ type: 'nvarchar', length: 20, nullable: true })
   ModifyUser: string;
+
+  @Column({ type: 'nvarchar', length: 500, nullable: true })
+  WebsiteLink: string;
 }
