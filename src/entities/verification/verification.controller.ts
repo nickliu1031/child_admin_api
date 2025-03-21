@@ -1,6 +1,5 @@
 import { Controller, Post, Body, BadRequestException } from '@nestjs/common';
 import { VerificationService } from './verification.service';
-import { ApplyJoinContact } from '../../entities/applyjoincontact/apply-join-contact.entity';
 import { ApplyJoinContactService } from '../applyjoincontact/apply-join-contact.service';
 
 @Controller('verification')

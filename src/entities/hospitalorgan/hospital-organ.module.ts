@@ -5,6 +5,7 @@ import { HospitalDoctor } from './HospitalDoctor.entity';
 import { HospitalOrganService } from './hospital-organ.service';
 import { HospitalOrganController } from './hospital-organ.controller';
 import { CityArea } from '../cityarea/cityarea.entity';
+import { CityAreaService } from '../cityarea/cityarea.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([
@@ -12,8 +13,9 @@ import { CityArea } from '../cityarea/cityarea.entity';
     HospitalDoctor,
     CityArea,
   ])],
-  providers: [HospitalOrganService],
+  providers: [HospitalOrganService, CityAreaService],
   controllers: [HospitalOrganController],
+  exports: [CityAreaService],
 })
 export class HospitalOrganModule {}
 

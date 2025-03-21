@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Post, Body } from '@nestjs/common';
+import { Controller, Get, Query, Post, Body, BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { HospitalOrganService } from './hospital-organ.service';
 import { HospitalOrgan } from './hospital-organ.entity';
 
@@ -41,5 +41,48 @@ export class HospitalOrganController {
   ): Promise<any[]> {
     const data_import = { hosp_code: hosp_code };
     return this.hospitalOrganService.data_get_host_doc(data_import);
+  }
+
+  @Post('submit')
+  async onSubmit(@Body() data: any): Promise<{ OrganCode: string }> {
+    try {
+      // 檢查必填欄位
+      const requiredFields = [
+        'OrganCode',
+        'ContactName',
+        'OrganName',
+        'ContactJobTitle',
+        'OrganShortName',
+        'OrganContactTel',
+        'OrganTel',
+        'ContactEmail',
+        'OrganContactEmail',
+        'OrganLevel',
+        'OrganCityCode',
+        'OrganAreaCode',
+        'OrganAddress',
+        'OrganStatus'
+      ];
+
+      for (const field of requiredFields) {
+        if (!data[field]) {
+          throw new BadRequestException(`缺少必填欄位: ${field}`);
+        }
+      }
+
+      // 呼叫服務並確保異步操作正確執行
+      await this.hospitalOrganService.saveHospitalOrganData(data);
+
+      // 修正點: 確保回傳 OrganCode
+      return { OrganCode: data.OrganCode };
+
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw error;
+      } else {
+        console.error('錯誤詳情:', error);
+        throw new InternalServerErrorException('提交資料失敗，請稍後重試');
+      }
+    }
   }
 }

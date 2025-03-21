@@ -3,15 +3,16 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { HospitalOrgan } from './hospital-organ.entity';
 import { HospitalDoctor } from './HospitalDoctor.entity';
+import { CityAreaService } from '../cityarea/cityarea.service';
 
 @Injectable()
 export class HospitalOrganService {
   constructor(
     @InjectRepository(HospitalOrgan)
     private hospitalOrganRepository: Repository<HospitalOrgan>,
-
     @InjectRepository(HospitalDoctor)
     private HospitalDoctorRepository: Repository<HospitalDoctor>,
+    private readonly cityAreaService: CityAreaService,
   ) { }
 
   // 取得所有 HospitalOrgan
@@ -63,7 +64,7 @@ export class HospitalOrganService {
     const query = this.hospitalOrganRepository
       .createQueryBuilder('organ')
       .leftJoinAndSelect(
-        'CODE_DTL', 
+        'CODE_DTL',
         'code',
         'organ.OrganRole = code.CODE_NO AND code.CODE_ID = :codeId',
         { codeId: 'ORGANIZATION_TYPE' },
@@ -73,20 +74,25 @@ export class HospitalOrganService {
         'account',
         'organ.ModifyUser = account.USERNAME'
       )
+      .leftJoin(
+        'ACCOUNT',
+        'account2',
+        'organ.CreateUser = account2.USERNAME'
+      )
       .select([
         'organ.OrganCode AS OrganCode',
         'organ.OrganName AS OrganName',
         'organ.OrganShortName AS OrganShortName',
         'organ.OrganTel AS OrganTel',
-        'organ.OrganContactEmail AS OrganContactEmail', //聯絡人信箱
+        'organ.OrganContactEmail AS OrganContactEmail', //單位信箱
         'organ.OrganCityCode AS OrganCityCode',
         'organ.OrganAreaCode AS OrganAreaCode',
         'organ.OrganAddress AS OrganAddress',
-        'code.CODE_DTL_DESC AS OrganType',        
+        'code.CODE_DTL_DESC AS OrganType',
         'organ.ContactName AS ContactName',
+        'organ.ContactEmail AS ContactEmail', //聯絡人信箱
         'organ.ContactJobTitle AS ContactJobTitle',
         'organ.OrganContactTel AS OrganContactTel',
-        'organ.IsMedicalInstitutionMail AS IsMedicalInstitutionMail', //單位信箱
         'organ.OrganStatus AS OrganStatus',
         'organ.OrganLevel AS OrganLevel',
         'organ.OrganRole AS OrganRole',
@@ -96,13 +102,13 @@ export class HospitalOrganService {
         'organ.PreCancel AS PreCancel',
         'organ.QualStartDate AS QualStartDate',
         'organ.QualEndDate AS QualEndDate',
-        // 'organ.WebsiteLink AS WebsiteLink', //後續再加欄位
+        'organ.WebsiteLink AS WebsiteLink',
         'organ.ModifyUser AS ModifyUser',
         'organ.ModifyDT AS ModifyDT',
-        'organ.ModifyUser AS CreateUser', //後續再加欄位
+        'organ.CreateUser AS CreateUser',
         'organ.CreateDT AS CreateDT',
         'account.C_NAME AS ModifyUserName',
-        'account.C_NAME AS CreateUserName',
+        'account2.C_NAME AS CreateUserName',
       ]);
 
     // 單位種類
@@ -149,7 +155,7 @@ export class HospitalOrganService {
 
     // 單位電子信箱
     if (searchParams.OrganEmail) {
-      query.andWhere('organ.IsMedicalInstitutionMail = :OrganEmail', {
+      query.andWhere('organ.OrganEmail = :OrganEmail', {
         OrganEmail: searchParams.OrganEmail.trim(),
       });
     }
@@ -157,5 +163,66 @@ export class HospitalOrganService {
 
     const result = await query.getRawMany();
     return result;
+  }
+
+  // 新增醫療機構資料
+  async saveHospitalOrganData(
+    data: any,
+  ): Promise<{ OrganCode: string }> {
+
+    // 格式化日期：確保儲存日期為 `YYYY-MM-DD` 格式
+    const QualStartDate = data.QualStartDate
+      ? this.formatDateToYyyyMmDd(new Date(data.QualStartDate))
+      : '';
+
+    const QualEndDate = data.QualEndDate
+      ? this.formatDateToYyyyMmDd(new Date(data.QualEndDate))
+      : '';
+
+    // 使用 CityAreaService 取得郵遞區號
+    const ZipCode = await this.cityAreaService.getZipCodeByCityAndArea(
+      data.OrganAreaCode
+    );
+
+    // 確保傳入資料的完整性
+    const completeData: any = {
+      ...data,
+      OrganCode2: data.OrganCode,
+      ZipCode,
+      ...(data.OwnerPName && { OwnerPName: data.OwnerPName }),
+      ...(data.PreCancel && { PreCancel: data.PreCancel }),
+      ...(data.PreProcess && { PreProcess: data.PreProcess }),
+      ...(data.WebsiteLink && { WebsiteLink: data.WebsiteLink }),
+      ...(QualStartDate && { QualStartDate }),
+      ...(QualEndDate && { QualEndDate }),
+    };
+
+    const existingRecord = await this.hospitalOrganRepository.findOne({
+      where: {
+        OrganCode: completeData.OrganCode,
+        OrganName: completeData.OrganName,
+      },
+    });
+
+    // 資料[變更]
+    if (existingRecord) {
+      completeData.ModifyDT = new Date();
+      await this.hospitalOrganRepository.update(existingRecord.OrganSno, completeData);
+    // 資料[新增]
+    } else {
+      completeData.CreateDT = new Date();
+      completeData.ModifyDT = new Date();
+      completeData.CreateUser = data.ModifyUser;
+      await this.hospitalOrganRepository.save(completeData);
+    }
+
+    return { OrganCode: data.OrganCode };
+  }
+
+  private formatDateToYyyyMmDd(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0'); // 月份從 0 開始
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 }
