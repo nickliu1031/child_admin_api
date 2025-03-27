@@ -79,7 +79,13 @@ export class HospitalOrganService {
         'account2',
         'organ.CreateUser = account2.USERNAME'
       )
+      .leftJoin(
+        'ACCOUNT',
+        'account3',
+        "organ.OrganSno = account3.UNIT_ID AND account3.ROLE_TYPE NOT IN ('4', '6', '7')" //排除醫師與個管員
+      )
       .select([
+        'organ.OrganSno AS OrganSno',
         'organ.OrganCode AS OrganCode',
         'organ.OrganName AS OrganName',
         'organ.OrganShortName AS OrganShortName',
@@ -109,6 +115,7 @@ export class HospitalOrganService {
         'organ.CreateDT AS CreateDT',
         'account.C_NAME AS ModifyUserName',
         'account2.C_NAME AS CreateUserName',
+        'account3.USERNAME AS UserName',
       ]);
 
     // 單位種類
@@ -207,7 +214,11 @@ export class HospitalOrganService {
     // 資料[變更]
     if (existingRecord) {
       completeData.ModifyDT = new Date();
-      await this.hospitalOrganRepository.update(existingRecord.OrganSno, completeData);
+      if (!existingRecord.CreateUser) {
+        completeData.CreateUser = data.ModifyUser;
+        completeData.CreateDT = new Date();
+      }
+      await this.hospitalOrganRepository.update(existingRecord.OrganSno, completeData);      
     // 資料[新增]
     } else {
       completeData.CreateDT = new Date();
@@ -218,6 +229,41 @@ export class HospitalOrganService {
 
     return { OrganCode: data.OrganCode };
   }
+
+  // 變更單位狀態
+  async changeHospitalOrganStatus(
+    data: { OrganCode: string; OrganName: string; OrganStatus: string; ModifyUser: string }
+  ): Promise<{ OrganCode: string }> {
+    
+    // 確保傳入資料的完整性，這裡只更新 OrganStatus、ModifyUser 和 ModifyDT
+    const completeData: any = {
+      OrganStatus: data.OrganStatus,
+      ModifyUser: data.ModifyUser,
+      ModifyDT: new Date(),
+    };
+  
+    const existingRecord = await this.hospitalOrganRepository.findOne({
+      where: {
+        OrganCode: data.OrganCode,
+        OrganName: data.OrganName
+      },
+    });
+
+    // 資料[變更]
+    if (existingRecord) {
+      if (!existingRecord.CreateUser) {
+        completeData.CreateUser = data.ModifyUser;
+        completeData.CreateDT = new Date();
+      }
+      await this.hospitalOrganRepository.update(existingRecord.OrganSno, completeData);      
+    } else {
+      // 資料不存在，丟出具體錯誤
+      throw new Error(`找不到 OrganCode 為 ${data.OrganCode} 的記錄`);
+    }
+  
+    return { OrganCode: data.OrganCode };
+  }
+  
 
   private formatDateToYyyyMmDd(date: Date): string {
     const year = date.getFullYear();

@@ -35,6 +35,7 @@ export class AccountService {
   ): Promise<{
     useraccount: number;
     unit_id: number;
+    role_type: number;
     priorityHospcode: string;
     TransferHospsName: string;
     priorityCitycode: string;
@@ -52,43 +53,44 @@ export class AccountService {
         'account.USERNAME AS useraccount',
         'account.C_NAME AS username',
         'account.UNIT_ID AS unit_id',
+        'account.ROLE_TYPE AS role_type',
         'hospitalOrgan.OrganCode AS priorityHospcode',
         'hospitalOrgan.OrganName AS TransferHospsName',
         'hospitalOrgan.OrganCityCode AS priorityCitycode',
         'hospitalOrgan.OrganAreaCode AS priorityAreacode',
-        'hospitalOrgan.OrganRole AS ProcessUnit'
+        'hospitalOrgan.OrganRole AS ProcessUnit',        
       ])
       .where('account.USERNAME = :username', { username })
       .andWhere('account.PASSWORD_HASH = :pass', { pass })
       .getRawOne();
   }
 
-  async search(searchParams: any) {
-    const query = this.accountRepository
-      .createQueryBuilder('account')
-      .select([
-        'account.account_id',
-        'account.username',
-        'account.c_Name',
-        'account.email',
-        'account.unit_id'
-      ]);
+  // async search(searchParams: any) {
+  //   const query = this.accountRepository
+  //     .createQueryBuilder('account')
+  //     .select([
+  //       'account.account_id',
+  //       'account.username',
+  //       'account.c_Name',
+  //       'account.email',
+  //       'account.unit_id'
+  //     ]);
 
-    if (searchParams.username) {
-      query.andWhere('account.username = :username', {
-        username: searchParams.username,
-      });
-    }
+  //   if (searchParams.username) {
+  //     query.andWhere('account.username = :username', {
+  //       username: searchParams.username,
+  //     });
+  //   }
 
-    if (searchParams.unit_id) {
-      query.andWhere('account.unit_id = :unit_id', {
-        unit_id: searchParams.unit_id,
-      });
-    }
+  //   if (searchParams.unit_id) {
+  //     query.andWhere('account.unit_id = :unit_id', {
+  //       unit_id: searchParams.unit_id,
+  //     });
+  //   }
 
-    const result = await query.getRawMany();
-    return result;
-  }
+  //   const result = await query.getRawMany();
+  //   return result;
+  // }
 
   async searchby(searchParams: any) {
     const query = this.accountRepository
@@ -157,6 +159,55 @@ export class AccountService {
       });
     }
     
+
+    const result = await query.getRawMany();
+    return result;
+  }
+
+  async search(searchParams: any) {
+    const query = this.accountRepository
+      .createQueryBuilder('account')
+      .leftJoin(
+        'HospitalOrgan',
+        'organ',
+        'organ.OrganSno = account.unit_id'
+      )
+      .leftJoin(
+        (subQuery) => {
+          return subQuery
+            .from('ACCOUNT_LOGINLOG', 'log')
+            .select([
+              'log.account_id',
+              'log.logintime',
+              `ROW_NUMBER() OVER (PARTITION BY log.account_id ORDER BY log.logintime DESC) AS row_num`
+            ]);
+        },
+        'log',
+        'log.account_id = account.account_id AND log.row_num = 1' // 过滤只取最新的一条记录
+      )
+      .select([
+        'account.account_id',
+        'account.username',
+        'account.role_type',
+        'account.c_name',
+        'organ.organname',
+        'account.status',
+        'log.logintime',
+        'account.unit_id',  
+        'account.email',      
+      ]);
+
+    if (searchParams.username) {
+      query.andWhere('account.username = :username', {
+        username: searchParams.username,
+      });
+    }
+
+    if (searchParams.unit_id) {
+      query.andWhere('account.unit_id = :unit_id', {
+        unit_id: searchParams.unit_id,
+      });
+    }
 
     const result = await query.getRawMany();
     return result;

@@ -23,11 +23,16 @@ export class AccountController {
   async search(@Query() searchParams: any) {
     return this.accountService.search(searchParams);
   }
-
+  
   @Get('searchby')
   async searchby(@Query() searchParams: any) {
     return this.accountService.searchby(searchParams);
   }
+
+  // @Get('getAccountList')
+  // async getAccountList(@Query() searchParams: any) {
+  //   return this.accountService.getAccountList(searchParams);
+  // }
 
   //第一次登入檢核
   @Post('check-first-login')
@@ -55,7 +60,8 @@ export class AccountController {
   // 發送密碼變更驗證碼
   @Post('send-password-VerificationCode')
   async sendPasswordVerificationCode(@Body() { username }: { username: string }){
-    const verificationCode = this.accountService.sendVerificationCode(username);
+    // const verificationCode = this.accountService.sendVerificationCode(username);
+    this.accountService.sendVerificationCode(username);
   }
 
   // 驗證碼驗證並更新密碼
@@ -73,7 +79,8 @@ export class AccountController {
         await this.accountService.validateVerificationCode(username, verificationCode);
         
         // 更新密碼
-        const updatedAccount = await this.accountService.updatePassword(username, password);
+        // const updatedAccount = await this.accountService.updatePassword(username, password);
+        await this.accountService.updatePassword(username, password);
 
         
         return {

@@ -85,4 +85,23 @@ export class HospitalOrganController {
       }
     }
   }
+
+  @Post('changeStatus')
+  async onChangeStatus(@Body() data: any): Promise<{ OrganCode: string }> {
+    try {
+      // 呼叫服務並確保異步操作正確執行
+      await this.hospitalOrganService.changeHospitalOrganStatus(data);
+
+      // 修正點: 確保回傳 OrganCode
+      return { OrganCode: data.OrganCode };
+
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw error;
+      } else {
+        console.error('錯誤詳情:', error);
+        throw new InternalServerErrorException('提交資料失敗，請稍後重試');
+      }
+    }
+  }
 }

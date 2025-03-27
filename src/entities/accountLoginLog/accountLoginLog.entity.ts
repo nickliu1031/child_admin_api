@@ -3,23 +3,23 @@ import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
 @Entity('ACCOUNT_LOGINLOG')
 export class AccountLoginLog {
   @PrimaryGeneratedColumn('increment')
-  accountLoginLogId: number;
+  ACCOUNT_LOGINLOG_ID: number;
 
   @Column({ type: 'nvarchar', length: 255 })
-  sessionId: string;
+  SESSIONID: string;
 
   @Column({ type: 'numeric', precision: 10, scale: 0 })
-  accountId: number;
+  ACCOUNT_ID: number;
 
   @Column({ type: 'nvarchar', length: 100 })
-  ip: string;
+  IP: string;
 
   @Column({ type: 'bit' })
-  kick: boolean;
+  KICK: boolean;
 
   @Column({ type: 'datetime' })
-  loginTime: Date;
+  LOGINTIME: Date;
 
   @Column({ type: 'datetime' })
-  sessionExpireTime: Date;
+  SESSIONECPTIME: Date;
 }

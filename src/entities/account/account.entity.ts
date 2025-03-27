@@ -47,8 +47,8 @@ export class Account {
   @Column({ type: 'datetime' })
   ENDDT: Date;
 
-  @Column({ type: 'integer' })
-  STATUS: number;
+  @Column({ type: 'char', length: 1 })
+  STATUS: string;
 
   @Column({ type: 'nvarchar', length: 10 })
   VILGCODE: string;

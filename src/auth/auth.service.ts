@@ -22,6 +22,7 @@ export class AuthService {
       useraccount: user.useraccount,
       username: user.username,
       unit_id: user.unit_id,
+      role_type: user.role_type,
       priorityHospcode: user.priorityHospcode,
       TransferHospsName: user.TransferHospsName,
       priorityCitycode: user.priorityCitycode,
