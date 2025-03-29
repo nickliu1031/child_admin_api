@@ -58,7 +58,7 @@ export class AccountService {
         'hospitalOrgan.OrganName AS TransferHospsName',
         'hospitalOrgan.OrganCityCode AS priorityCitycode',
         'hospitalOrgan.OrganAreaCode AS priorityAreacode',
-        'hospitalOrgan.OrganRole AS ProcessUnit',        
+        'hospitalOrgan.OrganRole AS ProcessUnit',
       ])
       .where('account.USERNAME = :username', { username })
       .andWhere('account.PASSWORD_HASH = :pass', { pass })
@@ -147,7 +147,7 @@ export class AccountService {
         date_created_edate: searchParams.date_created_edate
       });
     }
-    
+
     if (searchParams.last_updated_sdate && searchParams.last_updated_ddate) {
       query.andWhere(`
           CAST(account.LAST_UPDATED AS datetime) >= DATEADD(HOUR, 8, :last_updated_sdate) AND 
@@ -158,7 +158,7 @@ export class AccountService {
         last_updated_ddate: searchParams.last_updated_ddate
       });
     }
-    
+
 
     const result = await query.getRawMany();
     return result;
@@ -171,6 +171,11 @@ export class AccountService {
         'HospitalOrgan',
         'organ',
         'organ.OrganSno = account.unit_id'
+      )
+      .leftJoin(
+        'HospitalDoctor',
+        'doctor',
+        'doctor.account = account.username'
       )
       .leftJoin(
         (subQuery) => {
@@ -190,12 +195,21 @@ export class AccountService {
         'account.username',
         'account.role_type',
         'account.c_name',
-        'organ.organname',
+        'account.cellphone',
         'account.status',
+        'account.unit_id',
+        'account.email',
+        'doctor.specialty',
+        'doctor.subspecialty',
+        'organ.organname',        
         'log.logintime',
-        'account.unit_id',  
-        'account.email',      
       ]);
+
+    if (searchParams.account_id) {
+      query.andWhere('account.account_id = :account_id', {
+        account_id: searchParams.account_id,
+      });
+    }
 
     if (searchParams.username) {
       query.andWhere('account.username = :username', {

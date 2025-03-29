@@ -46,30 +46,6 @@ export class HospitalOrganController {
   @Post('submit')
   async onSubmit(@Body() data: any): Promise<{ OrganCode: string }> {
     try {
-      // 檢查必填欄位
-      const requiredFields = [
-        'OrganCode',
-        'ContactName',
-        'OrganName',
-        'ContactJobTitle',
-        'OrganShortName',
-        'OrganContactTel',
-        'OrganTel',
-        'ContactEmail',
-        'OrganContactEmail',
-        'OrganLevel',
-        'OrganCityCode',
-        'OrganAreaCode',
-        'OrganAddress',
-        'OrganStatus'
-      ];
-
-      for (const field of requiredFields) {
-        if (!data[field]) {
-          throw new BadRequestException(`缺少必填欄位: ${field}`);
-        }
-      }
-
       // 呼叫服務並確保異步操作正確執行
       await this.hospitalOrganService.saveHospitalOrganData(data);
 
