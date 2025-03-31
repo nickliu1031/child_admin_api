@@ -61,4 +61,10 @@ export class Account {
 
   @Column({ type: 'nvarchar', length: 10 })
   ROLE_TYPE: string;
+
+  @Column({ type: 'int', default: 0 }) // 記錄連續登入失敗次數
+  FailedLoginAttempts: number;
+  
+  @Column({ type: 'datetime', nullable: true }) // 記錄帳戶鎖定的截止時間
+  LockoutUntil: Date | null;
 }

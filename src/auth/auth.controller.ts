@@ -1,24 +1,76 @@
 import { Controller, Post, Body, Session, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
+import { AccountService } from '../entities/account/account.service';
+import * as bcrypt from 'bcrypt';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) { }
+  constructor(
+    private authService: AuthService,
+    private readonly accountService: AccountService,
+  ) { }
 
   @Post('login')
   async login(@Body() body: { username: string; password: string },
     @Session() session: Record<string, any>,) {
-    const user = await this.authService.validateUser(
-      body.username,
-      body.password,
-    );
+    const { username, password } = body;
+    const user = await this.authService.validateUser(username);
+
     if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('帳號不存在，請重新輸入。');
+    }
+
+    // 比對密碼：檢查使用者輸入的密碼與資料庫中的密碼雜湊值是否匹配
+    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
+
+    let failedlogin: any;
+    let errorMessage: string;
+
+    // 如果密碼雜湊比對失敗，檢查是否為舊的明文密碼
+    if (!isPasswordValid) {
+      // 比對舊的明文密碼（用戶尚未轉換為雜湊密碼）
+      if (password === user.password_hash) {
+        // 舊帳號，將明文密碼轉為雜湊密碼
+        await this.accountService.updatePassword(username, password);
+
+        // 更新後清除失敗登入次數
+        failedlogin = 0;
+        await this.accountService.updateFailedLoginAttempts(username, failedlogin);
+
+      } else {
+        // 密碼錯誤，處理失敗登入次數
+        failedlogin = user.failedloginattempts + 1;  // 取出失敗登入次數並加 1
+
+        if (failedlogin <= 2) {
+          errorMessage = `密碼錯誤 ${failedlogin} 次，請確認後再試。<br>※連續錯誤 3 次將導致帳號鎖定15分鐘。`;
+        } else {
+          // 格式化時間為 HH:MM
+          const lockoutTime  = new Date();
+          const hours = lockoutTime .getHours().toString().padStart(2, '0');
+          const minutes = lockoutTime .getMinutes().toString().padStart(2, '0');
+          const formattedTime = `${hours}:${minutes}`;
+          lockoutTime.setMinutes(lockoutTime.getMinutes() + 15);
+
+          // 更新帳號狀態
+          await this.accountService.updateAccountStatus(username, 'L', lockoutTime);
+
+          errorMessage = `因密碼輸入錯誤已達 ${failedlogin} 次，帳號已暫時鎖定，<br>請於 ${formattedTime} 之後再嘗試登入。`;          
+        }
+
+        // 更新失敗登入次數
+        await this.accountService.updateFailedLoginAttempts(username, failedlogin);
+
+        throw new UnauthorizedException(errorMessage);
+      }
     }
 
     session.user = {
       username: user.useraccount,
     };
+
+    // 清除失敗登入次數
+    await this.accountService.updateAccountStatus(username, 'Y', null);
+    await this.accountService.updateFailedLoginAttempts(username, 0);
 
     return this.authService.login(user);
   }

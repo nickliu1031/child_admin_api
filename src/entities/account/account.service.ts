@@ -31,11 +31,14 @@ export class AccountService {
 
   async findByUsername(
     username: string,
-    pass: string,
+    // pass: string,
   ): Promise<{
     useraccount: number;
+    username: string;
     unit_id: number;
     role_type: number;
+    password_hash: string;
+    failedloginattempts: string;
     priorityHospcode: string;
     TransferHospsName: string;
     priorityCitycode: string;
@@ -54,6 +57,8 @@ export class AccountService {
         'account.C_NAME AS username',
         'account.UNIT_ID AS unit_id',
         'account.ROLE_TYPE AS role_type',
+        'account.PASSWORD_HASH AS password_hash',
+        'account.FailedLoginAttempts AS failedloginattempts',
         'hospitalOrgan.OrganCode AS priorityHospcode',
         'hospitalOrgan.OrganName AS TransferHospsName',
         'hospitalOrgan.OrganCityCode AS priorityCitycode',
@@ -61,36 +66,9 @@ export class AccountService {
         'hospitalOrgan.OrganRole AS ProcessUnit',
       ])
       .where('account.USERNAME = :username', { username })
-      .andWhere('account.PASSWORD_HASH = :pass', { pass })
+      // .andWhere('account.PASSWORD_HASH = :pass', { pass })
       .getRawOne();
   }
-
-  // async search(searchParams: any) {
-  //   const query = this.accountRepository
-  //     .createQueryBuilder('account')
-  //     .select([
-  //       'account.account_id',
-  //       'account.username',
-  //       'account.c_Name',
-  //       'account.email',
-  //       'account.unit_id'
-  //     ]);
-
-  //   if (searchParams.username) {
-  //     query.andWhere('account.username = :username', {
-  //       username: searchParams.username,
-  //     });
-  //   }
-
-  //   if (searchParams.unit_id) {
-  //     query.andWhere('account.unit_id = :unit_id', {
-  //       unit_id: searchParams.unit_id,
-  //     });
-  //   }
-
-  //   const result = await query.getRawMany();
-  //   return result;
-  // }
 
   async searchby(searchParams: any) {
     const query = this.accountRepository
@@ -201,7 +179,7 @@ export class AccountService {
         'account.email',
         'doctor.specialty',
         'doctor.subspecialty',
-        'organ.organname',        
+        'organ.organname',
         'log.logintime',
       ]);
 
@@ -227,8 +205,8 @@ export class AccountService {
     return result;
   }
 
-  async validateUser(username: string, password: string): Promise<any> {
-    const user = await this.findByUsername(username, password);
+  async validateUser(username: string): Promise<any> {
+    const user = await this.findByUsername(username);
     if (user) {
       const {
         ...result } = user;
@@ -246,10 +224,39 @@ export class AccountService {
     }
 
     const salt = await bcrypt.genSalt();
+    const hashedPassword = await bcrypt.hash(password, salt);  // 使用 salt 將明文密碼進行雜湊處理
 
-    account.PASSWORD_HASH = password;
+    // account.PASSWORD_HASH = password;
+    account.PASSWORD_HASH = hashedPassword;
     account.PASSWORD_SALT = salt;
     account.LAST_UPDATED = new Date();
+
+    return this.accountRepository.save(account);
+  }
+
+  // 更新登入失敗次數
+  async updateFailedLoginAttempts(username: string, failedlogin: number): Promise<Account> {
+    const account = await this.findFirst(username);
+
+    if (!account) {
+      throw new Error('找不到此使用者帳號');
+    }
+
+    account.FailedLoginAttempts = failedlogin;
+
+    return this.accountRepository.save(account);
+  }
+
+  // 更新登入失敗次數
+  async updateAccountStatus(username: string, status: string, lockoutTime: Date | null): Promise<Account> {
+    const account = await this.findFirst(username);
+
+    if (!account) {
+      throw new Error('找不到此使用者帳號');
+    }
+
+    account.STATUS = status;
+    account.LockoutUntil = lockoutTime
 
     return this.accountRepository.save(account);
   }
@@ -316,5 +323,7 @@ export class AccountService {
       throw new BadRequestException('Email驗證碼已過期');
     }
   }
+
+
 
 }
