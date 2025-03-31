@@ -81,7 +81,7 @@ export class AccountController {
     if (account.STATUS === 'L') {
       // 檢查帳號鎖定時間是否已過期
       if (account.LockoutUntil) {
-        if (account.FailedLoginAttempts >= 3 && new Date(account.LockoutUntil) > new Date()) {
+        if (account.FailedLoginAttempts >= 5 && new Date(account.LockoutUntil) > new Date()) {
           // 格式化時間為 HH:MM
           const lockoutTime = new Date(account.LockoutUntil);
           const hours = lockoutTime.getHours().toString().padStart(2, '0');
@@ -90,7 +90,7 @@ export class AccountController {
 
           // 帳號鎖定時間尚未到期
           return {
-            message: `因密碼輸入錯誤已達 3 次，帳號已暫時鎖定，<br>請於 ${formattedTime} 之後再嘗試登入。`,
+            message: `因密碼輸入錯誤已達 5 次，帳號已暫時鎖定，<br>請於 ${formattedTime} 之後再嘗試登入。`,
             allowLogin: false,
           };
         } else {

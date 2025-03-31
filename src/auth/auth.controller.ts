@@ -41,8 +41,8 @@ export class AuthController {
         // 密碼錯誤，處理失敗登入次數
         failedlogin = user.failedloginattempts + 1;  // 取出失敗登入次數並加 1
 
-        if (failedlogin <= 2) {
-          errorMessage = `密碼錯誤 ${failedlogin} 次，請確認後再試。<br>※連續錯誤 3 次將導致帳號鎖定15分鐘。`;
+        if (failedlogin <= 4) {
+          errorMessage = `密碼錯誤 ${failedlogin} 次，請確認後再試。<br>※連續錯誤 5 次將導致帳號鎖定15分鐘。`;
         } else {
           // 格式化時間為 HH:MM
           const lockoutTime  = new Date();
