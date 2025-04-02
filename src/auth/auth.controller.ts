@@ -1,6 +1,7 @@
 import { Controller, Post, Body, Session, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { AccountService } from '../entities/account/account.service';
+import { PasswordHistoryService } from '../entities/passwordHistory/passwordHistory.service';
 import * as bcrypt from 'bcrypt';
 
 @Controller('auth')
@@ -8,6 +9,7 @@ export class AuthController {
   constructor(
     private authService: AuthService,
     private readonly accountService: AccountService,
+    private readonly passwordHistoryService: PasswordHistoryService,
   ) { }
 
   @Post('login')
@@ -30,8 +32,10 @@ export class AuthController {
     if (!isPasswordValid) {
       // 比對舊的明文密碼（用戶尚未轉換為雜湊密碼）
       if (password === user.password_hash) {
-        // 舊帳號，將明文密碼轉為雜湊密碼
-        await this.accountService.updatePassword(username, password);
+        
+        // 將明文密碼轉為雜湊密碼，並更新密碼變更紀錄
+        const AccountUpdated = await this.accountService.updatePassword(username, password);
+        await this.passwordHistoryService.updatePasswordHistory(AccountUpdated);
 
         // 更新後清除失敗登入次數
         failedlogin = 0;
@@ -54,7 +58,7 @@ export class AuthController {
           // 更新帳號狀態
           await this.accountService.updateAccountStatus(username, 'L', lockoutTime);
 
-          errorMessage = `因密碼輸入錯誤已達 ${failedlogin} 次，帳號已暫時鎖定，<br>請於 ${formattedTime} 之後再嘗試登入。`;          
+          errorMessage = `因密碼輸入錯誤已達 ${failedlogin} 次，帳號已暫時鎖定，<br>請於 ${formattedTime} 之後再嘗試登入。`;
         }
 
         // 更新失敗登入次數

@@ -67,4 +67,7 @@ export class Account {
   
   @Column({ type: 'datetime', nullable: true }) // 記錄帳戶鎖定的截止時間
   LockoutUntil: Date | null;
+
+  @Column({ type: 'datetime', nullable: true }) // 記錄帳戶變更時間
+  PASSWORD_MODIFY_DT: Date | null;
 }

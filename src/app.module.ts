@@ -16,6 +16,7 @@ import { AuthModule } from './auth/auth.module'; // 匯入 AuthModule
 import { QADataModule } from './entities/qadata/qadata.module';
 import { TaskModule } from './entities/task/task.module';
 import { NewsModule } from './entities/news/news.module';
+import { PasswordHistoryModule } from './entities/passwordHistory/passwordHistory.module';
 
 //Proxy 暫未使用
 import { ProxyController } from './proxy.controller';
@@ -51,6 +52,8 @@ import { QAData } from './entities/qadata/qadata.entity';
 import { Role } from './entities/role/role.entity';
 import { Unit } from './entities/unit/unit.entity';
 import { VerificationCodeLog } from './entities/verificationcodelog/verification-code-log.entity';
+import { PasswordHistory } from './entities/passwordHistory/passwordHistory.entity'
+
 import * as session from 'express-session';
 
 //old_db
@@ -131,6 +134,7 @@ export class AppModule {
                 Role,
                 Unit,
                 VerificationCodeLog,
+                PasswordHistory 
               ],
               synchronize: false, // 請根據需求設定為 true 或 false
               logging: true, // 啟用查詢日誌
@@ -157,7 +161,8 @@ export class AppModule {
         AuthModule,
         QADataModule,
         TaskModule,
-        NewsModule
+        NewsModule,
+        PasswordHistoryModule
       ],
       controllers: [
         ProxyController,

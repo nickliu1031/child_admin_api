@@ -1,12 +1,15 @@
 import { Controller, Get, Post, Query, Body, HttpException, HttpStatus } from '@nestjs/common';
 import { AccountService } from './account.service';
 import { Account } from './account.entity';
+import { PasswordHistoryService } from '../passwordHistory/passwordHistory.service';
+import * as bcrypt from 'bcrypt';
 
 
 @Controller('account')
 export class AccountController {
   constructor(
     private readonly accountService: AccountService,
+    private readonly passwordHistoryService: PasswordHistoryService,
   ) { }
 
   @Get()
@@ -51,6 +54,36 @@ export class AccountController {
     return {
       message: '第一次登入.',
       isFirstLogin: false,
+    };
+  }
+
+  @Post('check_password_expiration')
+  async checkPasswordExpiration(@Body() { username }: { username: string }) {
+    const account = await this.accountService.findFirst(username);
+    if (account) {
+      const passwordModifyDate = new Date(account.PASSWORD_MODIFY_DT).getTime();
+      const now = Date.now(); // 直接獲取當前時間的毫秒數
+
+      const oneDay = 24 * 60 * 60 * 1000;
+      const diffDays = Math.floor((now - passwordModifyDate) / oneDay);
+
+      // 密碼修改條件(最少使用1天，最多使用90天)
+      // const minday = diffDays > 1;
+      const maxday = diffDays > 90;
+
+      return {
+        success: maxday, // true 表示密碼過期，false 表示未過期
+        message: maxday
+          ? '您的密碼已超過 90 天未變更，請立即更新以確保帳戶安全。'
+          : '您的密碼仍在有效期限內。',
+        object: [],
+      };
+    }
+    // 如果找不到帳戶，回傳失敗訊息，避免回傳 undefined
+    return {
+      success: false,
+      message: '無法查詢到帳戶資訊。',
+      object: [],
     };
   }
 
@@ -110,9 +143,6 @@ export class AccountController {
         };
       }
     } else {
-      // 帳號鎖定時間已過期，自動解鎖
-      this.unlockAccount(username)
-
       return {
         allowLogin: true,
       };
@@ -145,9 +175,63 @@ export class AccountController {
       // 驗證驗證碼
       await this.accountService.validateVerificationCode(username, verificationCode);
 
-      // 更新密碼
-      await this.accountService.updatePassword(username, password);
+      // 查詢帳號
+      const account = await this.accountService.findFirst(username);
+      if (!account) {
+        return {
+          success: false,
+          message: '帳戶不存在',
+          object: [],
+        };
+      }
 
+      // 取得最近 3 筆密碼紀錄
+      const passwordHistory = await this.passwordHistoryService.search(account.ACCOUNT_ID);
+
+      // 比對新密碼是否與過去 3 次相同
+      const sameAsHistory = await Promise.all(
+        passwordHistory.map(async (history, index) => {
+          console.log(`Comparing password with history[${index}]: ${history.PASSWORD_HASH}`);
+          const isSame = await bcrypt.compare(password, history.PASSWORD_HASH);
+          console.log(`Comparison result for history[${index}]: ${isSame}`);
+          return isSame;
+        })
+      );
+
+      // 如果有任何一個密碼與歷史記錄相同，則拒絕更新
+      if (sameAsHistory.includes(true)) {
+        return {
+          success: false,
+          message: '新密碼不得與最近3次使用過的密碼相同',
+          object: [],
+        };
+      }
+
+      if (account) {
+        const passwordModifyDate = new Date(account.PASSWORD_MODIFY_DT).getTime();
+        const now = Date.now(); // 直接獲取當前時間的毫秒數
+
+        const oneDay = 24 * 60 * 60 * 1000;
+        const diffDays = Math.floor((now - passwordModifyDate) / oneDay);
+
+        // 密碼修改條件(最少使用1天，最多使用90天)
+        const minday = diffDays > 1;
+        // const maxday = diffDays > 90;
+
+        if (!minday) {
+          return {
+            success: false,
+            message: '禁止變更密碼，需使用密碼超過一天後方可修改。',
+            object: [],
+          };
+        }
+      }
+
+      // 更新密碼
+      const AccountUpdated = await this.accountService.updatePassword(username, password);
+
+      // 更新密碼變更紀錄
+      await this.passwordHistoryService.updatePasswordHistory(AccountUpdated);
 
       return {
         success: true,

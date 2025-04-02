@@ -38,7 +38,7 @@ export class AccountService {
     unit_id: number;
     role_type: number;
     password_hash: string;
-    failedloginattempts: string;
+    failedloginattempts: number;
     priorityHospcode: string;
     TransferHospsName: string;
     priorityCitycode: string;
@@ -223,15 +223,20 @@ export class AccountService {
       throw new Error('找不到此使用者帳號');
     }
 
+    // const salt = 10;
     const salt = await bcrypt.genSalt();
     const hashedPassword = await bcrypt.hash(password, salt);  // 使用 salt 將明文密碼進行雜湊處理
 
-    // account.PASSWORD_HASH = password;
     account.PASSWORD_HASH = hashedPassword;
+    // account.PASSWORD_SALT = salt.toString();
     account.PASSWORD_SALT = salt;
+    account.PASSWORD_MODIFY_DT = new Date();
     account.LAST_UPDATED = new Date();
 
-    return this.accountRepository.save(account);
+    // 存入密碼
+    this.accountRepository.save(account)
+
+    return account;
   }
 
   // 更新登入失敗次數
@@ -247,7 +252,7 @@ export class AccountService {
     return this.accountRepository.save(account);
   }
 
-  // 更新登入失敗次數
+  // 更新帳戶鎖定時間
   async updateAccountStatus(username: string, status: string, lockoutTime: Date | null): Promise<Account> {
     const account = await this.findFirst(username);
 
