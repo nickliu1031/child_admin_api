@@ -1,7 +1,9 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Account } from './account.entity';
+import { HospitalDoctor } from '../hospitalorgan/HospitalDoctor.entity';
+import { AccountLoginLog } from '../accountLoginLog/accountLoginLog.entity';
 import * as bcrypt from 'bcrypt';
 import { VerificationCodeLog } from '../verificationcodelog/verification-code-log.entity';
 import { MailerService } from '@nestjs-modules/mailer';
@@ -15,6 +17,10 @@ export class AccountService {
     @InjectRepository(VerificationCodeLog)
     private verificaioncodelogRepository: Repository<VerificationCodeLog>,
     private readonly mailerService: MailerService, // 使用 NestJS 的 MailerService 發送郵件
+    @InjectRepository(HospitalDoctor)
+    private readonly hospitalDoctorRepository: Repository<HospitalDoctor>,
+    @InjectRepository(AccountLoginLog)
+    private loginLogRepository: Repository<AccountLoginLog>
   ) { }
 
   async findAll(): Promise<Account[]> {
@@ -29,10 +35,131 @@ export class AccountService {
     return this.accountRepository.findOneBy({ USERNAME: username });
   }
 
+  // 新增帳號
+  async addAccount(searchParams: any): Promise<string> {
+    try {
+      // 建立 Account 實體
+      const accountData = new Account();
+      accountData.CREATED_BY = searchParams.CREATED_BY;
+      accountData.DATE_CREATED = new Date();
+      accountData.LAST_UPDATED_BY = searchParams.LAST_UPDATED_BY;
+      accountData.LAST_UPDATED = new Date();
+      accountData.UNIT_ID = searchParams.UNIT_ID;
+      accountData.USERNAME = searchParams.USERNAME;
+      accountData.C_NAME = searchParams.C_NAME;
+      accountData.EMAIL = searchParams.EMAIL;
+      accountData.CELLPHONE = searchParams.CELLPHONE;
+      accountData.STATUS = searchParams.STATUS;
+      accountData.ROLE_TYPE = searchParams.ROLE_TYPE;
+      accountData.FailedLoginAttempts = searchParams.FailedLoginAttempts;
+      accountData.IS_FIRST = true;
+
+      // 建立 HospitalDoctor 實體
+      const hospitalDoctorData = new HospitalDoctor();
+      hospitalDoctorData.organCode = searchParams.OrganCode;
+      hospitalDoctorData.doctorName = searchParams.C_NAME;
+      hospitalDoctorData.account = searchParams.USERNAME;
+      hospitalDoctorData.type = '1';
+      hospitalDoctorData.Specialty = searchParams.Specialty;
+      hospitalDoctorData.OtherSpecialty = searchParams.OtherSpecialty;
+      hospitalDoctorData.SubSpecialty = searchParams.SubSpecialty;
+
+      // 保存 Account
+      await this.accountRepository.save(accountData);
+      await this.hospitalDoctorRepository.save(hospitalDoctorData);
+
+      // 回傳帳號名稱
+      return searchParams.USERNAME;
+    } catch (error) {
+      // 捕捉錯誤並回傳失敗原因
+      throw new BadRequestException(error.message || '帳號建立失敗');
+    }
+  }
+
+  // 更新帳號
+  async updateAccount(updateParams: any): Promise<string> {
+    try {
+      const username = updateParams.USERNAME;
+
+      // 查詢帳號是否存在(必須存在)
+      const accountData = await this.accountRepository.findOne({ where: { USERNAME: username } });
+      if (!accountData) {
+        throw new NotFoundException('帳號不存在');
+      }
+
+      // 查詢醫師是否存在(如果不存在就建立一筆新的資料)
+      let hospitalDoctorData = await this.hospitalDoctorRepository.findOne({ where: { account: username } });
+      if (!hospitalDoctorData) {
+        hospitalDoctorData = this.hospitalDoctorRepository.create({ account: username });
+      }
+
+      // 更新 Account 欄位
+      accountData.LAST_UPDATED_BY = updateParams.LAST_UPDATED_BY;
+      accountData.LAST_UPDATED = new Date();
+      accountData.UNIT_ID = updateParams.UNIT_ID;
+      accountData.C_NAME = updateParams.C_NAME;
+      accountData.EMAIL = updateParams.EMAIL;
+      accountData.CELLPHONE = updateParams.CELLPHONE;
+      accountData.STATUS = updateParams.STATUS;
+      accountData.ROLE_TYPE = updateParams.ROLE_TYPE;
+      accountData.FailedLoginAttempts = updateParams.FailedLoginAttempts;
+
+      // 更新 HospitalDoctor 欄位
+      hospitalDoctorData.organCode = updateParams.OrganCode;
+      hospitalDoctorData.doctorName = updateParams.C_NAME;
+      hospitalDoctorData.type = updateParams.type || '1';
+      hospitalDoctorData.Specialty = updateParams.Specialty;
+      hospitalDoctorData.OtherSpecialty = updateParams.OtherSpecialty;
+      hospitalDoctorData.SubSpecialty = updateParams.SubSpecialty;
+
+      await this.accountRepository.save(accountData);
+      await this.hospitalDoctorRepository.save(hospitalDoctorData);
+
+      return username;
+    } catch (error) {
+      throw new BadRequestException(error.message || '帳號更新失敗');
+    }
+  }
+
+  // 變更單位狀態
+  async changeHospitalOrganStatus(
+    data: { account_id: number; status: string; ModifyUser: string }
+  ): Promise<{ ACCOUNT_ID: number }> {
+
+    // 確保傳入資料的完整性，這裡只更新 OrganStatus、ModifyUser 和 ModifyDT
+    const completeData: any = {
+      STATUS: data.status,
+      LAST_UPDATED_BY: data.ModifyUser,
+      LAST_UPDATED: new Date(),
+    };
+
+    const existingRecord = await this.accountRepository.findOne({
+      where: {
+        ACCOUNT_ID: data.account_id,
+      },
+    });
+
+    // 資料[變更]
+    if (existingRecord) {
+      if (!existingRecord.CREATED_BY) {
+        completeData.CREATED_BY = existingRecord.LAST_UPDATED_BY;
+      }
+      if (!existingRecord.DATE_CREATED) {
+        completeData.CreateDT = existingRecord.LAST_UPDATED;
+      }
+      await this.accountRepository.update(existingRecord.ACCOUNT_ID, completeData);
+    } else {
+      // 資料不存在，丟出具體錯誤
+      throw new Error(`找不到 OrganCode 為 ${data.account_id} 的記錄`);
+    }
+
+    return { ACCOUNT_ID: data.account_id };
+  }
+
   async findByUsername(
     username: string,
-    // pass: string,
   ): Promise<{
+    account_id: number;
     useraccount: number;
     username: string;
     unit_id: number;
@@ -53,6 +180,7 @@ export class AccountService {
         'hospitalOrgan.OrganSno = account.UNIT_ID',
       )
       .select([
+        'account.ACCOUNT_ID AS account_id',
         'account.USERNAME AS useraccount',
         'account.C_NAME AS username',
         'account.UNIT_ID AS unit_id',
@@ -66,7 +194,6 @@ export class AccountService {
         'hospitalOrgan.OrganRole AS ProcessUnit',
       ])
       .where('account.USERNAME = :username', { username })
-      // .andWhere('account.PASSWORD_HASH = :pass', { pass })
       .getRawOne();
   }
 
@@ -169,19 +296,20 @@ export class AccountService {
         'log.account_id = account.account_id AND log.row_num = 1' // 过滤只取最新的一条记录
       )
       .select([
-        'account.account_id',
-        'account.username',
-        'account.role_type',
-        'account.c_name',
-        'account.cellphone',
-        'account.status',
-        'account.unit_id',
-        'account.email',
-        'doctor.specialty',
-        'doctor.subspecialty',
-        'organ.organname',
-        'log.logintime',
-      ]);
+        'account.account_id AS account_id',
+        'account.username AS username',
+        'account.role_type AS role_type',
+        'account.c_name AS c_name',
+        'account.cellphone AS cellphone',
+        'account.status AS status',
+        'account.unit_id AS unit_id',
+        'account.email AS email',
+        'doctor.Specialty AS Specialty',
+        'doctor.SubSpecialty AS SubSpecialty',
+        'doctor.OtherSpecialty AS OtherSpecialty',
+        'organ.organname AS organname',
+        'log.logintime AS logintime',
+      ])
 
     if (searchParams.account_id) {
       query.andWhere('account.account_id = :account_id', {
@@ -223,15 +351,14 @@ export class AccountService {
       throw new Error('找不到此使用者帳號');
     }
 
-    // const salt = 10;
     const salt = await bcrypt.genSalt();
     const hashedPassword = await bcrypt.hash(password, salt);  // 使用 salt 將明文密碼進行雜湊處理
 
     account.PASSWORD_HASH = hashedPassword;
-    // account.PASSWORD_SALT = salt.toString();
     account.PASSWORD_SALT = salt;
     account.PASSWORD_MODIFY_DT = new Date();
     account.LAST_UPDATED = new Date();
+    account.IS_FIRST = false;
 
     // 存入密碼
     this.accountRepository.save(account)
@@ -329,6 +456,21 @@ export class AccountService {
     }
   }
 
-
-
+  // 使用者登出入紀錄
+  async updateLoginLogs(info: {
+    sessionId: string;
+    accountId: number;
+    ip: string;
+    sessionExpire: Date;
+    loginTime: Date;
+  }) {
+    await this.loginLogRepository.insert({
+      SESSIONID: info.sessionId,
+      ACCOUNT_ID: info.accountId,
+      IP: info.ip,
+      KICK: false, // 預設為 false，代表不是被踢出登入的紀錄
+      LOGINTIME: info.loginTime,
+      SESSIONEXPTIME: info.sessionExpire,
+    });
+  }
 }

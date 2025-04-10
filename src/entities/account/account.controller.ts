@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Query, Body, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Query, Body, HttpException, HttpStatus, BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { AccountService } from './account.service';
 import { Account } from './account.entity';
 import { PasswordHistoryService } from '../passwordHistory/passwordHistory.service';
@@ -32,7 +32,38 @@ export class AccountController {
     return this.accountService.searchby(searchParams);
   }
 
-  //第一次登入檢核
+  // 新增帳號
+  @Post('addAccount')
+  async addAccount(@Body() searchParams: any): Promise<string> {
+    return this.accountService.addAccount(searchParams);
+  }
+
+  // 更新帳號
+  @Post('updateAccount')
+  async updateAccount(@Body() updateParams: any): Promise<string> {
+    return this.accountService.updateAccount(updateParams);
+  }
+
+  @Post('changeStatus')
+  async onChangeStatus(@Body() data: any): Promise<{ ACCOUNT_ID: number }> {
+    try {
+      // 呼叫服務並確保異步操作正確執行
+      await this.accountService.changeHospitalOrganStatus(data);
+
+      // 修正點: 確保回傳 ACCOUNT_ID
+      return { ACCOUNT_ID: data.account_id };
+
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw error;
+      } else {
+        console.error('錯誤詳情:', error);
+        throw new InternalServerErrorException('提交資料失敗，請稍後重試');
+      }
+    }
+  }
+
+  // 第一次登入檢核
   @Post('check-first-login')
   async checkFirstLogin(@Body() { username }: { username: string }) {
     const account = await this.accountService.findFirst(username);
@@ -43,24 +74,28 @@ export class AccountController {
     }
 
     // 檢查是否第一次登入
-    if (!account.PASSWORD_SALT) {
+    if (account.IS_FIRST) {
       return {
-        message: '第一次登入，請點擊發送驗證碼.',
+        success: true,
+        message: '首次登入，請設定新密碼',
         email: account.EMAIL,
-        isFirstLogin: true,
+        object: [],
       };
     }
 
     return {
-      message: '第一次登入.',
-      isFirstLogin: false,
+      success: false,
+      object: [],
     };
   }
 
+  // 檢查密碼期限
   @Post('check_password_expiration')
   async checkPasswordExpiration(@Body() { username }: { username: string }) {
     const account = await this.accountService.findFirst(username);
-    if (account) {
+
+    // 檢查密碼期限
+    if (account && !account.IS_FIRST) {
       const passwordModifyDate = new Date(account.PASSWORD_MODIFY_DT).getTime();
       const now = Date.now(); // 直接獲取當前時間的毫秒數
 
@@ -87,7 +122,7 @@ export class AccountController {
     };
   }
 
-  //檢查帳號狀態
+  // 檢查帳號狀態
   @Post('check-account-status')
   async checkAccountStatus(@Body() { username }: { username: string }) {
     const account = await this.accountService.findFirst(username);
@@ -149,8 +184,8 @@ export class AccountController {
     }
   }
 
+  // 帳號鎖定時間已過期，自動解鎖
   async unlockAccount(username: string) {
-    // 帳號鎖定時間已過期，自動解鎖
     await this.accountService.updateAccountStatus(username, 'Y', null);
     await this.accountService.updateFailedLoginAttempts(username, 0);
   }
@@ -207,7 +242,8 @@ export class AccountController {
         };
       }
 
-      if (account) {
+      // 檢查密碼期限
+      if (account && !account.IS_FIRST) {
         const passwordModifyDate = new Date(account.PASSWORD_MODIFY_DT).getTime();
         const now = Date.now(); // 直接獲取當前時間的毫秒數
 

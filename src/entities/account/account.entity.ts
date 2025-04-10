@@ -1,11 +1,11 @@
-import { Entity, Column, PrimaryColumn } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, VersionColumn } from 'typeorm';
 
 @Entity('ACCOUNT')
 export class Account {
-  @PrimaryColumn({ type: 'numeric', precision: 5, scale: 0 })
+  @PrimaryGeneratedColumn({ type: 'numeric' })
   ACCOUNT_ID: number;
 
-  @Column({ type: 'numeric', precision: 5, scale: 0 })
+  @VersionColumn({ type: 'int' })
   VERSION: number;
 
   @Column({ type: 'numeric', precision: 10, scale: 0 })

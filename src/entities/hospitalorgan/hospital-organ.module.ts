@@ -15,7 +15,10 @@ import { CityAreaService } from '../cityarea/cityarea.service';
   ])],
   providers: [HospitalOrganService, CityAreaService],
   controllers: [HospitalOrganController],
-  exports: [CityAreaService],
+  exports: [
+    CityAreaService,
+    TypeOrmModule
+  ],
 })
 export class HospitalOrganModule {}
 

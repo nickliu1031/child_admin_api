@@ -2,8 +2,11 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import * as fs from 'fs/promises';
 import { join } from 'path';
+import * as express from 'express';
+import { ExpressAdapter } from '@nestjs/platform-express';
 
 async function bootstrap() {
+  const server = express();
 
   const configPath = join(process.cwd(), 'config.json');
   const configData = await fs.readFile(configPath, 'utf8');
@@ -11,7 +14,11 @@ async function bootstrap() {
 
   console.log('config path: ' + configPath)
 
-  const app = await NestFactory.create(AppModule.forRoot(_config));
+  // const app = await NestFactory.create(AppModule.forRoot(_config));
+  const app = await NestFactory.create(AppModule.forRoot(_config), new ExpressAdapter(server));
+  
+  // 告訴 NestJS「我後面有代理伺服器（IIS）」
+  app.getHttpAdapter().getInstance().set('trust proxy', true);
 
   // const app = await NestFactory.create(AppModule);
 

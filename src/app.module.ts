@@ -11,12 +11,15 @@ import { CaptchaModule } from './entities/captcha/captcha.module';
 import { join } from 'path';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { VerificationModule } from './entities/verification/verification.module';
-import { VerificationService } from './entities/verification/verification.service';
 import { AuthModule } from './auth/auth.module'; // 匯入 AuthModule
 import { QADataModule } from './entities/qadata/qadata.module';
 import { TaskModule } from './entities/task/task.module';
 import { NewsModule } from './entities/news/news.module';
 import { PasswordHistoryModule } from './entities/passwordHistory/passwordHistory.module';
+import { AccountModule } from './entities/account/account.module'
+
+//service
+import { VerificationService } from './entities/verification/verification.service';
 
 //Proxy 暫未使用
 import { ProxyController } from './proxy.controller';
@@ -162,7 +165,8 @@ export class AppModule {
         QADataModule,
         TaskModule,
         NewsModule,
-        PasswordHistoryModule
+        PasswordHistoryModule,
+        AccountModule
       ],
       controllers: [
         ProxyController,

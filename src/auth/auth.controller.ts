@@ -1,8 +1,9 @@
-import { Controller, Post, Body, Session, UnauthorizedException } from '@nestjs/common';
+import { Controller, Post, Body, Session, UnauthorizedException, Req } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { AccountService } from '../entities/account/account.service';
 import { PasswordHistoryService } from '../entities/passwordHistory/passwordHistory.service';
 import * as bcrypt from 'bcrypt';
+import { Request } from 'express';
 
 @Controller('auth')
 export class AuthController {
@@ -13,9 +14,11 @@ export class AuthController {
   ) { }
 
   @Post('login')
-  async login(@Body() body: { username: string; password: string },
-    @Session() session: Record<string, any>,) {
-    const { username, password } = body;
+  async login(@Body() body: { username: string; password: string; ip: string },
+    @Session() session: Record<string, any>,
+    @Req() req: Request,
+  ) {
+    const { username, password, ip } = body;
     const user = await this.authService.validateUser(username);
 
     if (!user) {
@@ -32,7 +35,7 @@ export class AuthController {
     if (!isPasswordValid) {
       // 比對舊的明文密碼（用戶尚未轉換為雜湊密碼）
       if (password === user.password_hash) {
-        
+
         // 將明文密碼轉為雜湊密碼，並更新密碼變更紀錄
         const AccountUpdated = await this.accountService.updatePassword(username, password);
         await this.passwordHistoryService.updatePasswordHistory(AccountUpdated);
@@ -49,9 +52,9 @@ export class AuthController {
           errorMessage = `密碼錯誤 ${failedlogin} 次，請確認後再試。<br>※連續錯誤 5 次將導致帳號鎖定15分鐘。`;
         } else {
           // 格式化時間為 HH:MM
-          const lockoutTime  = new Date();
-          const hours = lockoutTime .getHours().toString().padStart(2, '0');
-          const minutes = lockoutTime .getMinutes().toString().padStart(2, '0');
+          const lockoutTime = new Date();
+          const hours = lockoutTime.getHours().toString().padStart(2, '0');
+          const minutes = lockoutTime.getMinutes().toString().padStart(2, '0');
           const formattedTime = `${hours}:${minutes}`;
           lockoutTime.setMinutes(lockoutTime.getMinutes() + 15);
 
@@ -71,6 +74,28 @@ export class AuthController {
     session.user = {
       username: user.useraccount,
     };
+
+    // 取得 IP、SessionID、有效期
+    const userIp = ip;
+    const sessionId = session.id;
+    const sessionExpire = new Date(Date.now() + req.session.cookie.maxAge);
+    const loginTime = new Date();
+
+    // 整理登入資訊物件
+    const loginLogInfo = {
+      username: user.useraccount,
+      accountId: user.account_id,
+      ip: userIp,
+      sessionId: sessionId,
+      sessionExpire: sessionExpire,
+      loginTime: loginTime
+    };
+
+    // 紀錄登入資訊
+    console.log('使用者登入紀錄：', loginLogInfo);
+
+    // 儲存使用者登入紀錄
+    await this.accountService.updateLoginLogs(loginLogInfo);
 
     // 清除失敗登入次數
     await this.accountService.updateAccountStatus(username, 'Y', null);
