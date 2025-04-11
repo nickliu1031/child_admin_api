@@ -91,9 +91,6 @@ export class AuthController {
       loginTime: loginTime
     };
 
-    // 紀錄登入資訊
-    console.log('使用者登入紀錄：', loginLogInfo);
-
     // 儲存使用者登入紀錄
     await this.accountService.updateLoginLogs(loginLogInfo);
 

@@ -36,8 +36,10 @@ export class AccountService {
   }
 
   // 新增帳號
-  async addAccount(searchParams: any): Promise<string> {
+  async addAccount(searchParams: any): Promise<any> {
     try {
+      const username = searchParams.USERNAME;
+
       // 建立 Account 實體
       const accountData = new Account();
       accountData.CREATED_BY = searchParams.CREATED_BY;
@@ -69,7 +71,7 @@ export class AccountService {
       await this.hospitalDoctorRepository.save(hospitalDoctorData);
 
       // 回傳帳號名稱
-      return searchParams.USERNAME;
+      return { user_name: username };
     } catch (error) {
       // 捕捉錯誤並回傳失敗原因
       throw new BadRequestException(error.message || '帳號建立失敗');
@@ -77,7 +79,7 @@ export class AccountService {
   }
 
   // 更新帳號
-  async updateAccount(updateParams: any): Promise<string> {
+  async updateAccount(updateParams: any): Promise<any> {
     try {
       const username = updateParams.USERNAME;
 
@@ -115,7 +117,7 @@ export class AccountService {
       await this.accountRepository.save(accountData);
       await this.hospitalDoctorRepository.save(hospitalDoctorData);
 
-      return username;
+      return { user_name: username };
     } catch (error) {
       throw new BadRequestException(error.message || '帳號更新失敗');
     }

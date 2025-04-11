@@ -34,13 +34,13 @@ export class AccountController {
 
   // 新增帳號
   @Post('addAccount')
-  async addAccount(@Body() searchParams: any): Promise<string> {
+  async addAccount(@Body() searchParams: any): Promise<any> {
     return this.accountService.addAccount(searchParams);
   }
 
   // 更新帳號
   @Post('updateAccount')
-  async updateAccount(@Body() updateParams: any): Promise<string> {
+  async updateAccount(@Body() updateParams: any): Promise<any> {
     return this.accountService.updateAccount(updateParams);
   }
 

@@ -95,6 +95,9 @@ export class AppModule {
             encrypt: config.secondary.encrypt || false, // 預設為 false，可根據需求從配置中設定
             enableArithAbort: config.secondary.enableArithAbort || true, // 預設為 true
           },
+          extra: {
+            requestTimeout: 30000 // 延長 request timeout 為 30 秒
+          },
           synchronize: false,
           logging: (process.env.NODE_ENV === 'debug') ? true : false //除錯時 可以轉出sql
         }),
