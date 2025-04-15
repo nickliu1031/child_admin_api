@@ -94,6 +94,8 @@ export class HospitalOrganService {
         'organ.OrganCityCode AS OrganCityCode',
         'organ.OrganAreaCode AS OrganAreaCode',
         'organ.OrganAddress AS OrganAddress',
+        'organ.HospType AS HospType',
+        'organ.OwnershipCode AS OwnershipCode',
         'code.CODE_DTL_DESC AS OrganType',
         'organ.ContactName AS ContactName',
         'organ.ContactEmail AS ContactEmail', //聯絡人信箱

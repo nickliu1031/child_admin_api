@@ -148,4 +148,10 @@ export class HospitalOrgan {
 
   @Column({ type: 'nvarchar', length: 500, nullable: true })
   WebsiteLink: string;
+
+  @Column({ type: 'nvarchar', length: 10, nullable: true })
+  HospType: string;
+
+  @Column({ type: 'nvarchar', length: 10, nullable: true })
+  OwnershipCode: string;
 }
