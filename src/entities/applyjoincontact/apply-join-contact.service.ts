@@ -1797,7 +1797,7 @@ export class ApplyJoinContactService {
       }
 
       if (!nextSEQ) {
-        throw new Error(`找不到下一順位的醫療院所。`);
+        throw new Error(`找不到下一順位的醫療院所`);
       }
 
       const existingPriorityListNext = await this.PriorityListRepository.findOneBy({
@@ -1817,7 +1817,7 @@ export class ApplyJoinContactService {
 
 
       if (!account) {
-        throw new Error(`找不到使用者帳號 ${data.ENAIL}。`);
+        throw new Error(`找不到使用者帳號 ${existingPriorityListNext.KIDS_DOCTOR_CODE}`);
       }
 
       // 成功返回資料

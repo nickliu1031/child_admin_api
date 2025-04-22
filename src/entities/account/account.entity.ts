@@ -70,4 +70,7 @@ export class Account {
 
   @Column({ type: 'datetime', nullable: true }) // 記錄帳戶變更時間
   PASSWORD_MODIFY_DT: Date | null;
+
+  @Column({ type: 'nvarchar', length: 50 })
+  JOBTITLE: string;
 }

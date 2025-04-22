@@ -123,6 +123,34 @@ export class AccountService {
     }
   }
 
+  // 維護個人資料
+  async updatePersonalData(updateParams: any): Promise<any> {
+    try {
+      const username = updateParams.USERNAME;
+
+      // 查詢帳號是否存在(必須存在)
+      const accountData = await this.accountRepository.findOne({ where: { USERNAME: username } });
+      if (!accountData) {
+        throw new NotFoundException('帳號不存在');
+      }
+
+      // 更新 Account 欄位
+      accountData.LAST_UPDATED_BY = updateParams.ACCOUNT_ID;
+      accountData.LAST_UPDATED = new Date();
+      accountData.C_NAME = updateParams.C_NAME;
+      accountData.IDNO = updateParams.IDNO;
+      accountData.EMAIL = updateParams.EMAIL;
+      accountData.JOBTITLE = updateParams.JOBTITLE;
+      accountData.CELLPHONE = updateParams.CELLPHONE;
+
+      await this.accountRepository.save(accountData);
+
+      return { success: true };
+    } catch (error) {
+      throw new BadRequestException(error.message || '帳號更新失敗');
+    }
+  }
+
   // 變更單位狀態
   async changeHospitalOrganStatus(
     data: { account_id: number; status: string; ModifyUser: string }
@@ -306,6 +334,8 @@ export class AccountService {
         'account.status AS status',
         'account.unit_id AS unit_id',
         'account.email AS email',
+        'account.idno AS idno',
+        'account.jobtitle AS jobtitle',
         'doctor.Specialty AS Specialty',
         'doctor.SubSpecialty AS SubSpecialty',
         'doctor.OtherSpecialty AS OtherSpecialty',
@@ -445,7 +475,7 @@ export class AccountService {
     });
 
     if (!log) {
-      throw new BadRequestException('Email驗證碼無效或已過期');
+      throw new BadRequestException('Email 驗證碼無效或已過期');
     }
 
     const now = new Date();
@@ -454,16 +484,15 @@ export class AccountService {
     // 檢查是否超過 10 分鐘
     const diff = (now.getTime() - createdAt.getTime()) / 1000 / 60; // 時間差（分鐘）
     if (diff > 10) {
-      throw new BadRequestException('Email驗證碼已過期');
+      throw new BadRequestException('Email 驗證碼已過期');
     }
   }
 
-  // 使用者登出入紀錄
+  // 使用者登入紀錄
   async updateLoginLogs(info: {
     sessionId: string;
     accountId: number;
     ip: string;
-    sessionExpire: Date;
     loginTime: Date;
   }) {
     await this.loginLogRepository.insert({
@@ -472,7 +501,17 @@ export class AccountService {
       IP: info.ip,
       KICK: false, // 預設為 false，代表不是被踢出登入的紀錄
       LOGINTIME: info.loginTime,
-      SESSIONEXPTIME: info.sessionExpire,
     });
+  }
+
+  // 使用者登出紀錄
+  async updateLogoutLogs(sessionId: string, kick: boolean) {
+    await this.loginLogRepository.update(
+      { SESSIONID: sessionId }, // 條件
+      {
+        LOGOUTTIME: new Date(), // 更新欄位
+        KICK: kick
+      }
+    );
   }
 }

@@ -44,6 +44,7 @@ export class AccountController {
     return this.accountService.updateAccount(updateParams);
   }
 
+  // 變更帳號狀態
   @Post('changeStatus')
   async onChangeStatus(@Body() data: any): Promise<{ ACCOUNT_ID: number }> {
     try {
@@ -158,7 +159,7 @@ export class AccountController {
 
           // 帳號鎖定時間尚未到期
           return {
-            message: `因密碼輸入錯誤已達 5 次，帳號已暫時鎖定，<br>請於 ${formattedTime} 之後再嘗試登入。`,
+            message: `因密碼輸入錯誤已達 5 次，帳號已暫時鎖定，<br>請於 ${formattedTime} 之後再嘗試登入`,
             allowLogin: false,
           };
         } else {
@@ -279,7 +280,7 @@ export class AccountController {
     } catch (error) {
       return {
         success: false,
-        message: '密碼變更失敗:' + error.message,
+        message: error.message,
         object: [],
       };
     }

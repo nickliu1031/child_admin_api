@@ -21,5 +21,5 @@ export class AccountLoginLog {
   LOGINTIME: Date;
 
   @Column({ type: 'datetime' })
-  SESSIONEXPTIME: Date;
+  LOGOUTTIME: Date;
 }
