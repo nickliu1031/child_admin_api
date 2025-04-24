@@ -32,6 +32,25 @@ export class AccountController {
     return this.accountService.searchby(searchParams);
   }
 
+  // 帳號管理搜尋用
+  @Get('accountMgmtSearch')
+  async accountMgmtSearch(@Query() searchParams: any) {
+    // 檢查是否是字串格式的值，並轉換為陣列
+    if (searchParams.status && typeof searchParams.status === 'string') {
+      searchParams.status = searchParams.status.split(',');  // 例如 "1,2" 會轉為 [1, 2]
+    }
+
+    if (searchParams.role_type && typeof searchParams.role_type === 'string') {
+      searchParams.role_type = searchParams.role_type.split(',');
+    }
+
+    if (searchParams.organtype && typeof searchParams.organtype === 'string') {
+      searchParams.organtype = searchParams.organtype.split(',');
+    }
+
+    return this.accountService.accountMgmtSearch(searchParams);
+  }
+
   // 新增帳號
   @Post('addAccount')
   async addAccount(@Body() searchParams: any): Promise<any> {

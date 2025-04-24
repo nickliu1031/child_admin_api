@@ -127,10 +127,10 @@ export class HospitalOrganService {
       });
     }
 
-    // 單位名稱
+    // 單位名稱(模糊搜尋)
     if (searchParams.OrganName) {
-      query.andWhere('organ.OrganName = :OrganName', {
-        OrganName: searchParams.OrganName.trim(),
+      query.andWhere('organ.OrganName LIKE :OrganName', {
+        OrganName: `%${searchParams.OrganName.trim()}%`,
       });
     }
 
