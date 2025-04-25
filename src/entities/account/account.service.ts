@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Account } from './account.entity';
 import { HospitalDoctor } from '../hospitalorgan/HospitalDoctor.entity';
+import { HospitalOrgan } from '../hospitalorgan/hospital-organ.entity';
 import { AccountLoginLog } from '../accountLoginLog/accountLoginLog.entity';
 import * as bcrypt from 'bcrypt';
 import { VerificationCodeLog } from '../verificationcodelog/verification-code-log.entity';
@@ -17,6 +18,8 @@ export class AccountService {
     @InjectRepository(VerificationCodeLog)
     private verificaioncodelogRepository: Repository<VerificationCodeLog>,
     private readonly mailerService: MailerService, // 使用 NestJS 的 MailerService 發送郵件
+    @InjectRepository(HospitalOrgan)
+    private readonly hospitalOrganRepository: Repository<HospitalOrgan>,
     @InjectRepository(HospitalDoctor)
     private readonly hospitalDoctorRepository: Repository<HospitalDoctor>,
     @InjectRepository(AccountLoginLog)
@@ -410,27 +413,6 @@ export class AccountService {
         'log.logintime AS logintime', //最後登入時間
       ])
 
-    //帳號主KEY
-    if (searchParams.account_id) {
-      query.andWhere('account.account_id = :account_id', {
-        account_id: searchParams.account_id,
-      });
-    }
-
-    //帳號
-    if (searchParams.username) {
-      query.andWhere('account.username = :username', {
-        username: searchParams.username,
-      });
-    }
-
-    //所屬單位(同OrganSno)
-    if (searchParams.unit_id) {
-      query.andWhere('account.unit_id = :unit_id', {
-        unit_id: searchParams.unit_id,
-      });
-    }
-
     //姓名
     if (searchParams.c_name) {
       query.andWhere('account.c_name = :c_name', {
@@ -438,10 +420,10 @@ export class AccountService {
       });
     }
 
-    // 單位名稱(模糊搜尋)
-    if (searchParams.organname) {
-      query.andWhere('organ.organname LIKE :organname', {
-        organname: `%${searchParams.organname.trim()}%`,
+    //使用者角色
+    if (searchParams.role_type && searchParams.role_type.length > 0) {
+      query.andWhere('account.role_type IN (:...role_type)', {
+        role_type: searchParams.role_type,
       });
     }
 
@@ -452,10 +434,24 @@ export class AccountService {
       });
     }
 
-    //使用者角色
-    if (searchParams.role_type && searchParams.role_type.length > 0) {
-      query.andWhere('account.role_type IN (:...role_type)', {
-        role_type: searchParams.role_type,
+    //所屬單位(同OrganSno)
+    if (searchParams.unit_id) {
+      query.andWhere('account.unit_id = :unit_id', {
+        unit_id: searchParams.unit_id,
+      });
+    }
+
+    //帳號
+    if (searchParams.username) {
+      query.andWhere('account.username = :username', {
+        username: searchParams.username,
+      });
+    }
+
+    // 單位名稱(模糊搜尋)
+    if (searchParams.organname) {
+      query.andWhere('organ.organname LIKE :organname', {
+        organname: `%${searchParams.organname.trim()}%`,
       });
     }
 
@@ -474,6 +470,38 @@ export class AccountService {
     }
 
     const result = await query.getRawMany();
+
+
+    return result;
+  }
+
+  async accountMgmtOrganList(searchParams: any) {
+    // 第一步：查出 OrganCityCode
+    const organ = await this.hospitalOrganRepository
+      .createQueryBuilder('organ')
+      .select([
+        'organ.OrganCityCode'
+      ])
+      .where('organ.OrganSno = :organSno', { organSno: searchParams.unit_id })
+      .getOne();
+
+    const organCityCode = organ?.OrganCityCode;
+
+    if (!organCityCode) {
+      return []; // 查不到城市代碼就直接回傳空陣列
+    }
+
+    // 第二步：根據 organCityCode 和 organRole 陣列查詢
+    const result = await this.hospitalOrganRepository
+      .createQueryBuilder('organ')
+      .select([
+        'organ.OrganSno AS OrganSno',
+        'organ.OrganName AS OrganName'
+      ])
+      .where('organ.OrganCityCode = :cityCode', { cityCode: organCityCode })
+      .andWhere('organ.OrganRole IN (:...roles)', { roles: searchParams.OrganType })
+      .getRawMany();
+
     return result;
   }
 

@@ -51,6 +51,17 @@ export class AccountController {
     return this.accountService.accountMgmtSearch(searchParams);
   }
 
+  // 帳號管理搜尋用
+  @Get('accountMgmtOrganList')
+  async accountMgmtOrganList(@Query() searchParams: any) {
+    // 檢查是否是字串格式的值，並轉換為陣列
+    if (searchParams.OrganType && typeof searchParams.OrganType === 'string') {
+      searchParams.OrganType = searchParams.OrganType.split(',');
+    }
+
+    return this.accountService.accountMgmtOrganList(searchParams);
+  }
+
   // 新增帳號
   @Post('addAccount')
   async addAccount(@Body() searchParams: any): Promise<any> {
