@@ -23,10 +23,10 @@ export class AuthService {
       username: user.username,
       unit_id: user.unit_id,
       role_type: user.role_type,
-      priorityHospcode: user.priorityHospcode,
-      TransferHospsName: user.TransferHospsName,
-      priorityCitycode: user.priorityCitycode,
-      priorityAreacode: user.priorityAreacode,
+      userHospcode: user.priorityHospcode,
+      userHospsName: user.TransferHospsName,
+      userCitycode: user.priorityCitycode,
+      userAreacode: user.priorityAreacode,
       ProcessUnit: user.ProcessUnit
     };
   }

@@ -476,34 +476,27 @@ export class AccountService {
   }
 
   async accountMgmtOrganList(searchParams: any) {
-    // 第一步：查出 OrganCityCode
-    const organ = await this.hospitalOrganRepository
-      .createQueryBuilder('organ')
-      .select([
-        'organ.OrganCityCode'
-      ])
-      .where('organ.OrganSno = :organSno', { organSno: searchParams.unit_id })
-      .getOne();
-
-    const organCityCode = organ?.OrganCityCode;
-
-    if (!organCityCode) {
-      return []; // 查不到城市代碼就直接回傳空陣列
-    }
-
-    // 第二步：根據 organCityCode 和 organRole 陣列查詢
-    const result = await this.hospitalOrganRepository
+    const query = this.hospitalOrganRepository
       .createQueryBuilder('organ')
       .select([
         'organ.OrganSno AS OrganSno',
         'organ.OrganName AS OrganName'
-      ])
-      .where('organ.OrganCityCode = :cityCode', { cityCode: organCityCode })
-      .andWhere('organ.OrganRole IN (:...roles)', { roles: searchParams.OrganType })
-      .getRawMany();
-
+      ]);
+  
+    // 檢查 CityCode 是否為空字串，如果不是才加上條件
+    if (searchParams.CityCode !== '') {
+      query.where('organ.OrganCityCode = :CityCode', { CityCode: searchParams.CityCode });
+    }
+  
+    // 檢查 OrganType 是否存在且不是空，只有存在的情況下才加上條件
+    if (searchParams.OrganType && searchParams.OrganType.length > 0) {
+      query.andWhere('organ.OrganRole IN (:...OrganType)', { OrganType: searchParams.OrganType });
+    }
+  
+    const result = await query.getRawMany();
     return result;
   }
+  
 
   async validateUser(username: string): Promise<any> {
     const user = await this.findByUsername(username);
