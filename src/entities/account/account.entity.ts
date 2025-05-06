@@ -38,17 +38,35 @@ export class Account {
   @Column({ type: 'nvarchar', length: 128 })
   CELLPHONE: string;
 
+  @Column({ type: 'nvarchar', length: 50 })
+  JOBTITLE: string;
+
   @Column({ type: 'nvarchar', length: 100 })
   PASSWORD_HASH: string;
 
   @Column({ type: 'nvarchar', length: 100 })
   PASSWORD_SALT: string;
 
+  @Column({ type: 'datetime', nullable: true }) // 記錄帳戶變更時間
+  PASSWORD_MODIFY_DT: Date | null;
+
+  @Column({ type: 'datetime' })
+  EFFDT: Date;
+
   @Column({ type: 'datetime' })
   ENDDT: Date;
 
+  @Column({ type: 'nvarchar', length: 2000 })
+  NOTE: string;
+
   @Column({ type: 'char', length: 1 })
   STATUS: string;
+
+  @Column({ type: 'nvarchar', length: 10 })
+  CNTCODE: string;
+
+  @Column({ type: 'nvarchar', length: 10 })
+  TWNSPCODE: string;
 
   @Column({ type: 'nvarchar', length: 10 })
   VILGCODE: string;
@@ -67,10 +85,4 @@ export class Account {
   
   @Column({ type: 'datetime', nullable: true }) // 記錄帳戶鎖定的截止時間
   LockoutUntil: Date | null;
-
-  @Column({ type: 'datetime', nullable: true }) // 記錄帳戶變更時間
-  PASSWORD_MODIFY_DT: Date | null;
-
-  @Column({ type: 'nvarchar', length: 50 })
-  JOBTITLE: string;
 }

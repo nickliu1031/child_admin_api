@@ -155,8 +155,13 @@ export class AccountService {
   }
 
   // 變更單位狀態
-  async changeHospitalOrganStatus(
-    data: { account_id: number; status: string; ModifyUser: string }
+  async changeAccountStatus(
+    data: { 
+      account_id: number; 
+      status: string; 
+      ModifyUser: string;
+      note: string;
+    }
   ): Promise<{ ACCOUNT_ID: number }> {
 
     // 確保傳入資料的完整性，這裡只更新 OrganStatus、ModifyUser 和 ModifyDT
@@ -164,8 +169,16 @@ export class AccountService {
       STATUS: data.status,
       LAST_UPDATED_BY: data.ModifyUser,
       LAST_UPDATED: new Date(),
+      NOTE: data.note
     };
 
+    // 紀錄帳號停用/啟用時間
+    if (data.status === 'N') {
+      completeData.ENDDT = new Date();
+    } else if (data.status === 'Y') {
+      completeData.ENDDT = null;
+    }
+    
     const existingRecord = await this.accountRepository.findOne({
       where: {
         ACCOUNT_ID: data.account_id,
@@ -411,6 +424,7 @@ export class AccountService {
         'organ.organname AS organname', //單位名稱
         'organ.organrole AS organtype', //單位類型
         'log.logintime AS logintime', //最後登入時間
+        'organ.organcode AS organcode', //單位代碼
       ])
 
     //姓名
@@ -435,8 +449,8 @@ export class AccountService {
     }
 
     //所屬單位(同OrganSno)
-    if (searchParams.unit_id) {
-      query.andWhere('account.unit_id = :unit_id', {
+    if (searchParams.unit_id && searchParams.unit_id.length > 0) {
+      query.andWhere('account.unit_id IN (:...unit_id)', {
         unit_id: searchParams.unit_id,
       });
     }
@@ -469,9 +483,10 @@ export class AccountService {
       });
     }
 
+    // 根據unit_id排序
+    query.orderBy('account.unit_id', 'ASC');
+
     const result = await query.getRawMany();
-
-
     return result;
   }
 
@@ -480,23 +495,25 @@ export class AccountService {
       .createQueryBuilder('organ')
       .select([
         'organ.OrganSno AS OrganSno',
-        'organ.OrganName AS OrganName'
+        'organ.OrganName AS OrganName',
+        'organ.OrganRole AS OrganRole',
+        'organ.OrganCode AS OrganCode'
       ]);
-  
+
     // 檢查 CityCode 是否為空字串，如果不是才加上條件
     if (searchParams.CityCode !== '') {
       query.where('organ.OrganCityCode = :CityCode', { CityCode: searchParams.CityCode });
     }
-  
+
     // 檢查 OrganType 是否存在且不是空，只有存在的情況下才加上條件
     if (searchParams.OrganType && searchParams.OrganType.length > 0) {
       query.andWhere('organ.OrganRole IN (:...OrganType)', { OrganType: searchParams.OrganType });
     }
-  
+
     const result = await query.getRawMany();
     return result;
   }
-  
+
 
   async validateUser(username: string): Promise<any> {
     const user = await this.findByUsername(username);
@@ -519,6 +536,7 @@ export class AccountService {
     const salt = await bcrypt.genSalt();
     const hashedPassword = await bcrypt.hash(password, salt);  // 使用 salt 將明文密碼進行雜湊處理
 
+    account.EFFDT = account.IS_FIRST ? new Date() : account.EFFDT;
     account.PASSWORD_HASH = hashedPassword;
     account.PASSWORD_SALT = salt;
     account.PASSWORD_MODIFY_DT = new Date();

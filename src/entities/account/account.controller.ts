@@ -33,19 +33,23 @@ export class AccountController {
   }
 
   // 帳號管理搜尋用
-  @Get('accountMgmtSearch')
-  async accountMgmtSearch(@Query() searchParams: any) {
-    // 檢查是否是字串格式的值，並轉換為陣列
+  @Post('accountMgmtSearch')
+  async accountMgmtSearch(@Body() searchParams: any) {
+    // 字串或數字轉成陣列
     if (searchParams.status && typeof searchParams.status === 'string') {
-      searchParams.status = searchParams.status.split(',');  // 例如 "1,2" 會轉為 [1, 2]
+      searchParams.status = searchParams.status.split(',');
     }
 
     if (searchParams.role_type && typeof searchParams.role_type === 'string') {
       searchParams.role_type = searchParams.role_type.split(',');
     }
 
-    if (searchParams.organtype && typeof searchParams.organtype === 'string') {
-      searchParams.organtype = searchParams.organtype.split(',');
+    if (searchParams.unit_id) {
+      if (typeof searchParams.unit_id === 'string') {
+        searchParams.unit_id = searchParams.unit_id.split(',').map(Number);
+      } else if (typeof searchParams.unit_id === 'number') {
+        searchParams.unit_id = [searchParams.unit_id];
+      }
     }
 
     return this.accountService.accountMgmtSearch(searchParams);
@@ -79,7 +83,7 @@ export class AccountController {
   async onChangeStatus(@Body() data: any): Promise<{ ACCOUNT_ID: number }> {
     try {
       // 呼叫服務並確保異步操作正確執行
-      await this.accountService.changeHospitalOrganStatus(data);
+      await this.accountService.changeAccountStatus(data);
 
       // 修正點: 確保回傳 ACCOUNT_ID
       return { ACCOUNT_ID: data.account_id };
