@@ -117,6 +117,10 @@ export class AccountService {
       accountData.STATUS = updateParams.STATUS;
       accountData.ROLE_TYPE = updateParams.ROLE_TYPE;
       accountData.FailedLoginAttempts = updateParams.FailedLoginAttempts;
+      if (updateParams.NOTE?.trim()) {
+        accountData.NOTE = updateParams.NOTE.trim();
+      }
+      
 
       // 更新 HospitalDoctor 欄位
       hospitalDoctorData.organCode = updateParams.OrganCode;
