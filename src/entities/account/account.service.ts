@@ -43,7 +43,7 @@ export class AccountService {
     try {
       const username = searchParams.USERNAME;
 
-      // 建立 Account 實體
+      // 建立Account實體
       const accountData = new Account();
       accountData.CREATED_BY = searchParams.CREATED_BY;
       accountData.DATE_CREATED = new Date();
@@ -59,19 +59,28 @@ export class AccountService {
       accountData.FailedLoginAttempts = searchParams.FailedLoginAttempts;
       accountData.IS_FIRST = true;
 
-      // 建立 HospitalDoctor 實體
-      const hospitalDoctorData = new HospitalDoctor();
-      hospitalDoctorData.organCode = searchParams.OrganCode;
-      hospitalDoctorData.doctorName = searchParams.C_NAME;
-      hospitalDoctorData.account = searchParams.USERNAME;
-      hospitalDoctorData.type = '1';
-      hospitalDoctorData.Specialty = searchParams.Specialty;
-      hospitalDoctorData.OtherSpecialty = searchParams.OtherSpecialty;
-      hospitalDoctorData.SubSpecialty = searchParams.SubSpecialty;
-
-      // 保存 Account
       await this.accountRepository.save(accountData);
-      await this.hospitalDoctorRepository.save(hospitalDoctorData);
+
+      // 建立 HospitalDoctor 資料
+      if (searchParams.ROLE_TYPE === '6') {        
+        const hospitalDoctorData = new HospitalDoctor();
+        hospitalDoctorData.organCode = searchParams.OrganCode;
+        hospitalDoctorData.doctorName = searchParams.C_NAME;
+        hospitalDoctorData.account = searchParams.USERNAME;
+        hospitalDoctorData.type = '1';
+        hospitalDoctorData.Specialty = searchParams.Specialty;
+        hospitalDoctorData.OtherSpecialty = searchParams.OtherSpecialty;
+        hospitalDoctorData.SubSpecialty = searchParams.SubSpecialty;
+
+        await this.hospitalDoctorRepository.save(hospitalDoctorData);
+      }
+
+      // 建立 HospitalDoctor 資料
+      // if (searchParams.ROLE_TYPE === '7') {
+
+
+
+      // }
 
       // 回傳帳號名稱
       return { user_name: username };

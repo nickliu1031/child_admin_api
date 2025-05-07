@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { HospitalOrgan } from './hospital-organ.entity';
 import { HospitalDoctor } from './HospitalDoctor.entity';
+import { HospitalCaseManager } from './HospitalCaseManager.entity';
 import { CityAreaService } from '../cityarea/cityarea.service';
 
 @Injectable()
@@ -12,6 +13,8 @@ export class HospitalOrganService {
     private hospitalOrganRepository: Repository<HospitalOrgan>,
     @InjectRepository(HospitalDoctor)
     private HospitalDoctorRepository: Repository<HospitalDoctor>,
+    @InjectRepository(HospitalCaseManager)
+    private HospitalCaseManagerRepository: Repository<HospitalCaseManager>,
     private readonly cityAreaService: CityAreaService,
   ) { }
 
