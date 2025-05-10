@@ -1,8 +1,10 @@
 import { Module, DynamicModule } from '@nestjs/common';
 import { MiddlewareConsumer } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
+import * as session from 'express-session';
+
+//module
 import { CityAreaModule } from './entities/cityarea/cityarea.module';
 import { HospitalOrganModule } from './entities/hospitalorgan/hospital-organ.module';
 import { ApplyJoinContactModule } from './entities/applyjoincontact/apply-join-contact.module';
@@ -11,23 +13,23 @@ import { CaptchaModule } from './entities/captcha/captcha.module';
 import { join } from 'path';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { VerificationModule } from './entities/verification/verification.module';
-import { AuthModule } from './auth/auth.module'; // 匯入 AuthModule
+import { AuthModule } from './auth/auth.module';
 import { QADataModule } from './entities/qadata/qadata.module';
 import { TaskModule } from './entities/task/task.module';
 import { NewsModule } from './entities/news/news.module';
 import { PasswordHistoryModule } from './entities/passwordHistory/passwordHistory.module';
-import { AccountModule } from './entities/account/account.module'
+import { AccountModule } from './entities/account/account.module';
+import { CaseManagerBindingModule } from './entities/CaseManagerBinding/CaseManagerBinding.module';
+import { CommonModule } from './common/common.module';
+
+//controller
+import { ProxyController } from './proxy.controller';
 
 //service
 import { VerificationService } from './entities/verification/verification.service';
-
-//Proxy 暫未使用
-import { ProxyController } from './proxy.controller';
 import { ProxyService } from './proxy.service';
-
-
-import { CommonModule } from './common/common.module';
 import { CommonService } from './common/common.service';
+import { OldDbService } from './entities/old_db/old_db.service';
 
 //entity
 import { Account } from './entities/account/account.entity';
@@ -42,6 +44,7 @@ import { HealthPromotion } from './entities/healthPromotion/health-promotion.ent
 import { HealthWeb } from './entities/healthWeb/health-web.entity';
 import { HospitalOrgan } from './entities/hospitalorgan/hospital-organ.entity';
 import { HospitalDoctor } from './entities/hospitalorgan/HospitalDoctor.entity';
+import { HospitalCaseManager } from './entities/hospitalorgan/HospitalCaseManager.entity';
 import { KidsCaseBase } from './entities/kidsCaseBase/kids-case-base.entity';
 import { Navbar } from './entities/navbar/navbar.entity';
 import { NavbarContent } from './entities/navbarContent/navbar-content.entity';
@@ -55,15 +58,11 @@ import { QAData } from './entities/qadata/qadata.entity';
 import { Role } from './entities/role/role.entity';
 import { Unit } from './entities/unit/unit.entity';
 import { VerificationCodeLog } from './entities/verificationcodelog/verification-code-log.entity';
-import { PasswordHistory } from './entities/passwordHistory/passwordHistory.entity'
-
-import * as session from 'express-session';
-
-//old_db
+import { PasswordHistory } from './entities/passwordHistory/passwordHistory.entity';
+import { CaseManagerBinding } from './entities/CaseManagerBinding/CaseManagerBinding.entity';
 import { FormsHead } from './entities/old_db/entity/formshead.entity';
 import { Child } from './entities/old_db/entity/child.entity';
 import { MedicalInstitution } from './entities/old_db/entity/medicalinstitution.entity';
-import { OldDbService } from './entities/old_db/old_db.service';
 
 
 @Module({
@@ -127,6 +126,7 @@ export class AppModule {
                 HealthWeb,
                 HospitalOrgan,
                 HospitalDoctor,
+                HospitalCaseManager,
                 KidsCaseBase,
                 Navbar,
                 NavbarContent,
@@ -140,7 +140,8 @@ export class AppModule {
                 Role,
                 Unit,
                 VerificationCodeLog,
-                PasswordHistory 
+                PasswordHistory,
+                CaseManagerBinding
               ],
               synchronize: false, // 請根據需求設定為 true 或 false
               logging: true, // 啟用查詢日誌
@@ -169,7 +170,8 @@ export class AppModule {
         TaskModule,
         NewsModule,
         PasswordHistoryModule,
-        AccountModule
+        AccountModule,
+        CaseManagerBindingModule
       ],
       controllers: [
         ProxyController,

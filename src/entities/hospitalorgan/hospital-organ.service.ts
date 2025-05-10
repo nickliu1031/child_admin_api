@@ -82,11 +82,11 @@ export class HospitalOrganService {
         'account2',
         'organ.CreateUser = account2.USERNAME'
       )
-      .leftJoin(
-        'ACCOUNT',
-        'account3',
-        "organ.OrganSno = account3.UNIT_ID AND account3.ROLE_TYPE NOT IN ('4', '6', '7')" //排除醫師與個管員
-      )
+      // .leftJoin(
+      //   'ACCOUNT',
+      //   'account3',
+      //   "organ.OrganSno = account3.UNIT_ID AND account3.ROLE_TYPE NOT IN ('4', '6', '7')" //排除醫師與個管員
+      // )
       .select([
         'organ.OrganSno AS OrganSno',
         'organ.OrganCode AS OrganCode',
@@ -120,7 +120,7 @@ export class HospitalOrganService {
         'organ.CreateDT AS CreateDT',
         'account.C_NAME AS ModifyUserName',
         'account2.C_NAME AS CreateUserName',
-        'account3.USERNAME AS UserName',
+        // 'account3.USERNAME AS UserName',
       ]);
 
     // 單位種類

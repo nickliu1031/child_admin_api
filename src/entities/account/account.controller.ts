@@ -24,6 +24,14 @@ export class AccountController {
 
   @Get('search')
   async search(@Query() searchParams: any) {
+    if (searchParams.unit_id === null || searchParams.unit_id === undefined) {
+      searchParams.unit_id = '';
+    }
+
+    if (searchParams.role_type && typeof searchParams.role_type === 'string') {
+      searchParams.role_type = searchParams.role_type.split(',');
+    }
+
     return this.accountService.search(searchParams);
   }
 

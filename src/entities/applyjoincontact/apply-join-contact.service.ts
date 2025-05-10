@@ -1899,6 +1899,7 @@ export class ApplyJoinContactService {
 
       return result[0].Userkey;
     } catch (error) {
+      console.error('getUserkey error:', error);
       return null;
     }
   }

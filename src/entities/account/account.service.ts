@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Account } from './account.entity';
 import { HospitalDoctor } from '../hospitalorgan/HospitalDoctor.entity';
 import { HospitalOrgan } from '../hospitalorgan/hospital-organ.entity';
+import { HospitalCaseManager } from '../hospitalorgan/HospitalCaseManager.entity';
 import { AccountLoginLog } from '../accountLoginLog/accountLoginLog.entity';
 import * as bcrypt from 'bcrypt';
 import { VerificationCodeLog } from '../verificationcodelog/verification-code-log.entity';
@@ -22,6 +23,8 @@ export class AccountService {
     private readonly hospitalOrganRepository: Repository<HospitalOrgan>,
     @InjectRepository(HospitalDoctor)
     private readonly hospitalDoctorRepository: Repository<HospitalDoctor>,
+    @InjectRepository(HospitalCaseManager)
+    private readonly hospitalCaseManagerRepository: Repository<HospitalCaseManager>,
     @InjectRepository(AccountLoginLog)
     private loginLogRepository: Repository<AccountLoginLog>
   ) { }
@@ -62,7 +65,7 @@ export class AccountService {
       await this.accountRepository.save(accountData);
 
       // 建立 HospitalDoctor 資料
-      if (searchParams.ROLE_TYPE === '6') {        
+      if (searchParams.ROLE_TYPE === '6') {
         const hospitalDoctorData = new HospitalDoctor();
         hospitalDoctorData.organCode = searchParams.OrganCode;
         hospitalDoctorData.doctorName = searchParams.C_NAME;
@@ -76,11 +79,14 @@ export class AccountService {
       }
 
       // 建立 HospitalDoctor 資料
-      // if (searchParams.ROLE_TYPE === '7') {
+      if (searchParams.ROLE_TYPE === '7') {
+        const hospitalCaseManagerData = new HospitalCaseManager();
+        hospitalCaseManagerData.OrganCode = searchParams.OrganCode;
+        hospitalCaseManagerData.Name = searchParams.C_NAME;
+        hospitalCaseManagerData.Account = searchParams.USERNAME;
 
-
-
-      // }
+        await this.hospitalCaseManagerRepository.save(hospitalCaseManagerData);
+      }
 
       // 回傳帳號名稱
       return { user_name: username };
@@ -120,7 +126,7 @@ export class AccountService {
       if (updateParams.NOTE?.trim()) {
         accountData.NOTE = updateParams.NOTE.trim();
       }
-      
+
 
       // 更新 HospitalDoctor 欄位
       hospitalDoctorData.organCode = updateParams.OrganCode;
@@ -169,9 +175,9 @@ export class AccountService {
 
   // 變更單位狀態
   async changeAccountStatus(
-    data: { 
-      account_id: number; 
-      status: string; 
+    data: {
+      account_id: number;
+      status: string;
       ModifyUser: string;
       note: string;
     }
@@ -191,7 +197,7 @@ export class AccountService {
     } else if (data.status === 'Y') {
       completeData.ENDDT = null;
     }
-    
+
     const existingRecord = await this.accountRepository.findOne({
       where: {
         ACCOUNT_ID: data.account_id,
@@ -390,6 +396,13 @@ export class AccountService {
       });
     }
 
+    //使用者角色
+    if (searchParams.role_type && searchParams.role_type.length > 0) {
+      query.andWhere('account.role_type IN (:...role_type)', {
+        role_type: searchParams.role_type,
+      });
+    }
+
     const result = await query.getRawMany();
     return result;
   }
@@ -526,7 +539,6 @@ export class AccountService {
     const result = await query.getRawMany();
     return result;
   }
-
 
   async validateUser(username: string): Promise<any> {
     const user = await this.findByUsername(username);

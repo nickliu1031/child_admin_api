@@ -9,7 +9,7 @@ export class HospitalCaseManager {
   OrganCode: string;
 
   @Column({ type: 'nvarchar', length: 50, nullable: true })
-  CaseManagername: string;
+  Name: string;
 
   @Column({ type: 'nvarchar', length: 50, nullable: true })
   Account: string;
