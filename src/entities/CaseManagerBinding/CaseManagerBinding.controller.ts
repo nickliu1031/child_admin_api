@@ -1,12 +1,15 @@
 import { Controller, Get, Post, Query, Body, BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { CaseManagerBindingService } from './CaseManagerBinding.service';
 import { CaseManagerBinding } from './CaseManagerBinding.entity';
+import { HospitalCaseManager } from './HospitalCaseManager.entity';
+import { AccountService } from '../account/account.service';
 
 
 @Controller('CaseManagerBinding')
 export class CaseManagerBindingController {
     constructor(
         private readonly caseManagerBindingService: CaseManagerBindingService,
+        private readonly accountService: AccountService,
     ) { }
 
     @Get()
@@ -19,8 +22,12 @@ export class CaseManagerBindingController {
         return this.caseManagerBindingService.findOne(BindingId);
     }
 
+    @Get('findCaseManager')
+    async searchForCaseManager(@Query('Account') Account: string): Promise<HospitalCaseManager> {
+        return this.caseManagerBindingService.findCaseManager(Account);
+    }
 
-    // 個管員綁定管理搜尋用
+    // 個管員綁定管理搜尋用(醫療院所)
     @Post('bindingMgmtSearchForHospital')
     async bindingMgmtSearchForHospital(@Body() searchParams: any) {
         // 字串或數字轉成陣列
@@ -43,16 +50,40 @@ export class CaseManagerBindingController {
         return this.caseManagerBindingService.bindingMgmtSearchForHospital(searchParams);
     }
 
+    // 個管員綁定管理搜尋用(醫師)
+    @Post('bindingMgmtSearchForDoctor')
+    async bindingMgmtSearchForDoctor(@Body() searchParams: any) {
+        return this.caseManagerBindingService.bindingMgmtSearchForDoctor(searchParams);
+    }
+
     // 變更個管員綁定狀態
     @Post('changeBindingStatus')
-    async changeBindingStatus(@Body() data: any): Promise<{ BindingId: number }> {
+    async changeBindingStatus(@Body() data: any): Promise<void> {
         try {
+            // 拆出綁定狀態相關資料
+            const bindingData = {
+                BindingId: data.BindingId,
+                status: data.status,
+                UnbindingDT: data.UnbindingDT,
+            };
+
             // 呼叫服務並確保異步操作正確執行
-            await this.caseManagerBindingService.changeBindingStatus(data);
+            const CaseManagerId = await this.caseManagerBindingService.changeBindingStatus(bindingData);
 
-            // 修正點: 確保回傳 BindingId
-            return { BindingId: data.BindingId };
+            // 查詢目前個管員是否還有綁定醫師
+            const bindings = await this.caseManagerBindingService.findByCaseManagerId(CaseManagerId, '1');
 
+            // 如果沒有綁定醫師即停用帳號
+            if (!bindings || bindings.length === 0) {
+                const accountData = {
+                    account_id: data.account_id,
+                    status: data.account_status,
+                    ModifyUser: data.account_ModifyUser,
+                    note: data.account_note,
+                };
+                await this.accountService.changeAccountStatus(accountData);
+            }
+            return;
         } catch (error) {
             if (error instanceof BadRequestException) {
                 throw error;
@@ -68,9 +99,8 @@ export class CaseManagerBindingController {
     async createBinding(
         @Body()
         body: {
-            DoctorId: string;
+            HospitalDoctorId: string;
             CaseManagerId: number;
-            IsActive: string;
         },
     ) {
         try {

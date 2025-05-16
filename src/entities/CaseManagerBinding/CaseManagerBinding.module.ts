@@ -5,8 +5,9 @@ import { CaseManagerBindingService } from './CaseManagerBinding.service';
 import { CaseManagerBindingController } from './CaseManagerBinding.controller';
 import { CaseManagerBinding } from './CaseManagerBinding.entity';
 import { Account } from '../account/account.entity';
+import { AccountModule } from '../account/account.module'
 import { HospitalOrgan } from './../hospitalorgan/hospital-organ.entity';
-import { HospitalCaseManager } from './../hospitalorgan/HospitalCaseManager.entity'
+import { HospitalCaseManager } from './HospitalCaseManager.entity'
 import { HospitalDoctor } from './../hospitalorgan/HospitalDoctor.entity'
 
 @Module({
@@ -16,8 +17,9 @@ import { HospitalDoctor } from './../hospitalorgan/HospitalDoctor.entity'
       Account,
       HospitalOrgan,
       HospitalCaseManager,
-      HospitalDoctor
+      HospitalDoctor 
     ]),
+    AccountModule
   ],
   controllers: [CaseManagerBindingController],
   providers: [CaseManagerBindingService],

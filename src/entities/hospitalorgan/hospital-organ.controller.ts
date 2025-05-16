@@ -1,6 +1,7 @@
 import { Controller, Get, Query, Post, Body, BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { HospitalOrganService } from './hospital-organ.service';
 import { HospitalOrgan } from './hospital-organ.entity';
+import { HospitalDoctor } from './HospitalDoctor.entity';
 
 @Controller('hospitalorgan')
 export class HospitalOrganController {
@@ -41,6 +42,11 @@ export class HospitalOrganController {
   ): Promise<any[]> {
     const data_import = { hosp_code: hosp_code };
     return this.hospitalOrganService.data_get_host_doc(data_import);
+  }
+
+  @Get('getDoctorByAccount')
+  async searchForCaseManager(@Query('account') account: string): Promise<HospitalDoctor> {
+    return this.hospitalOrganService.getDoctorByAccount(account);
   }
 
   @Post('submit')

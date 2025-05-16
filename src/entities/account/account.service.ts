@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { Account } from './account.entity';
 import { HospitalDoctor } from '../hospitalorgan/HospitalDoctor.entity';
 import { HospitalOrgan } from '../hospitalorgan/hospital-organ.entity';
-import { HospitalCaseManager } from '../hospitalorgan/HospitalCaseManager.entity';
+import { HospitalCaseManager } from '../CaseManagerBinding/HospitalCaseManager.entity';
 import { AccountLoginLog } from '../accountLoginLog/accountLoginLog.entity';
 import * as bcrypt from 'bcrypt';
 import { VerificationCodeLog } from '../verificationcodelog/verification-code-log.entity';
@@ -64,6 +64,8 @@ export class AccountService {
 
       await this.accountRepository.save(accountData);
 
+      let doctorData: HospitalDoctor | null = null;
+
       // 建立 HospitalDoctor 資料
       if (searchParams.ROLE_TYPE === '6') {
         const hospitalDoctorData = new HospitalDoctor();
@@ -75,26 +77,92 @@ export class AccountService {
         hospitalDoctorData.OtherSpecialty = searchParams.OtherSpecialty;
         hospitalDoctorData.SubSpecialty = searchParams.SubSpecialty;
 
-        await this.hospitalDoctorRepository.save(hospitalDoctorData);
+        doctorData = await this.hospitalDoctorRepository.save(hospitalDoctorData);
       }
 
-      // 建立 HospitalDoctor 資料
+      let caseData: HospitalCaseManager | null = null;
+
+      // 建立 HospitalCaseManager 資料
       if (searchParams.ROLE_TYPE === '7') {
         const hospitalCaseManagerData = new HospitalCaseManager();
         hospitalCaseManagerData.OrganCode = searchParams.OrganCode;
         hospitalCaseManagerData.Name = searchParams.C_NAME;
         hospitalCaseManagerData.Account = searchParams.USERNAME;
 
-        await this.hospitalCaseManagerRepository.save(hospitalCaseManagerData);
+        // await this.hospitalCaseManagerRepository.save(hospitalCaseManagerData);
+        caseData = await this.hospitalCaseManagerRepository.save(hospitalCaseManagerData);
       }
 
-      // 回傳帳號名稱
-      return { user_name: username };
+      // 回傳資料
+      const result: any = {
+        user_name: username
+      };
+
+      if (doctorData) {
+        result.HospitalDoctorId = doctorData.HospitalDoctorId;
+      }
+
+      if (caseData) {
+        result.CaseManagerId = caseData.CaseManagerId;
+      }
+
+      return result;
+
     } catch (error) {
       // 捕捉錯誤並回傳失敗原因
       throw new BadRequestException(error.message || '帳號建立失敗');
     }
   }
+
+  // 更新帳號
+  // async updateAccount(updateParams: any): Promise<any> {
+  //   try {
+  //     const username = updateParams.USERNAME;
+
+  //     // 查詢帳號是否存在(必須存在)
+  //     const accountData = await this.accountRepository.findOne({ where: { USERNAME: username } });
+  //     if (!accountData) {
+  //       throw new NotFoundException('帳號不存在');
+  //     }
+
+  //     // 更新 Account 欄位
+  //     accountData.LAST_UPDATED_BY = updateParams.LAST_UPDATED_BY;
+  //     accountData.LAST_UPDATED = new Date();
+  //     accountData.UNIT_ID = updateParams.UNIT_ID;
+  //     accountData.C_NAME = updateParams.C_NAME;
+  //     accountData.EMAIL = updateParams.EMAIL;
+  //     accountData.CELLPHONE = updateParams.CELLPHONE;
+  //     accountData.STATUS = updateParams.STATUS;
+  //     accountData.ROLE_TYPE = updateParams.ROLE_TYPE;
+  //     accountData.FailedLoginAttempts = updateParams.FailedLoginAttempts;
+  //     if (updateParams.NOTE?.trim()) {
+  //       accountData.NOTE = updateParams.NOTE.trim();
+  //     }
+
+  //     // 儲存使用者帳號資料
+  //     await this.accountRepository.save(accountData);
+
+  //     // 查詢醫師是否存在(如果不存在就建立一筆新的資料)
+  //     let hospitalDoctorData = await this.hospitalDoctorRepository.findOne({ where: { account: username } });
+  //     if (!hospitalDoctorData) {
+  //       hospitalDoctorData = this.hospitalDoctorRepository.create({ account: username });
+  //     }
+
+  //     // 更新 HospitalDoctor 欄位
+  //     hospitalDoctorData.organCode = updateParams.OrganCode;
+  //     hospitalDoctorData.doctorName = updateParams.C_NAME;
+  //     hospitalDoctorData.type = updateParams.type || '1';
+  //     hospitalDoctorData.Specialty = updateParams.Specialty;
+  //     hospitalDoctorData.OtherSpecialty = updateParams.OtherSpecialty;
+  //     hospitalDoctorData.SubSpecialty = updateParams.SubSpecialty;
+
+  //     await this.hospitalDoctorRepository.save(hospitalDoctorData);
+
+  //     return { user_name: username };
+  //   } catch (error) {
+  //     throw new BadRequestException(error.message || '帳號更新失敗');
+  //   }
+  // }
 
   // 更新帳號
   async updateAccount(updateParams: any): Promise<any> {
@@ -107,39 +175,57 @@ export class AccountService {
         throw new NotFoundException('帳號不存在');
       }
 
-      // 查詢醫師是否存在(如果不存在就建立一筆新的資料)
-      let hospitalDoctorData = await this.hospitalDoctorRepository.findOne({ where: { account: username } });
-      if (!hospitalDoctorData) {
-        hospitalDoctorData = this.hospitalDoctorRepository.create({ account: username });
-      }
-
-      // 更新 Account 欄位
-      accountData.LAST_UPDATED_BY = updateParams.LAST_UPDATED_BY;
+      // 更新 ACCOUNT 欄位資料
       accountData.LAST_UPDATED = new Date();
-      accountData.UNIT_ID = updateParams.UNIT_ID;
-      accountData.C_NAME = updateParams.C_NAME;
-      accountData.EMAIL = updateParams.EMAIL;
-      accountData.CELLPHONE = updateParams.CELLPHONE;
-      accountData.STATUS = updateParams.STATUS;
-      accountData.ROLE_TYPE = updateParams.ROLE_TYPE;
-      accountData.FailedLoginAttempts = updateParams.FailedLoginAttempts;
-      if (updateParams.NOTE?.trim()) {
-        accountData.NOTE = updateParams.NOTE.trim();
+      if (updateParams.C_NAME !== undefined) accountData.C_NAME = updateParams.C_NAME;
+      if (updateParams.UNIT_ID !== undefined) accountData.UNIT_ID = updateParams.UNIT_ID;
+      if (updateParams.EMAIL !== undefined) accountData.EMAIL = updateParams.EMAIL;
+      if (updateParams.LAST_UPDATED_BY !== undefined) accountData.LAST_UPDATED_BY = updateParams.LAST_UPDATED_BY;
+      if (updateParams.NEW_USERNAME !== undefined) accountData.USERNAME = updateParams.NEW_USERNAME;
+      if (updateParams.CELLPHONE !== undefined) accountData.CELLPHONE = updateParams.CELLPHONE;
+      if (updateParams.STATUS !== undefined) accountData.STATUS = updateParams.STATUS;
+      if (updateParams.ROLE_TYPE !== undefined) accountData.ROLE_TYPE = updateParams.ROLE_TYPE;
+      if (updateParams.FailedLoginAttempts !== undefined) accountData.FailedLoginAttempts = updateParams.FailedLoginAttempts;
+      if (updateParams.NOTE?.trim()) accountData.NOTE = updateParams.NOTE.trim();
+
+      // 儲存使用者帳號資料
+      await this.accountRepository.save(accountData);
+
+      // 儲存醫療院所醫師資料
+      if (updateParams.ROLE_TYPE === '6') {
+        // 查詢醫師是否存在(如果不存在就建立一筆新的資料)
+        let hospitalDoctorData = await this.hospitalDoctorRepository.findOne({ where: { account: username } });
+        if (!hospitalDoctorData) {
+          hospitalDoctorData = this.hospitalDoctorRepository.create({ account: username });
+        }
+
+        // 更新 HospitalDoctor 欄位資料
+        if (updateParams.OrganCode !== undefined) hospitalDoctorData.organCode = updateParams.OrganCode;
+        if (updateParams.C_NAME !== undefined) hospitalDoctorData.doctorName = updateParams.C_NAME;
+        if (updateParams.Specialty !== undefined) hospitalDoctorData.Specialty = updateParams.Specialty;
+        if (updateParams.OtherSpecialty !== undefined) hospitalDoctorData.OtherSpecialty = updateParams.OtherSpecialty;
+        if (updateParams.SubSpecialty !== undefined) hospitalDoctorData.SubSpecialty = updateParams.SubSpecialty;
+        hospitalDoctorData.type = updateParams.type || '1';
+
+        await this.hospitalDoctorRepository.save(hospitalDoctorData);
       }
 
+      // 儲存醫療院所個管員資料
+      if (updateParams.ROLE_TYPE === '7') {
+        let CaseManagerData = await this.hospitalCaseManagerRepository.findOneBy({ Account: username });
+        if (!CaseManagerData) {
+          CaseManagerData = this.hospitalCaseManagerRepository.create({ Account: username });
+        }
 
-      // 更新 HospitalDoctor 欄位
-      hospitalDoctorData.organCode = updateParams.OrganCode;
-      hospitalDoctorData.doctorName = updateParams.C_NAME;
-      hospitalDoctorData.type = updateParams.type || '1';
-      hospitalDoctorData.Specialty = updateParams.Specialty;
-      hospitalDoctorData.OtherSpecialty = updateParams.OtherSpecialty;
-      hospitalDoctorData.SubSpecialty = updateParams.SubSpecialty;
+        // 更新 HospitalCaseManager 欄位資料
+        if (updateParams.OrganCode !== undefined) CaseManagerData.OrganCode = updateParams.OrganCode;
+        if (updateParams.C_NAME !== undefined) CaseManagerData.Name = updateParams.C_NAME;
+        if (updateParams.NEW_USERNAME !== undefined) CaseManagerData.Account = updateParams.NEW_USERNAME;
 
-      await this.accountRepository.save(accountData);
-      await this.hospitalDoctorRepository.save(hospitalDoctorData);
+        await this.hospitalCaseManagerRepository.save(CaseManagerData);
+      }
 
-      return { user_name: username };
+      return { user_name: accountData.USERNAME };
     } catch (error) {
       throw new BadRequestException(error.message || '帳號更新失敗');
     }
@@ -173,7 +259,7 @@ export class AccountService {
     }
   }
 
-  // 變更單位狀態
+  // 變更帳號狀態
   async changeAccountStatus(
     data: {
       account_id: number;

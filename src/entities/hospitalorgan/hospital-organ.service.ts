@@ -3,7 +3,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { HospitalOrgan } from './hospital-organ.entity';
 import { HospitalDoctor } from './HospitalDoctor.entity';
-import { HospitalCaseManager } from './HospitalCaseManager.entity';
 import { CityAreaService } from '../cityarea/cityarea.service';
 
 @Injectable()
@@ -13,8 +12,6 @@ export class HospitalOrganService {
     private hospitalOrganRepository: Repository<HospitalOrgan>,
     @InjectRepository(HospitalDoctor)
     private HospitalDoctorRepository: Repository<HospitalDoctor>,
-    @InjectRepository(HospitalCaseManager)
-    private HospitalCaseManagerRepository: Repository<HospitalCaseManager>,
     private readonly cityAreaService: CityAreaService,
   ) { }
 
@@ -61,6 +58,10 @@ export class HospitalOrganService {
       .where('hospital.OrganCode = :hosp_code', { hosp_code })
       .getRawMany();
     return result;
+  }
+
+  async getDoctorByAccount(account: string): Promise<HospitalDoctor> {
+    return this.HospitalDoctorRepository.findOneBy({ account: account });
   }
 
   async search_by(searchParams: any) {
@@ -172,6 +173,12 @@ export class HospitalOrganService {
       });
     }
 
+    // OrganSno
+    if (searchParams.OrganSno) {
+      query.andWhere('organ.OrganSno = :OrganSno', {
+        OrganSno: searchParams.OrganSno,
+      });
+    }
 
     const result = await query.getRawMany();
     return result;
@@ -223,8 +230,8 @@ export class HospitalOrganService {
         completeData.CreateUser = data.ModifyUser;
         completeData.CreateDT = new Date();
       }
-      await this.hospitalOrganRepository.update(existingRecord.OrganSno, completeData);      
-    // 資料[新增]
+      await this.hospitalOrganRepository.update(existingRecord.OrganSno, completeData);
+      // 資料[新增]
     } else {
       completeData.CreateDT = new Date();
       completeData.ModifyDT = new Date();
@@ -239,14 +246,14 @@ export class HospitalOrganService {
   async changeHospitalOrganStatus(
     data: { OrganCode: string; OrganName: string; OrganStatus: string; ModifyUser: string }
   ): Promise<{ OrganCode: string }> {
-    
+
     // 確保傳入資料的完整性，這裡只更新 OrganStatus、ModifyUser 和 ModifyDT
     const completeData: any = {
       OrganStatus: data.OrganStatus,
       ModifyUser: data.ModifyUser,
       ModifyDT: new Date(),
     };
-  
+
     const existingRecord = await this.hospitalOrganRepository.findOne({
       where: {
         OrganCode: data.OrganCode,
@@ -260,15 +267,14 @@ export class HospitalOrganService {
         completeData.CreateUser = data.ModifyUser;
         completeData.CreateDT = new Date();
       }
-      await this.hospitalOrganRepository.update(existingRecord.OrganSno, completeData);      
+      await this.hospitalOrganRepository.update(existingRecord.OrganSno, completeData);
     } else {
       // 資料不存在，丟出具體錯誤
       throw new Error(`找不到 OrganCode 為 ${data.OrganCode} 的記錄`);
     }
-  
+
     return { OrganCode: data.OrganCode };
   }
-  
 
   private formatDateToYyyyMmDd(date: Date): string {
     const year = date.getFullYear();

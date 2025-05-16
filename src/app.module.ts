@@ -44,7 +44,7 @@ import { HealthPromotion } from './entities/healthPromotion/health-promotion.ent
 import { HealthWeb } from './entities/healthWeb/health-web.entity';
 import { HospitalOrgan } from './entities/hospitalorgan/hospital-organ.entity';
 import { HospitalDoctor } from './entities/hospitalorgan/HospitalDoctor.entity';
-import { HospitalCaseManager } from './entities/hospitalorgan/HospitalCaseManager.entity';
+import { HospitalCaseManager } from './entities/CaseManagerBinding/HospitalCaseManager.entity';
 import { KidsCaseBase } from './entities/kidsCaseBase/kids-case-base.entity';
 import { Navbar } from './entities/navbar/navbar.entity';
 import { NavbarContent } from './entities/navbarContent/navbar-content.entity';
