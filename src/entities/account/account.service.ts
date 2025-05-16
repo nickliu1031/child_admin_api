@@ -115,56 +115,6 @@ export class AccountService {
   }
 
   // 更新帳號
-  // async updateAccount(updateParams: any): Promise<any> {
-  //   try {
-  //     const username = updateParams.USERNAME;
-
-  //     // 查詢帳號是否存在(必須存在)
-  //     const accountData = await this.accountRepository.findOne({ where: { USERNAME: username } });
-  //     if (!accountData) {
-  //       throw new NotFoundException('帳號不存在');
-  //     }
-
-  //     // 更新 Account 欄位
-  //     accountData.LAST_UPDATED_BY = updateParams.LAST_UPDATED_BY;
-  //     accountData.LAST_UPDATED = new Date();
-  //     accountData.UNIT_ID = updateParams.UNIT_ID;
-  //     accountData.C_NAME = updateParams.C_NAME;
-  //     accountData.EMAIL = updateParams.EMAIL;
-  //     accountData.CELLPHONE = updateParams.CELLPHONE;
-  //     accountData.STATUS = updateParams.STATUS;
-  //     accountData.ROLE_TYPE = updateParams.ROLE_TYPE;
-  //     accountData.FailedLoginAttempts = updateParams.FailedLoginAttempts;
-  //     if (updateParams.NOTE?.trim()) {
-  //       accountData.NOTE = updateParams.NOTE.trim();
-  //     }
-
-  //     // 儲存使用者帳號資料
-  //     await this.accountRepository.save(accountData);
-
-  //     // 查詢醫師是否存在(如果不存在就建立一筆新的資料)
-  //     let hospitalDoctorData = await this.hospitalDoctorRepository.findOne({ where: { account: username } });
-  //     if (!hospitalDoctorData) {
-  //       hospitalDoctorData = this.hospitalDoctorRepository.create({ account: username });
-  //     }
-
-  //     // 更新 HospitalDoctor 欄位
-  //     hospitalDoctorData.organCode = updateParams.OrganCode;
-  //     hospitalDoctorData.doctorName = updateParams.C_NAME;
-  //     hospitalDoctorData.type = updateParams.type || '1';
-  //     hospitalDoctorData.Specialty = updateParams.Specialty;
-  //     hospitalDoctorData.OtherSpecialty = updateParams.OtherSpecialty;
-  //     hospitalDoctorData.SubSpecialty = updateParams.SubSpecialty;
-
-  //     await this.hospitalDoctorRepository.save(hospitalDoctorData);
-
-  //     return { user_name: username };
-  //   } catch (error) {
-  //     throw new BadRequestException(error.message || '帳號更新失敗');
-  //   }
-  // }
-
-  // 更新帳號
   async updateAccount(updateParams: any): Promise<any> {
     try {
       const username = updateParams.USERNAME;
@@ -434,6 +384,21 @@ export class AccountService {
         'doctor.account = account.username'
       )
       .leftJoin(
+        'HospitalCaseManager',
+        'casemng',
+        'casemng.Account = account.username'
+      )
+      .leftJoin(
+        'CaseManagerBinding',
+        'binding',
+        'binding.CaseManagerId = casemng.CaseManagerId'
+      )
+      .leftJoin(
+        'HospitalDoctor',
+        'doc',
+        'doc.HospitalDoctorId = binding.DoctorId'
+      )
+      .leftJoin(
         (subQuery) => {
           return subQuery
             .from('ACCOUNT_LOGINLOG', 'log')
@@ -462,6 +427,7 @@ export class AccountService {
         'doctor.OtherSpecialty AS OtherSpecialty',
         'organ.organname AS organname',
         'log.logintime AS logintime',
+        `CASE WHEN binding.IsActive = 1 THEN doc.doctorName ELSE NULL END AS doctorName` // 綁定醫師姓名條件處理
       ])
 
     if (searchParams.account_id) {
@@ -489,8 +455,34 @@ export class AccountService {
       });
     }
 
-    const result = await query.getRawMany();
-    return result;
+    query.orderBy('account.unit_id', 'ASC');
+
+    const rawResult = await query.getRawMany();
+
+    // 整理 doctorName，依 username 合併
+    const grouped = Object.values(
+      rawResult.reduce((acc: any, row: any) => {
+        const key = row.username;
+        if (!acc[key]) {
+          acc[key] = { ...row, doctorName: [] };
+        }
+
+        // 合併 doctorName（排除 null 與重複）
+        if (row.doctorName && !acc[key].doctorName.includes(row.doctorName)) {
+          acc[key].doctorName.push(row.doctorName);
+        }
+
+        return acc;
+      }, {})
+    );
+
+    // 將 doctorName 陣列轉成逗號分隔字串
+    const finalResult = grouped.map((item: any) => ({
+      ...item,
+      doctorName: item.doctorName.length > 0 ? item.doctorName.join(', ') : null,
+    }));
+
+    return finalResult;    
   }
 
   async accountMgmtSearch(searchParams: any) {
@@ -507,6 +499,21 @@ export class AccountService {
         'doctor.account = account.username'
       )
       .leftJoin(
+        'HospitalCaseManager',
+        'casemng',
+        'casemng.Account = account.username'
+      )
+      .leftJoin(
+        'CaseManagerBinding',
+        'binding',
+        'binding.CaseManagerId = casemng.CaseManagerId'
+      )
+      .leftJoin(
+        'HospitalDoctor',
+        'doc',
+        'doc.HospitalDoctorId = binding.DoctorId'
+      )
+      .leftJoin(
         (subQuery) => {
           return subQuery
             .from('ACCOUNT_LOGINLOG', 'log')
@@ -517,7 +524,7 @@ export class AccountService {
             ]);
         },
         'log',
-        'log.account_id = account.account_id AND log.row_num = 1' // 過濾只取最新的一筆記錄
+        'log.account_id = account.account_id AND log.row_num = 1'
       )
       .select([
         'account.account_id AS account_id', //帳號主KEY
@@ -537,70 +544,197 @@ export class AccountService {
         'organ.organrole AS organtype', //單位類型
         'log.logintime AS logintime', //最後登入時間
         'organ.organcode AS organcode', //單位代碼
-      ])
+        `CASE WHEN binding.IsActive = 1 THEN doc.doctorName ELSE NULL END AS doctorName` // 綁定醫師姓名條件處理
+      ]);
 
-    //姓名
+    // 各種搜尋條件
     if (searchParams.c_name) {
       query.andWhere('account.c_name = :c_name', {
         c_name: searchParams.c_name,
       });
     }
 
-    //使用者角色
     if (searchParams.role_type && searchParams.role_type.length > 0) {
       query.andWhere('account.role_type IN (:...role_type)', {
         role_type: searchParams.role_type,
       });
     }
 
-    //狀態
     if (searchParams.status && searchParams.status.length > 0) {
       query.andWhere('account.status IN (:...status)', {
         status: searchParams.status,
       });
     }
 
-    //所屬單位(同OrganSno)
     if (searchParams.unit_id && searchParams.unit_id.length > 0) {
       query.andWhere('account.unit_id IN (:...unit_id)', {
         unit_id: searchParams.unit_id,
       });
     }
 
-    //帳號
     if (searchParams.username) {
       query.andWhere('account.username = :username', {
         username: searchParams.username,
       });
     }
 
-    // 單位名稱(模糊搜尋)
     if (searchParams.organname) {
       query.andWhere('organ.organname LIKE :organname', {
         organname: `%${searchParams.organname.trim()}%`,
       });
     }
 
-    //單位類型
     if (searchParams.organtype && searchParams.organtype.length > 0) {
       query.andWhere('organ.OrganRole IN (:...organtype)', {
         organtype: searchParams.organtype,
       });
     }
 
-    //縣市
     if (searchParams.city_area_a) {
       query.andWhere('organ.organcitycode = :city_area_a', {
         city_area_a: searchParams.city_area_a,
       });
     }
 
-    // 根據unit_id排序
     query.orderBy('account.unit_id', 'ASC');
 
-    const result = await query.getRawMany();
-    return result;
+    const rawResult = await query.getRawMany();
+
+    // 整理 doctorName，依 username 合併
+    const grouped = Object.values(
+      rawResult.reduce((acc: any, row: any) => {
+        const key = row.username;
+        if (!acc[key]) {
+          acc[key] = { ...row, doctorName: [] };
+        }
+
+        // 合併 doctorName（排除 null 與重複）
+        if (row.doctorName && !acc[key].doctorName.includes(row.doctorName)) {
+          acc[key].doctorName.push(row.doctorName);
+        }
+
+        return acc;
+      }, {})
+    );
+
+    // 將 doctorName 陣列轉成逗號分隔字串
+    const finalResult = grouped.map((item: any) => ({
+      ...item,
+      doctorName: item.doctorName.length > 0 ? item.doctorName.join(', ') : null,
+    }));
+
+    return finalResult;
   }
+
+
+  // async accountMgmtSearch(searchParams: any) {
+  //   const query = this.accountRepository
+  //     .createQueryBuilder('account')
+  //     .leftJoin(
+  //       'HospitalOrgan',
+  //       'organ',
+  //       'organ.OrganSno = account.unit_id'
+  //     )
+  //     .leftJoin(
+  //       'HospitalDoctor',
+  //       'doctor',
+  //       'doctor.account = account.username'
+  //     )
+  //     .leftJoin(
+  //       (subQuery) => {
+  //         return subQuery
+  //           .from('ACCOUNT_LOGINLOG', 'log')
+  //           .select([
+  //             'log.account_id',
+  //             'log.logintime',
+  //             `ROW_NUMBER() OVER (PARTITION BY log.account_id ORDER BY log.logintime DESC) AS row_num`
+  //           ]);
+  //       },
+  //       'log',
+  //       'log.account_id = account.account_id AND log.row_num = 1' // 過濾只取最新的一筆記錄
+  //     )
+  //     .select([
+  //       'account.account_id AS account_id', //帳號主KEY
+  //       'account.username AS username', //帳號
+  //       'account.role_type AS role_type', //使用者角色
+  //       'account.c_name AS c_name', //姓名
+  //       'account.cellphone AS cellphone', //電話
+  //       'account.status AS status', //狀態
+  //       'account.unit_id AS unit_id', //所屬單位(同OrganSno)
+  //       'account.email AS email', //電子信箱
+  //       'account.idno AS idno', //身分證字號
+  //       'account.jobtitle AS jobtitle', //職稱
+  //       'doctor.Specialty AS Specialty', //專科別
+  //       'doctor.SubSpecialty AS SubSpecialty', //次專科別
+  //       'doctor.OtherSpecialty AS OtherSpecialty', //其他專科
+  //       'organ.organname AS organname', //單位名稱
+  //       'organ.organrole AS organtype', //單位類型
+  //       'log.logintime AS logintime', //最後登入時間
+  //       'organ.organcode AS organcode', //單位代碼
+  //     ])
+
+  //   //姓名
+  //   if (searchParams.c_name) {
+  //     query.andWhere('account.c_name = :c_name', {
+  //       c_name: searchParams.c_name,
+  //     });
+  //   }
+
+  //   //使用者角色
+  //   if (searchParams.role_type && searchParams.role_type.length > 0) {
+  //     query.andWhere('account.role_type IN (:...role_type)', {
+  //       role_type: searchParams.role_type,
+  //     });
+  //   }
+
+  //   //狀態
+  //   if (searchParams.status && searchParams.status.length > 0) {
+  //     query.andWhere('account.status IN (:...status)', {
+  //       status: searchParams.status,
+  //     });
+  //   }
+
+  //   //所屬單位(同OrganSno)
+  //   if (searchParams.unit_id && searchParams.unit_id.length > 0) {
+  //     query.andWhere('account.unit_id IN (:...unit_id)', {
+  //       unit_id: searchParams.unit_id,
+  //     });
+  //   }
+
+  //   //帳號
+  //   if (searchParams.username) {
+  //     query.andWhere('account.username = :username', {
+  //       username: searchParams.username,
+  //     });
+  //   }
+
+  //   // 單位名稱(模糊搜尋)
+  //   if (searchParams.organname) {
+  //     query.andWhere('organ.organname LIKE :organname', {
+  //       organname: `%${searchParams.organname.trim()}%`,
+  //     });
+  //   }
+
+  //   //單位類型
+  //   if (searchParams.organtype && searchParams.organtype.length > 0) {
+  //     query.andWhere('organ.OrganRole IN (:...organtype)', {
+  //       organtype: searchParams.organtype,
+  //     });
+  //   }
+
+  //   //縣市
+  //   if (searchParams.city_area_a) {
+  //     query.andWhere('organ.organcitycode = :city_area_a', {
+  //       city_area_a: searchParams.city_area_a,
+  //     });
+  //   }
+
+  //   // 根據unit_id排序
+  //   query.orderBy('account.unit_id', 'ASC');
+
+  //   const result = await query.getRawMany();
+  //   return result;
+  // }
 
   async accountMgmtOrganList(searchParams: any) {
     const query = this.hospitalOrganRepository
