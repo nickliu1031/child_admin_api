@@ -488,7 +488,7 @@ export class ApplyJoinContactService {
       if (row.Seq) {
         // 如果是第4筆(衛生局媒合)就用 appli_ 前綴
         const prefix = row.Seq === 4 ? 'appli' : `p${row.Seq}`;
-        
+
         acc[`${prefix}_hosp_city_area_a`] = row.hosp_city_area_a || '';
         acc[`${prefix}_hosp_city_area_b`] = row.hosp_city_area_b || '';
         acc[`${prefix}_hosp_code`] = row.KidsHopsCode || '';
@@ -530,7 +530,183 @@ export class ApplyJoinContactService {
       // hosp_name: mainApplyData.KidsHopsName,
       // childDoc: mainApplyData.KidsDoctorCode,
       // childDocName: mainApplyData.KidsDoctorName,
-      application_status: result[count-1].CaseAcceptStatus,
+      application_status: result[count - 1].CaseAcceptStatus,
+      // application_status_desc: mainApplyData.CaseAcceptStatusDesc,
+      // rejectionReasonDesc: mainApplyData.StatusOther,
+      KidNoCensus: mainApplyData.KidNoCensus,
+      CreateDT: mainApplyData.CreateDT,
+      ContactStatus: mainApplyData.ContactStatus,
+      CloseReason: mainApplyData.CloseReason,
+      ProcessUnit: mainApplyData.ProcessUnit,
+      ModifyDT: mainApplyData.ModifyDT,
+      ModifyUser: mainApplyData.ModifyUser,
+      OldCaseId: mainApplyData.OldCaseId,
+      ChildSex: mainApplyData.ChildSex,
+      CaseType: mainApplyData.caseType,
+      LivingAdressZip: mainApplyData.LivingAdressZip,
+      ContactStatusDesc: mainApplyData.ContactStatusDesc,
+      PriorityListId: mainApplyData.PriorityListId,
+      Seq: mainApplyData.Seq,
+      CreatedByHealth: mainApplyData.CreatedByHealth,
+      ...priorityData
+    };
+  }
+
+  async findBureauAdmin(
+    caseNumber: string,
+  ): Promise<any> {
+    const result = await this.applyJoinContactRepository
+      .createQueryBuilder('apply')
+      .leftJoinAndSelect(
+        'CODE_DTL',
+        'code',
+        'apply.ContactStatus = code.CODE_NO AND code.CODE_ID = :codeId',
+        {
+          codeId: 'CONTACT_STATUS',
+        },
+      )
+      .leftJoin(
+        'PRIORITY_LIST',
+        'priority',
+        'apply.Sno = priority.APPLY_JOIN_CONTACT_ID',
+      )
+      .leftJoin(
+        'CASE_ACCEPT_LIST',
+        'caseAccept',
+        'priority.PRIORITY_LIST_ID = caseAccept.PRIORITY_LIST_ID',
+      )
+      .leftJoin(
+        'CODE_DTL',
+        'caseStatusCode',
+        'caseAccept.STATUS = caseStatusCode.CODE_NO AND caseStatusCode.CODE_ID = :caseAcceptStatusId',
+        {
+          caseAcceptStatusId: 'CASE_ACCEPT_LIST_STATUS',
+        },
+      )
+      .leftJoin(
+        'HospitalOrgan',
+        'hosporgan',
+        'hosporgan.OrganCode = priority.KIDS_HOPS_CODE',
+        {
+          caseAcceptStatusId: 'CASE_ACCEPT_LIST_STATUS',
+        },
+      )
+      .select([
+        // 明確指定欄位別名，避免自動添加 apply_ 前綴
+        'apply.Sno AS Sno',
+        'apply.ContacCaseNO AS ContacCaseNO',
+        'apply.Relation AS Contactrelation',
+        'apply.ContactName AS ContactName',
+        'apply.Nationality AS MomNationality',
+        'apply.MomIdno AS Kidmontherid',
+        'apply.ContactTel AS ContactTel',
+        'apply.CaseVerifyCode AS ContactTelVerify',
+        'apply.ContacteMail AS ContacteMail',
+        'apply.CaseVerifyCode AS CaseVerifyCode',
+        'apply.isborn AS IsBorn',
+        'apply.ChildName AS KidName',
+        'apply.ChildIdno AS KidId',
+        'apply.kid_no_census AS KidNoCensus',
+        'CONVERT(VARCHAR(10),apply.KidsBD,126) AS kidbirthdate',
+        'RTRIM(apply.parity) AS Parity',
+        'apply.parity_num AS ParityNum',
+        'RTRIM(apply.LivingCityCode) AS LivingCityCode',
+        'RTRIM(apply.LivingAreaCode) AS LivingAreaCode',
+        'RTRIM(apply.LivingAdress) AS LivingAdress',
+        'RTRIM(apply.RegCityCode) AS RegCityCode',
+        'RTRIM(apply.RegAreaCode) AS RegAreaCode',
+        'RTRIM(apply.RegAddress) AS RegAddress',
+        'CONVERT(VARCHAR(10),apply.CreateDT,126) AS CreateDT',
+        'apply.ContactStatus AS ContactStatus',
+        'apply.CloseReason AS CloseReason',
+        'apply.TransferHospsCode AS TransferHospsCode',
+        'apply.TransferHospsName AS TransferHospsName',
+        'apply.TransferHospsDT AS TransferHospsDT',
+        'apply.ProcessUnit AS ProcessUnit',
+        'apply.ModifyDT AS ModifyDT',
+        'apply.ModifyUser AS ModifyUser',
+        'apply.ChildSex AS ChildSex',
+        'apply.OldCaseId AS OldCaseId',
+        'apply.ContactIdno AS ContactIdno',
+        'CONVERT(VARCHAR(10),apply.ChildBrDt,126) AS ChildBrDt',
+        'apply.caseType AS caseType',
+        'apply.ChildName AS ChildName',
+        // 取得 CODE_DTL 的描述，並指定別名
+        'code.CODE_DTL_DESC AS ContactStatusDesc',
+        // PRIORITY_LIST
+        'priority.PRIORITY_LIST_ID AS PriorityListId',
+        'priority.SEQ AS Seq',
+        'hosporgan.OrganCityCode AS hosp_city_area_a',
+        'hosporgan.OrganAreaCode AS hosp_city_area_b',
+        'priority.KIDS_HOPS_CODE AS KidsHopsCode',
+        'priority.KIDS_HOPS_NAME AS KidsHopsName',
+        'priority.KIDS_DOCTOR_CODE AS KidsDoctorCode',
+        'priority.KIDS_DOCTOR_NAME AS KidsDoctorName',
+        // CASE_ACCEPT_LIST
+        'caseAccept.CASE_ACCEPT_LIST_ID AS CaseAcceptListId',
+        'caseAccept.STATUS AS CaseAcceptStatus',
+        'caseAccept.STATUS_OTHER AS StatusOther',
+        'caseAccept.CREATED_BY_HEALTH AS CreatedByHealth',
+        'caseStatusCode.CODE_DTL_DESC AS CaseAcceptStatusDesc',
+      ])
+      .where('apply.ContacCaseNO = :caseNumber', { caseNumber })
+      .andWhere('priority.SEQ <= :seq', { seq: '4' })   //只取前3家
+      .orderBy('priority.SEQ', 'ASC') // 按 SEQ 排序
+      .getRawMany();
+
+    const count = result.length;
+
+    if (result.length <= 0) throw { success: true, message: 'no data', object: [] }
+
+    const mainApplyData = result[0];
+
+    const priorityData = result.reduce((acc: any, row: any) => {
+      if (row.Seq) {
+        // 如果是第4筆(衛生局媒合)就用 appli_ 前綴
+        const prefix = row.Seq === 4 ? 'appli' : `p${row.Seq}`;
+
+        acc[`${prefix}_hosp_city_area_a`] = row.hosp_city_area_a || '';
+        acc[`${prefix}_hosp_city_area_b`] = row.hosp_city_area_b || '';
+        acc[`${prefix}_hosp_code`] = row.KidsHopsCode || '';
+        acc[`${prefix}_childDoc`] = row.KidsDoctorCode || '';
+        acc[`${prefix}_application_status`] = row.CaseAcceptStatus || '';
+        acc[`${prefix}_rejectionReasonDesc`] = row.StatusOther;
+      }
+      return acc;
+    }, {});
+
+    return {
+      Sno: mainApplyData.Sno,
+      ContacCaseNO: mainApplyData.ContacCaseNO,
+      contactRelation: mainApplyData.Contactrelation,
+      contactName: mainApplyData.ContactName,
+      momNationality: mainApplyData.MomNationality,
+      momIdno: mainApplyData.Kidmontherid,
+      contactIdno: mainApplyData.ContactIdno,
+      contactTel: mainApplyData.ContactTel,
+      contactTelVerify: mainApplyData.ContactTelVerify,
+      contactEmail: mainApplyData.ContacteMail,
+      caseVerifyCode: mainApplyData.CaseVerifyCode,
+      isborn: mainApplyData.IsBorn,
+      childBornDate: mainApplyData.ChildBrDt, //預產日期
+      childName: mainApplyData.KidName,
+      childId: mainApplyData.KidId,
+      childBirthDate: mainApplyData.kidbirthdate,
+      parity: mainApplyData.Parity,
+      parity_num: mainApplyData.ParityNum,
+      livingCityCode: mainApplyData.LivingCityCode,
+      livingAreaCode: mainApplyData.LivingAreaCode,
+      livingAdress: mainApplyData.LivingAdress,
+      regCityCode: mainApplyData.RegCityCode,
+      regAreaCode: mainApplyData.RegAreaCode,
+      regAddress: mainApplyData.RegAddress,
+      // hosp_city_area_a: mainApplyData.hosp_city_area_a,
+      // hosp_city_area_b: mainApplyData.hosp_city_area_b,
+      // hosp_code: mainApplyData.KidsHopsCode,
+      // hosp_name: mainApplyData.KidsHopsName,
+      // childDoc: mainApplyData.KidsDoctorCode,
+      // childDocName: mainApplyData.KidsDoctorName,
+      application_status: result[count - 1].CaseAcceptStatus,
       // application_status_desc: mainApplyData.CaseAcceptStatusDesc,
       // rejectionReasonDesc: mainApplyData.StatusOther,
       KidNoCensus: mainApplyData.KidNoCensus,
@@ -657,72 +833,72 @@ export class ApplyJoinContactService {
 
     // 查詢舊系統
     const oldDbResult = this.formsHeadRepository
-    .createQueryBuilder('fh')
-    .leftJoin('Child', 'c', 'fh.ID = c.PrincipalID')
-    .leftJoin('MedicalInstitution', 'mi', 'fh.MID = mi.ID')
-    .leftJoin('Users', 'users', 'fh.OwnerID = users.ID')
-    .select([
-      `'' AS Sno`,
-      'fh.ID AS ContacCaseNO',
-      'fh.contactTypes AS Contactrelation',
-      'fh.ContactName AS ContactName',
-      'c.IsNationality AS MomNationality',
-      'fh.MotherScCode AS Kidmontherid',
-      'fh.ContactTel AS ContactTel',
-      'NULL AS ContactTelVerify',
-      'fh.ContactEmail AS ContacteMail',
-      'NULL AS CaseVerifyCode',
-      `CASE 
+      .createQueryBuilder('fh')
+      .leftJoin('Child', 'c', 'fh.ID = c.PrincipalID')
+      .leftJoin('MedicalInstitution', 'mi', 'fh.MID = mi.ID')
+      .leftJoin('Users', 'users', 'fh.OwnerID = users.ID')
+      .select([
+        `'' AS Sno`,
+        'fh.ID AS ContacCaseNO',
+        'fh.contactTypes AS Contactrelation',
+        'fh.ContactName AS ContactName',
+        'c.IsNationality AS MomNationality',
+        'fh.MotherScCode AS Kidmontherid',
+        'fh.ContactTel AS ContactTel',
+        'NULL AS ContactTelVerify',
+        'fh.ContactEmail AS ContacteMail',
+        'NULL AS CaseVerifyCode',
+        `CASE 
         WHEN fh.BirthDay <= GETDATE() THEN 1
         ELSE 0
       END AS IsBorn`,
-      'fh.Name AS KidName',
-      'fh.ScCode AS KidId',
-      `CASE 
+        'fh.Name AS KidName',
+        'fh.ScCode AS KidId',
+        `CASE 
         WHEN fh.ScCode IS NOT NULL AND fh.ScCode != '' THEN 0 
         ELSE 1 
       END AS KidNoCensus`,
-      'CONVERT(VARCHAR(10), fh.BirthDay, 126) AS kidbirthdate',
-      'fh.MultipleBirths AS Parity',
-      'CAST(ISNULL(fh.Fetus, 0) AS INT) AS ParityNum',
-      'fh.City AS LivingCityCode',
-      'fh.Country AS LivingAreaCode',
-      'fh.Address AS LivingAdress',
-      `'' AS RegCityCode`,
-      `'' AS RegAreaCode`,
-      `'' AS RegAddress`,
-      `'2' AS ContactStatus`,
-      'NULL AS CloseReason',
-      'fh.TransMedicalInstitutionCode AS TransferHospsCode',
-      'NULL AS TransferHospsName',
-      'NULL AS TransferHospsDT',
-      'NULL AS ProcessUnit',
-      'CONVERT(VARCHAR(10), fh.getCaseDate, 126) AS ModifyDT',
-      'CONVERT(VARCHAR(10), c.CaseEndDate, 126) AS EndDT',
-      'fh.ModifyUserName AS ModifyUser',
-      'fh.Sex AS ChildSex',
-      'fh.ID AS OldCaseId',
-      'fh.GuardianScCode AS ContactIdno',
-      `'' AS ChildBrDt`,
-      `'0' AS caseType`,
-      `'2' AS ContactStatusDesc`,
-      `'' AS PriorityListId`,
-      '1 AS Seq',
-      'mi.Code AS KidsHopsCode',
-      'mi.Title AS KidsHopsName',
-      'users.DoctorCode AS KidsDoctorCode',
-      'users.Name AS KidsDoctorName',
-      `'2' AS CaseAcceptStatus`,
-      'NULL AS StatusOther',
-      `'0' AS CreatedByHealth`,
-      `'2' AS CaseAcceptStatusDesc`,
-      'fh.Name AS ChildName',
-      'mi.City AS hosp_city_area_a',
-      'mi.Country AS hosp_city_area_b'
-    ])
-    .where(`fh.ContactTel = '${phonenumber}' AND c.CaseEndDate IS NULL`)
-    .orderBy('fh.CreateDate', 'DESC')
-    .getRawMany(); // 執行查詢並獲取結果
+        'CONVERT(VARCHAR(10), fh.BirthDay, 126) AS kidbirthdate',
+        'fh.MultipleBirths AS Parity',
+        'CAST(ISNULL(fh.Fetus, 0) AS INT) AS ParityNum',
+        'fh.City AS LivingCityCode',
+        'fh.Country AS LivingAreaCode',
+        'fh.Address AS LivingAdress',
+        `'' AS RegCityCode`,
+        `'' AS RegAreaCode`,
+        `'' AS RegAddress`,
+        `'2' AS ContactStatus`,
+        'NULL AS CloseReason',
+        'fh.TransMedicalInstitutionCode AS TransferHospsCode',
+        'NULL AS TransferHospsName',
+        'NULL AS TransferHospsDT',
+        'NULL AS ProcessUnit',
+        'CONVERT(VARCHAR(10), fh.getCaseDate, 126) AS ModifyDT',
+        'CONVERT(VARCHAR(10), c.CaseEndDate, 126) AS EndDT',
+        'fh.ModifyUserName AS ModifyUser',
+        'fh.Sex AS ChildSex',
+        'fh.ID AS OldCaseId',
+        'fh.GuardianScCode AS ContactIdno',
+        `'' AS ChildBrDt`,
+        `'0' AS caseType`,
+        `'2' AS ContactStatusDesc`,
+        `'' AS PriorityListId`,
+        '1 AS Seq',
+        'mi.Code AS KidsHopsCode',
+        'mi.Title AS KidsHopsName',
+        'users.DoctorCode AS KidsDoctorCode',
+        'users.Name AS KidsDoctorName',
+        `'2' AS CaseAcceptStatus`,
+        'NULL AS StatusOther',
+        `'0' AS CreatedByHealth`,
+        `'2' AS CaseAcceptStatusDesc`,
+        'fh.Name AS ChildName',
+        'mi.City AS hosp_city_area_a',
+        'mi.Country AS hosp_city_area_b'
+      ])
+      .where(`fh.ContactTel = '${phonenumber}' AND c.CaseEndDate IS NULL`)
+      .orderBy('fh.CreateDate', 'DESC')
+      .getRawMany(); // 執行查詢並獲取結果
 
     // 查詢 CityArea 清單
     const cityAreaList = await this.applyJoinContactRepository.query(`
@@ -797,12 +973,12 @@ export class ApplyJoinContactService {
         record.LivingAreaCode = liveB.AreaCode;
       }
 
-      const CONTACT_STATUS = codedtl.find(item => 
-        item.code_no === record.ContactStatusDesc && 
+      const CONTACT_STATUS = codedtl.find(item =>
+        item.code_no === record.ContactStatusDesc &&
         item.code_id === 'CONTACT_STATUS'
       );
-      const CASE_ACCEPT_LIST_STATUS = codedtl.find(item => 
-        item.code_no === record.CaseAcceptStatusDesc && 
+      const CASE_ACCEPT_LIST_STATUS = codedtl.find(item =>
+        item.code_no === record.CaseAcceptStatusDesc &&
         item.code_id === 'CASE_ACCEPT_LIST_STATUS'
       );
 
@@ -815,7 +991,7 @@ export class ApplyJoinContactService {
 
       return record;
     });
-  
+
 
     // 將多筆 CaseVerifyCode 全部收集
     const caseverifyCodes = result.map((item) => item.CaseVerifyCode || null);
@@ -853,7 +1029,7 @@ export class ApplyJoinContactService {
     });
 
     const excludedCaseIds = excludedForms.map(form => form.ID);
-  
+
     // 過濾舊系統案件
     updatedOldDbResult = updatedOldDbResult.filter((option) => {
       const isDuplicate = result.find((newItem) => newItem.OldCaseId === option.OldCaseId);
@@ -862,7 +1038,7 @@ export class ApplyJoinContactService {
     });
 
     // 找出新系統已完成收案的案子
-    const filteredResult = result.filter(option => 
+    const filteredResult = result.filter(option =>
       option.ContactStatus === '2' && option.CaseAcceptStatus === '2'
     );
 
@@ -884,20 +1060,20 @@ export class ApplyJoinContactService {
     const latestResults = Object.values(
       combinedResults.reduce<Record<string, any>>((acc, current) => {
         const existingCase = acc[current.ContacCaseNO];
-        
+
         // 檢查是否符合條件: CaseAcceptStatus 不為空
-        const isValidStatus = current.CaseAcceptStatus !== null && 
-                            current.CaseAcceptStatus !== undefined && 
-                            current.CaseAcceptStatus !== '';
+        const isValidStatus = current.CaseAcceptStatus !== null &&
+          current.CaseAcceptStatus !== undefined &&
+          current.CaseAcceptStatus !== '';
 
         // 如果是新的 ContacCaseNO
         if (!existingCase) {
-          const sameGroupCases = combinedResults.filter(item => 
+          const sameGroupCases = combinedResults.filter(item =>
             item.ContacCaseNO === current.ContacCaseNO
           );
-          
+
           const hasOneCase = sameGroupCases.some(item => item.CaseAcceptStatus === '1');
-          
+
           acc[current.ContacCaseNO] = {
             ...current,
             AllowModify: hasOneCase ? '1' : '0',
@@ -909,7 +1085,7 @@ export class ApplyJoinContactService {
             AllowModify: existingCase.flag,
           };
         }
-        
+
         return acc;
       }, {})
     );
@@ -918,12 +1094,12 @@ export class ApplyJoinContactService {
       latestResults.reduce<Record<string, any>>((acc, current) => {
         // 建立分組鍵
         const groupKey = `${current.kidbirthdate}|${current.ChildBrDt}|${current.ContacteMail}|${current.Parity}|${current.ParityNum}`;
-    
+
         // 如果該分組尚未存在，或該組內的 CreateDT 比目前的舊，則更新
         if (!acc[groupKey] || new Date(current.CreateDT) > new Date(acc[groupKey].CreateDT)) {
           acc[groupKey] = current;
         }
-    
+
         return acc;
       }, {})
     );
@@ -1003,7 +1179,7 @@ export class ApplyJoinContactService {
         LivingAdressZip: mainApplyData.LivingAdressZip,
         ContactStatusDesc: mainApplyData.ContactStatusDesc,
         SEQ: mainApplyData.Seq,
-        AllowModify:mainApplyData.AllowModify,
+        AllowModify: mainApplyData.AllowModify,
         PriorityList: priorityList,
       };
     });
@@ -1121,9 +1297,9 @@ export class ApplyJoinContactService {
       query.andWhere('((HospitalO.OrganCityCode = :HospCityCode) OR (priority.SEQ = :prioritySeq AND apply.LivingCityCode = :LivingCityCode))', {
         HospCityCode: searchParams.match_hosp_city_area_a,
         prioritySeq: '4',
-        LivingCityCode: searchParams.match_hosp_city_area_a ,
+        LivingCityCode: searchParams.match_hosp_city_area_a,
       });
-    }    
+    }
 
     // 醫療院所地區
     if (searchParams.match_hosp_city_area_b) {
@@ -1211,15 +1387,15 @@ export class ApplyJoinContactService {
     // 媒合狀態
     if (searchParams.reserve_status && searchParams.reserve_status.length > 0) {
       query.andWhere('apply.ContactStatus IN (:...reserve_status)', {
-        reserve_status: searchParams.reserve_status ,
+        reserve_status: searchParams.reserve_status,
       });
     }
 
-    
+
     // 收案狀態
     if (searchParams.ccase_status && searchParams.ccase_status.length > 0) {
       query.andWhere('caseAccept.STATUS IN (:...ccase_status)', {
-        ccase_status: searchParams.ccase_status ,
+        ccase_status: searchParams.ccase_status,
       });
     }
 
@@ -1227,21 +1403,21 @@ export class ApplyJoinContactService {
     // 案件種類
     if (searchParams.case_kind && searchParams.case_kind.length > 0) {
       query.andWhere('apply.caseType IN (:...case_kind)', {
-        case_kind: searchParams.case_kind ,
+        case_kind: searchParams.case_kind,
       });
     }
 
     // 聯絡人電話
     if (searchParams.contact_tel) {
       query.andWhere('apply.ContactTel = :ContactTel', {
-        ContactTel: searchParams.contact_tel ,
+        ContactTel: searchParams.contact_tel,
       });
     }
 
     // 聯絡人信箱
     if (searchParams.contact_email) {
       query.andWhere('apply.ContacteMail = :ContacteMail', {
-        ContacteMail: searchParams.contact_email ,
+        ContacteMail: searchParams.contact_email,
       });
     }
 
@@ -1269,78 +1445,78 @@ export class ApplyJoinContactService {
   }
 
   // 查詢舊系統資料
-  public  async findOldCaseData(searchParams: any) {
+  public async findOldCaseData(searchParams: any) {
     const query = this.formsHeadRepository
-    .createQueryBuilder('fh')
-    .leftJoin('Child', 'c', 'fh.ID = c.PrincipalID')
-    .leftJoin('MedicalInstitution', 'mi', 'fh.MID = mi.ID')
-    .leftJoin(
-      'medicalInstitutionMatch',
-      'mim',
-      'fh.MID = mim.MID AND fh.OwnerID = mim.UserID'
-    )
-    .leftJoin('Users', 'users', 'mim.UserID = users.ID')
-    .select([
-      `'' AS Sno`,
-      'fh.ID AS ContacCaseNO',
-      'fh.contactTypes AS Contactrelation',
-      'fh.ContactName',
-      'c.IsNationality AS MomNationality',
-      'fh.MotherScCode AS Kidmontherid',
-      'fh.ContactTel AS ContactTel',
-      'NULL AS ContactTelVerify',
-      'fh.ContactEmail AS ContacteMail',
-      'NULL AS CaseVerifyCode',
-      `CASE 
+      .createQueryBuilder('fh')
+      .leftJoin('Child', 'c', 'fh.ID = c.PrincipalID')
+      .leftJoin('MedicalInstitution', 'mi', 'fh.MID = mi.ID')
+      .leftJoin(
+        'medicalInstitutionMatch',
+        'mim',
+        'fh.MID = mim.MID AND fh.OwnerID = mim.UserID'
+      )
+      .leftJoin('Users', 'users', 'mim.UserID = users.ID')
+      .select([
+        `'' AS Sno`,
+        'fh.ID AS ContacCaseNO',
+        'fh.contactTypes AS Contactrelation',
+        'fh.ContactName',
+        'c.IsNationality AS MomNationality',
+        'fh.MotherScCode AS Kidmontherid',
+        'fh.ContactTel AS ContactTel',
+        'NULL AS ContactTelVerify',
+        'fh.ContactEmail AS ContacteMail',
+        'NULL AS CaseVerifyCode',
+        `CASE 
         WHEN fh.BirthDay <= GETDATE() THEN 1
         ELSE 0
       END AS IsBorn`,
-      'fh.Name AS KidName',
-      'fh.ScCode AS KidId',
-      `CASE 
+        'fh.Name AS KidName',
+        'fh.ScCode AS KidId',
+        `CASE 
         WHEN fh.ScCode IS NOT NULL AND fh.ScCode != '' THEN 0 
         ELSE 1 
       END AS KidNoCensus`,
-      'CONVERT(VARCHAR(10), fh.BirthDay, 126) AS kidbirthdate',
-      'fh.MultipleBirths AS Parity',
-      'CAST(ISNULL(fh.Fetus, 0) AS INT) AS ParityNum',
-      'fh.City AS LivingCityCode',
-      'fh.Country AS LivingAreaCode',
-      'fh.Address AS LivingAdress',
-      `'' AS RegCityCode`,
-      `'' AS RegAreaCode`,
-      `'' AS RegAddress`,
-      'CONVERT(VARCHAR(10), fh.CreateDate, 126) AS CreateDT',
-      `'2' AS ContactStatus`,
-      'NULL AS CloseReason',
-      'fh.TransMedicalInstitutionCode AS TransferHospsCode',
-      'NULL AS TransferHospsName',
-      'NULL AS TransferHospsDT',
-      'NULL AS ProcessUnit',
-      'CONVERT(VARCHAR(10), fh.GetCaseDate, 126) AS ModifyDT',
-      'CONVERT(VARCHAR(10), c.CaseEndDate, 120) AS EndDT',
-      'fh.ModifyUserName AS ModifyUser',
-      'fh.Sex AS ChildSex',
-      'fh.ID AS OldCaseId',
-      'fh.GuardianScCode AS ContactIdno',
-      `'' AS ChildBrDt`,
-      `'0' AS caseType`,
-      `'2' AS ContactStatusDesc`,
-      `'' AS PriorityListId`,
-      '1 AS Seq',
-      'mi.Code AS KidsHopsCode',
-      'mi.Title AS KidsHopsName',
-      'users.DoctorCode AS KidsDoctorCode',
-      'users.Name AS KidsDoctorName',
-      `'2' AS CaseAcceptStatus`,
-      'NULL AS StatusOther',
-      `'0' AS CreatedByHealth`,
-      `'2' AS CaseAcceptStatusDesc`,
-      'fh.Name AS ChildName',
-      'mi.City AS hosp_city_area_a',
-      'mi.Country AS hosp_city_area_b'
-    ])
-    .orderBy('fh.CreateDate', 'DESC');
+        'CONVERT(VARCHAR(10), fh.BirthDay, 126) AS kidbirthdate',
+        'fh.MultipleBirths AS Parity',
+        'CAST(ISNULL(fh.Fetus, 0) AS INT) AS ParityNum',
+        'fh.City AS LivingCityCode',
+        'fh.Country AS LivingAreaCode',
+        'fh.Address AS LivingAdress',
+        `'' AS RegCityCode`,
+        `'' AS RegAreaCode`,
+        `'' AS RegAddress`,
+        'CONVERT(VARCHAR(10), fh.CreateDate, 126) AS CreateDT',
+        `'2' AS ContactStatus`,
+        'NULL AS CloseReason',
+        'fh.TransMedicalInstitutionCode AS TransferHospsCode',
+        'NULL AS TransferHospsName',
+        'NULL AS TransferHospsDT',
+        'NULL AS ProcessUnit',
+        'CONVERT(VARCHAR(10), fh.GetCaseDate, 126) AS ModifyDT',
+        'CONVERT(VARCHAR(10), c.CaseEndDate, 120) AS EndDT',
+        'fh.ModifyUserName AS ModifyUser',
+        'fh.Sex AS ChildSex',
+        'fh.ID AS OldCaseId',
+        'fh.GuardianScCode AS ContactIdno',
+        `'' AS ChildBrDt`,
+        `'0' AS caseType`,
+        `'2' AS ContactStatusDesc`,
+        `'' AS PriorityListId`,
+        '1 AS Seq',
+        'mi.Code AS KidsHopsCode',
+        'mi.Title AS KidsHopsName',
+        'users.DoctorCode AS KidsDoctorCode',
+        'users.Name AS KidsDoctorName',
+        `'2' AS CaseAcceptStatus`,
+        'NULL AS StatusOther',
+        `'0' AS CreatedByHealth`,
+        `'2' AS CaseAcceptStatusDesc`,
+        'fh.Name AS ChildName',
+        'mi.City AS hosp_city_area_a',
+        'mi.Country AS hosp_city_area_b'
+      ])
+      .orderBy('fh.CreateDate', 'DESC');
 
     // 已收案
     if (searchParams.AcceptedCase) {
@@ -1431,7 +1607,7 @@ export class ApplyJoinContactService {
       APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
       KIDS_HOPS_CODE: data.hosp_code,
       KIDS_DOCTOR_CODE: data.childDoc,
-      ...(data.appli_childDoc ? { SEQ: 4 } : {}),     
+      ...(data.appli_childDoc ? { SEQ: 4 } : {}),
     });
 
     if (!existingPriorityList) {
@@ -1446,7 +1622,7 @@ export class ApplyJoinContactService {
     const newVersion = existingCaseAcceptList ? existingCaseAcceptList.VERSION + 1 : 1;
 
     const account = await this.accountRepository.findOneBy({
-      USERNAME: data.useraccount,      
+      USERNAME: data.useraccount,
     });
 
     if (!account) {
@@ -1503,7 +1679,7 @@ export class ApplyJoinContactService {
 
       Object.entries(ApplyJoinContactData).forEach(([key, value]) => {
         if (value === undefined) {
-            ApplyJoinContactData[key] = null;
+          ApplyJoinContactData[key] = null;
         }
       });
 
@@ -1534,7 +1710,7 @@ export class ApplyJoinContactService {
 
       if (existingPriorityList.SEQ === 4) {
         const PriorityListData: any = {
-          LAST_UPDATED: new Date(),    
+          LAST_UPDATED: new Date(),
           KIDS_HOPS_CODE: data.appli_hosp_code,
           KIDS_HOPS_NAME: data.appli_hosp_name,
           KIDS_DOCTOR_CODE: data.appli_childDoc,
@@ -1610,6 +1786,330 @@ export class ApplyJoinContactService {
     }
   }
 
+  // 醫療院所/衛生局回寫(Admin)
+  async updateApplyJoinContactCaseAcceptListAdmin(data: any): Promise<{
+    success: boolean;
+    results: {
+      success: boolean;
+      message: string;
+    }[];
+  }> {
+    const results: {
+      success: boolean;
+      message: string;
+    }[] = [];
+
+    // 查詢出 ACCOUNT_ID
+    const account = await this.accountRepository.findOneBy({
+      USERNAME: data.useraccount,
+    });
+
+    if (!account) {
+      results.push({
+        success: false,
+        message: `找不到使用者 ${data.useraccount}`,
+      });
+    } else {
+      const ModifyUser = account.ACCOUNT_ID;
+
+      const applyJoinContact = await this.applyJoinContactRepository.findOneBy({
+        ContacCaseNO: data.ContacCaseNO,
+      });
+
+      if (!applyJoinContact) {
+        results.push({
+          success: false,
+          message: `找不到案 ${data.ContacCaseNO}`,
+        });
+        return { success: false, results };
+      } else {
+        // 變更家長幼兒資料
+        if (data.editContactData) {
+          try {
+            const applydata = applyJoinContact
+            applydata.Relation = data.contactRelation;
+            applydata.ContactName = data.contactName;
+            applydata.ContactIdno = data.contactIdno;
+            applydata.Nationality = data.momNationality;
+            applydata.MomIdno = data.momIdno;
+            applydata.ContactTel = data.contactTel;
+            applydata.ContacteMail = data.contactEmail;
+            applydata.isborn = data.isborn;
+            applydata.ChildName = data.childName;
+            applydata.ChildSex = data.ChildSex;
+            applydata.ChildIdno = data.childId;
+            applydata.ChildBrDt = data.ChildBrDt;
+            applydata.KidsBD = data.childBirthDate;
+            applydata.parity = data.parity;
+            applydata.parity_num = data.parity_num;
+            applydata.LivingCityCode = data.livingCityCode;
+            applydata.LivingAreaCode = data.livingAreaCode;
+            applydata.LivingAdress = data.livingAdress;
+            applydata.RegCityCode = data.regCityCode;
+            applydata.RegAreaCode = data.regAreaCode;
+            applydata.RegAddress = data.regAddress;
+            applydata.ModifyDT = new Date();
+            applydata.ModifyUser = data.useraccount;
+
+            await this.applyJoinContactRepository.save(applydata);
+
+            results.push({
+              success: true,
+              message: `成功更新 家長幼兒資料`,
+            });
+          } catch (error) {
+            results.push({
+              success: false,
+              message: `家長幼兒資料更新失敗：${error.message}`,
+            });
+          }
+        }
+
+        // 變更專責醫師優先序資料
+        if (data.editReserveData) {
+          try {
+            // PriorityList_1 資料更新
+            if (data.p1_childDoc) {
+              const PriorityList1 = await this.PriorityListRepository.findOneBy({
+                APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+                SEQ: 1,
+              });
+
+              if (!PriorityList1) {
+                results.push({
+                  success: false,
+                  message: `找不到 PriorityList_1 資料`,
+                });
+              } else {
+                // 更新 PriorityList1
+                const newVersion = (PriorityList1.VERSION ?? 0) + 1;
+
+                PriorityList1.KIDS_HOPS_CODE = data.p1_hosp_code;
+                PriorityList1.KIDS_HOPS_NAME = data.p1_hosp_Name;
+                PriorityList1.KIDS_DOCTOR_CODE = data.p1_childDoc;
+                PriorityList1.KIDS_DOCTOR_NAME = data.p1_childDocName;
+                PriorityList1.LAST_UPDATED = new Date();
+                PriorityList1.LAST_UPDATED_BY = ModifyUser;
+                PriorityList1.VERSION = newVersion;
+
+                await this.PriorityListRepository.save(PriorityList1);
+
+                results.push({
+                  success: true,
+                  message: `成功更新 PriorityList_1 優先序資料`,
+                });
+
+                const CaseAcceptList1 = await this.caseAcceptListRepository.findOneBy({
+                  APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+                  PRIORITY_LIST_ID: PriorityList1.PRIORITY_LIST_ID,
+                });
+
+                // 更新 CaseAcceptList1
+                if (!CaseAcceptList1) {
+                  results.push({
+                    success: false,
+                    message: `找不到 CaseAcceptList_1 資料`,
+                  });
+                } else {
+                  const newVersion = (CaseAcceptList1.VERSION ?? 0) + 1;
+
+                  CaseAcceptList1.STATUS = data.p1_application_status;
+                  CaseAcceptList1.STATUS_OTHER = data.p1_rejectionReasonDesc;
+                  CaseAcceptList1.LAST_UPDATED = new Date();
+                  CaseAcceptList1.LAST_UPDATED_BY = ModifyUser;
+                  CaseAcceptList1.VERSION = newVersion;
+
+                  await this.caseAcceptListRepository.save(CaseAcceptList1);
+
+                  results.push({
+                    success: true,
+                    message: `成功更新 CaseAcceptList_1 優先序資料`,
+                  });
+                }
+              }
+            }
+
+            // PriorityList_2 資料更新
+            if (data.p2_childDoc) {
+              const PriorityList2 = await this.PriorityListRepository.findOneBy({
+                APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+                SEQ: 2,
+              });
+
+              if (!PriorityList2) {
+                results.push({
+                  success: false,
+                  message: `找不到 PriorityList_2 資料`,
+                });
+              } else {
+                // 更新 PriorityList2
+                const newVersion = (PriorityList2.VERSION ?? 0) + 1;
+
+                PriorityList2.KIDS_HOPS_CODE = data.p2_hosp_code;
+                PriorityList2.KIDS_HOPS_NAME = data.p2_hosp_Name;
+                PriorityList2.KIDS_DOCTOR_CODE = data.p2_childDoc;
+                PriorityList2.KIDS_DOCTOR_NAME = data.p2_childDocName;
+                PriorityList2.LAST_UPDATED = new Date();
+                PriorityList2.LAST_UPDATED_BY = ModifyUser;
+                PriorityList2.VERSION = newVersion;
+
+                await this.PriorityListRepository.save(PriorityList2);
+
+                results.push({
+                  success: true,
+                  message: `成功更新 PriorityList_2 優先序資料`,
+                });
+
+                // 更新 CaseAcceptList2
+                const CaseAcceptList2 = await this.caseAcceptListRepository.findOneBy({
+                  APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+                  PRIORITY_LIST_ID: PriorityList2.PRIORITY_LIST_ID,
+                });
+
+                if (!CaseAcceptList2) {
+                  results.push({
+                    success: false,
+                    message: `找不到 CaseAcceptList_2 資料`,
+                  });
+                } else {
+                  const newVersion = (CaseAcceptList2.VERSION ?? 0) + 1;
+
+                  CaseAcceptList2.STATUS = data.p2_application_status;
+                  CaseAcceptList2.STATUS_OTHER = data.p2_rejectionReasonDesc;
+                  CaseAcceptList2.LAST_UPDATED = new Date();
+                  CaseAcceptList2.LAST_UPDATED_BY = ModifyUser;
+                  CaseAcceptList2.VERSION = newVersion;
+
+                  await this.caseAcceptListRepository.save(CaseAcceptList2);
+
+                  results.push({
+                    success: true,
+                    message: `成功更新 PriorityList_2 優先序資料`,
+                  });
+                }
+              }
+            }
+
+            // PriorityList_3 資料更新
+            if (data.p3_childDoc) {
+              const PriorityList3 = await this.PriorityListRepository.findOneBy({
+                APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+                SEQ: 3,
+              });
+
+              if (!PriorityList3) {
+                results.push({
+                  success: false,
+                  message: `找不到 PriorityList_3 資料`,
+                });
+              } else {
+                // 更新 PriorityList3
+                const newVersion = (PriorityList3.VERSION ?? 0) + 1;
+
+                PriorityList3.KIDS_HOPS_CODE = data.p3_hosp_code;
+                PriorityList3.KIDS_HOPS_NAME = data.p3_hosp_Name;
+                PriorityList3.KIDS_DOCTOR_CODE = data.p3_childDoc;
+                PriorityList3.KIDS_DOCTOR_NAME = data.p3_childDocName;
+                PriorityList3.LAST_UPDATED = new Date();
+                PriorityList3.LAST_UPDATED_BY = ModifyUser;
+                PriorityList3.VERSION = newVersion;
+
+                await this.PriorityListRepository.save(PriorityList3);
+
+                results.push({
+                  success: true,
+                  message: `成功更新 PriorityList_3 優先序資料`,
+                });
+
+                const CaseAcceptList3 = await this.caseAcceptListRepository.findOneBy({
+                  APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+                  PRIORITY_LIST_ID: PriorityList3.PRIORITY_LIST_ID,
+                });
+
+                // 更新 CaseAcceptList3
+                if (!CaseAcceptList3) {
+                  results.push({
+                    success: false,
+                    message: `找不到 CaseAcceptList_3 資料`,
+                  });
+                } else {
+                  const newVersion = (CaseAcceptList3.VERSION ?? 0) + 1;
+
+                  CaseAcceptList3.STATUS = data.p3_application_status;
+                  CaseAcceptList3.STATUS_OTHER = data.p3_rejectionReasonDesc;
+                  CaseAcceptList3.LAST_UPDATED = new Date();
+                  CaseAcceptList3.LAST_UPDATED_BY = ModifyUser;
+                  CaseAcceptList3.VERSION = newVersion;
+
+                  await this.caseAcceptListRepository.save(CaseAcceptList3);
+
+                  results.push({
+                    success: true,
+                    message: `成功更新 PriorityList_3 優先序資料`,
+                  });
+                }
+              }
+            }
+          } catch (error) {
+            results.push({
+              success: false,
+              message: `更新優先序資料失敗：${error.message}`,
+            });
+          }
+        }
+
+        // 變更衛生局代媒合資料
+        if (data.editMatchData) {
+          try {
+            // PriorityList_14 資料更新
+            if (data.appli_childDoc) {
+              const PriorityList4 = await this.PriorityListRepository.findOneBy({
+                APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+                SEQ: 4,
+              });
+
+              if (!PriorityList4) {
+                results.push({
+                  success: false,
+                  message: `找不到 PriorityList_4 資料`,
+                });
+              } else {
+                const newVersion4 = (PriorityList4.VERSION ?? 0) + 1;
+
+                PriorityList4.KIDS_HOPS_CODE = data.appli_hosp_code;
+                PriorityList4.KIDS_HOPS_NAME = data.appli_hosp_Name;
+                PriorityList4.KIDS_DOCTOR_CODE = data.appli_childDoc;
+                PriorityList4.KIDS_DOCTOR_NAME = data.appli_childDocName;
+                PriorityList4.LAST_UPDATED = new Date();
+                PriorityList4.LAST_UPDATED_BY = ModifyUser;
+                PriorityList4.VERSION = newVersion4;
+
+                await this.PriorityListRepository.save(PriorityList4);
+
+                results.push({
+                  success: true,
+                  message: `成功更新 PriorityList_4 優先序資料`,
+                });
+              }
+            }
+          } catch (error) {
+            results.push({
+              success: false,
+              message: `更新優先序資料失敗：${error.message}`,
+            });
+          }
+        }
+      }
+    }
+
+    const overallSuccess = results.every(r => r.success);
+
+    return {
+      success: overallSuccess,
+      results
+    };
+  }
+
   // 修改家長申請資料
   async updateApplyJoinContactData(
     data: any,
@@ -1628,7 +2128,7 @@ export class ApplyJoinContactService {
       APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
       KIDS_HOPS_CODE: data.hosp_code,
       KIDS_DOCTOR_CODE: data.childDoc,
-      ...(data.appli_childDoc ? { SEQ: 4 } : {}),     
+      ...(data.appli_childDoc ? { SEQ: 4 } : {}),
     });
 
     if (!existingPriorityList) {
@@ -1691,7 +2191,7 @@ export class ApplyJoinContactService {
 
       if (existingPriorityList.SEQ === 4) {
         const PriorityListData: any = {
-          LAST_UPDATED: new Date(),    
+          LAST_UPDATED: new Date(),
           KIDS_HOPS_CODE: data.appli_hosp_code,
           KIDS_HOPS_NAME: data.appli_hosp_name,
           KIDS_DOCTOR_CODE: data.appli_childDoc,

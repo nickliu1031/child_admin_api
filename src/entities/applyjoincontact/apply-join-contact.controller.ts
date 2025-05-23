@@ -12,7 +12,7 @@ export class ApplyJoinContactController {
     private readonly applyJoinContactService: ApplyJoinContactService,
     @InjectRepository(FormsHead, 'oldConnection')  // 添加這行
     private formsHeadRepository: Repository<FormsHead>, // 添加這行
-  ) {}
+  ) { }
 
   @Post()
   async create(
@@ -152,6 +152,45 @@ export class ApplyJoinContactController {
     }
   }
 
+   @Get('findbureauAdmin')
+  async findBureauAdmin(
+    @Query('caseNumber') caseNumber: string = '',
+  ): Promise<{
+    success: boolean;
+    message: string;
+    object: ApplyJoinContact[];
+  }> {
+    try {
+      const record = await this.applyJoinContactService.findBureauAdmin(
+        caseNumber,
+        //caseverificationCode,
+      );
+
+      // 如果找到記錄，回傳成功訊息和數據
+      if (record) {
+        return {
+          success: true,
+          message: '',
+          object: [record], // 將單筆記錄包裝為數組
+        };
+      } else {
+        // 找不到記錄，回傳錯誤訊息
+        return {
+          success: false,
+          message: 'Record not found',
+          object: [],
+        };
+      }
+    } catch (error) {
+      // 捕獲可能的例外，回傳錯誤訊息
+      return {
+        success: false,
+        message: error.message || 'An error occurred while fetching the record',
+        object: [],
+      };
+    }
+  }
+
   @Get('findphonenumber')
   async findPhonenumber(
     @Query('phonenumber') phonenumber: string = '',
@@ -193,6 +232,11 @@ export class ApplyJoinContactController {
   @Post('updateApplyJoinContactCaseAcceptList')
   async updateApplyJoinContactCaseAcceptList(@Body() Params: any,) {
     return this.applyJoinContactService.updateApplyJoinContactCaseAcceptList(Params);
+  }
+
+  @Post('updateApplyJoinContactCaseAcceptListAdmin')
+  async updateApplyJoinContactCaseAcceptListAdmin(@Body() Params: any,) {
+    return this.applyJoinContactService.updateApplyJoinContactCaseAcceptListAdmin(Params);
   }
 
   @Post('findNextHosp')

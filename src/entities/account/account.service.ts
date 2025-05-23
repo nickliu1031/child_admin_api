@@ -905,7 +905,7 @@ export class AccountService {
     await this.loginLogRepository.update(
       { SESSIONID: sessionId }, // 條件
       {
-        LOGOUTTIME: new Date(), // 更新欄位
+        SESSIONEXPTIME: new Date(), // 更新欄位
         KICK: kick
       }
     );

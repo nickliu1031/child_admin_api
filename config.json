@@ -1,7 +1,7 @@
 {
     "database": {
       "type": "mssql",
-      "host": "192.168.50.22",
+      "host": "192.168.50.21",
       "port": 1433,
       "username": "sa",
       "password": "1qaz@WSX",
@@ -15,7 +15,7 @@
     },
     "secondary": {
       "type": "mssql",
-      "host": "192.168.50.22",
+      "host": "192.168.50.21",
       "port": 1433,
       "username": "sa",
       "password": "1qaz@WSX",
