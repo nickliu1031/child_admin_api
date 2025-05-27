@@ -56,6 +56,12 @@ export class CaseManagerBindingController {
         return this.caseManagerBindingService.bindingMgmtSearchForDoctor(searchParams);
     }
 
+    // 個管員綁定管理搜尋用(個管員)
+    @Post('bindingMgmtSearchForCaseManager')
+    async bindingMgmtSearchForCaseManager(@Body() searchParams: any) {
+        return this.caseManagerBindingService.bindingMgmtSearchForCaseManager(searchParams);
+    }
+
     // 變更個管員綁定狀態
     @Post('changeBindingStatus')
     async changeBindingStatus(@Body() data: any): Promise<void> {
@@ -100,7 +106,7 @@ export class CaseManagerBindingController {
         @Body()
         body: {
             HospitalDoctorId: string;
-            CaseManagerId: number;
+            CaseManagerId: string;
         },
     ) {
         try {

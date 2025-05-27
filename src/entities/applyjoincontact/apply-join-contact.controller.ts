@@ -152,7 +152,7 @@ export class ApplyJoinContactController {
     }
   }
 
-   @Get('findbureauAdmin')
+  @Get('findbureauAdmin')
   async findBureauAdmin(
     @Query('caseNumber') caseNumber: string = '',
   ): Promise<{

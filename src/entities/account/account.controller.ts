@@ -86,6 +86,12 @@ export class AccountController {
     return this.accountService.updateAccount(updateParams);
   }
 
+  // 新增醫師資料
+  @Post('addDoctorData')
+  async addDoctorData(@Body() updateParams: any): Promise<any> {
+    return this.accountService.addDoctorData(updateParams);
+  }
+
   // 變更帳號狀態
   @Post('changeStatus')
   async onChangeStatus(@Body() data: any): Promise<{ ACCOUNT_ID: number }> {

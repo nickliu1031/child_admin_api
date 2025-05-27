@@ -2,8 +2,8 @@ import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
 
 @Entity('HospitalCaseManager')
 export class HospitalCaseManager {
-  @PrimaryGeneratedColumn({ type: 'numeric' })
-  CaseManagerId: number;
+  @PrimaryGeneratedColumn('uuid')
+  CaseManagerId: string;
 
   @Column({ type: 'nvarchar', length: 20, nullable: true })
   OrganCode: string;

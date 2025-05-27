@@ -1316,13 +1316,21 @@ export class ApplyJoinContactService {
         });
       }
     } else if (searchParams.ProcessUnit === '2') {
-      if (searchParams.match_hosp_code) {
-        query.andWhere('priority.KIDS_HOPS_CODE = :KidsHopsCode', {
-          KidsHopsCode: searchParams.match_hosp_code,
-        });
-        if (searchParams.useraccount) {
-          query.andWhere('priority.KIDS_DOCTOR_CODE = :KidsDoctorCode', {
-            KidsDoctorCode: searchParams.useraccount,
+      if (searchParams.role_type === '6') {
+        if (searchParams.match_hosp_code) {
+          query.andWhere('priority.KIDS_HOPS_CODE = :KidsHopsCode', {
+            KidsHopsCode: searchParams.match_hosp_code,
+          });
+          if (searchParams.useraccount) {
+            query.andWhere('priority.KIDS_DOCTOR_CODE = :KidsDoctorCode', {
+              KidsDoctorCode: searchParams.useraccount,
+            });
+          }
+        }
+      } else if (searchParams.role_type === '5') {
+        if (searchParams.match_hosp_code) {
+          query.andWhere('priority.KIDS_HOPS_CODE = :KidsHopsCode', {
+            KidsHopsCode: searchParams.match_hosp_code,
           });
         }
       }

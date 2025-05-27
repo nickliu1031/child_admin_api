@@ -2,14 +2,14 @@ import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('CaseManagerBinding')
 export class CaseManagerBinding {
-  @PrimaryGeneratedColumn({ type: 'numeric'})
+  @PrimaryGeneratedColumn({ type: 'numeric' })
   BindingId: number;
 
   @Column({ type: 'uniqueidentifier' })
   DoctorId: string;
 
-  @Column({ type: 'numeric', precision: 10, scale: 0 })
-  CaseManagerId: number;
+  @Column({ type: 'uniqueidentifier' })
+  CaseManagerId: string;
 
   @Column({ type: 'char', length: 1 })
   IsActive: string;

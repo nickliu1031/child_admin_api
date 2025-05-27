@@ -32,9 +32,9 @@ export class CaseManagerBindingService {
         return this.hospitalCaseManagerRepository.findOneBy({ Account: Account });
     }
 
-    async findByCaseManagerId(caseManagerId: number, isActive: string): Promise<CaseManagerBinding[]> {
+    async findByCaseManagerId(caseManagerId: string, isActive: string): Promise<CaseManagerBinding[]> {
         return await this.caseManagerBindingRepository.find({
-            where: { 
+            where: {
                 CaseManagerId: caseManagerId,
                 IsActive: isActive
             },
@@ -87,7 +87,7 @@ export class CaseManagerBindingService {
                 'account.email AS email', //電子信箱
                 'organ.organname AS organname', //單位名稱
                 'log.logintime AS logintime', //最後登入時間
-                'binding.IsActive AS status', //個管員綁定狀態
+                "CASE WHEN binding.IsActive = 1 THEN '1' ELSE '0' END AS status", //個管員綁定狀態
                 'binding.BindingId AS BindingId', //綁定ID
                 'doctor.account AS doctoraccount', //綁定醫師帳號
                 'doctor.doctorName AS doctorname' //綁定醫師姓名
@@ -158,7 +158,7 @@ export class CaseManagerBindingService {
                 'ACCOUNT',
                 'caseaccount',
                 'caseaccount.USERNAME = casemanager.Account'
-            )            
+            )
             .leftJoin(
                 'HospitalOrgan',
                 'organ',
@@ -170,7 +170,8 @@ export class CaseManagerBindingService {
                 'casemanager.Name AS c_name',
                 'organ.OrganName AS organname',
                 'doctor.doctorname AS doctorname',
-                'binding.IsActive AS status',
+                // 'binding.IsActive AS status',
+                "CASE WHEN binding.IsActive = 1 THEN '1' ELSE '0' END AS status",
                 'binding.BindingDT AS BindingDT',
                 'binding.UnbindingDT AS UnbindingDT',
                 'binding.DoctorId AS DoctorId',
@@ -211,6 +212,101 @@ export class CaseManagerBindingService {
         return await query.getRawMany();
     }
 
+    // 個管員綁定狀態查詢(個管員)
+    async bindingMgmtSearchForCaseManager(searchParams: any) {
+        const query = this.caseManagerBindingRepository
+            .createQueryBuilder('binding')
+            .leftJoin(
+                'HospitalCaseManager',
+                'casemanager',
+                'casemanager.CaseManagerId = binding.CaseManagerId'
+            )
+            .leftJoin(
+                'HospitalDoctor',
+                'doctor',
+                'doctor.HospitalDoctorId = binding.DoctorId'
+            )
+
+
+            // .leftJoin(
+            //     'ACCOUNT',
+            //     'account',
+            //     'account.USERNAME = doctor.account'
+            // )
+            // .leftJoin(
+            //     'HospitalCaseManager',
+            //     'casemanager',
+            //     'casemanager.CaseManagerId = binding.CaseManagerId'
+            // )
+            // .leftJoin(
+            //     'ACCOUNT',
+            //     'caseaccount',
+            //     'caseaccount.USERNAME = casemanager.Account'
+            // )
+            // .leftJoin(
+            //     'HospitalOrgan',
+            //     'organ',
+            //     'organ.OrganCode = casemanager.OrganCode'
+            // )
+            .select([
+                // 'binding.BindingId AS BindingId',
+                // 'casemanager.Account AS username',
+                // 'casemanager.Name AS c_name',
+                // 'organ.OrganName AS organname',
+                'doctor.doctorname AS doctorname',
+                // "CASE WHEN binding.IsActive = 1 THEN '1' ELSE '0' END AS status",
+                // 'binding.BindingDT AS BindingDT',
+                // 'binding.UnbindingDT AS UnbindingDT',
+                // 'binding.DoctorId AS DoctorId',
+                // 'binding.CaseManagerId AS CaseManagerId',
+                // 'caseaccount.ACCOUNT_ID AS account_id',
+                'doctor.organCode AS doctorOrganCode',
+                'doctor.account AS doctorAccount',
+            ])
+
+        // 綁定狀態
+        query.andWhere('binding.IsActive = :isActive', {
+            isActive: true,
+        });
+
+        // 個管員帳號
+        query.andWhere('casemanager.Account = :username', {
+            username: searchParams.username,
+        });
+
+        // 綁定醫師帳號
+        // if (searchParams.doctoraccount) {
+        //     query.andWhere('account.username = :doctoraccount', {
+        //         doctoraccount: searchParams.doctoraccount
+        //     });
+        // }
+
+        // 個管員帳號
+        // if (searchParams.username) {
+        //     query.andWhere('casemanager.Account = :username', {
+        //         username: searchParams.username,
+        //     });
+        // }
+
+        // 姓名
+        // if (searchParams.c_name) {
+        //     query.andWhere('casemanager.Name = :c_name', {
+        //         c_name: searchParams.c_name,
+        //     });
+        // }
+
+        // 綁定狀態
+        // if (searchParams.status && searchParams.status.length > 0) {
+        //     query.andWhere('binding.IsActive IN (:...status)', {
+        //         status: searchParams.status,
+        //     });
+        // }
+
+        query.orderBy('binding.BindingDT', 'DESC');
+
+        return await query.getRawMany();
+    }
+
 
     // 變更個管員綁定狀態
     async changeBindingStatus(
@@ -219,7 +315,7 @@ export class CaseManagerBindingService {
             status: string;
             UnbindingDT: Date;
         }
-    ): Promise<number> {
+    ): Promise<string> {
 
         // 確保傳入資料的完整性，這裡只更新 OrganStatus、ModifyUser 和 ModifyDT
         const completeData: any = {
@@ -248,7 +344,7 @@ export class CaseManagerBindingService {
     // 新增綁定資料
     async createBinding(info: {
         HospitalDoctorId: string;
-        CaseManagerId: number;
+        CaseManagerId: string;
     }) {
         const newBinding = this.caseManagerBindingRepository.create({
             DoctorId: info.HospitalDoctorId,

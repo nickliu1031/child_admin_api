@@ -117,16 +117,20 @@ export class AccountService {
   // 更新帳號
   async updateAccount(updateParams: any): Promise<any> {
     try {
-      const username = updateParams.USERNAME;
-
+      
       // 查詢帳號是否存在(必須存在)
-      const accountData = await this.accountRepository.findOne({ where: { USERNAME: username } });
+      // const accountData = await this.accountRepository.findOne({ where: { USERNAME: username } });
+      const accountData = await this.accountRepository.findOne({ where: { ACCOUNT_ID: updateParams.ACCOUNT_ID } });
       if (!accountData) {
         throw new NotFoundException('帳號不存在');
       }
 
+      const newusername = updateParams.USERNAME;
+      const oldusername = accountData.USERNAME;
+
       // 更新 ACCOUNT 欄位資料
       accountData.LAST_UPDATED = new Date();
+      if (updateParams.USERNAME !== undefined) accountData.USERNAME = newusername;
       if (updateParams.C_NAME !== undefined) accountData.C_NAME = updateParams.C_NAME;
       if (updateParams.UNIT_ID !== undefined) accountData.UNIT_ID = updateParams.UNIT_ID;
       if (updateParams.EMAIL !== undefined) accountData.EMAIL = updateParams.EMAIL;
@@ -144,12 +148,13 @@ export class AccountService {
       // 儲存醫療院所醫師資料
       if (updateParams.ROLE_TYPE === '6') {
         // 查詢醫師是否存在(如果不存在就建立一筆新的資料)
-        let hospitalDoctorData = await this.hospitalDoctorRepository.findOne({ where: { account: username } });
+        let hospitalDoctorData = await this.hospitalDoctorRepository.findOne({ where: { account: oldusername } });
         if (!hospitalDoctorData) {
-          hospitalDoctorData = this.hospitalDoctorRepository.create({ account: username });
+          hospitalDoctorData = this.hospitalDoctorRepository.create({ account: oldusername });
         }
 
         // 更新 HospitalDoctor 欄位資料
+        if (newusername !== oldusername) hospitalDoctorData.account = newusername;
         if (updateParams.OrganCode !== undefined) hospitalDoctorData.organCode = updateParams.OrganCode;
         if (updateParams.C_NAME !== undefined) hospitalDoctorData.doctorName = updateParams.C_NAME;
         if (updateParams.Specialty !== undefined) hospitalDoctorData.Specialty = updateParams.Specialty;
@@ -162,22 +167,48 @@ export class AccountService {
 
       // 儲存醫療院所個管員資料
       if (updateParams.ROLE_TYPE === '7') {
-        let CaseManagerData = await this.hospitalCaseManagerRepository.findOneBy({ Account: username });
+        let CaseManagerData = await this.hospitalCaseManagerRepository.findOneBy({ Account: oldusername });
         if (!CaseManagerData) {
-          CaseManagerData = this.hospitalCaseManagerRepository.create({ Account: username });
+          CaseManagerData = this.hospitalCaseManagerRepository.create({ Account: oldusername });
         }
 
         // 更新 HospitalCaseManager 欄位資料
+        if (newusername !== oldusername) CaseManagerData.Account = newusername;
         if (updateParams.OrganCode !== undefined) CaseManagerData.OrganCode = updateParams.OrganCode;
         if (updateParams.C_NAME !== undefined) CaseManagerData.Name = updateParams.C_NAME;
-        if (updateParams.NEW_USERNAME !== undefined) CaseManagerData.Account = updateParams.NEW_USERNAME;
+        // if (updateParams.NEW_USERNAME !== undefined) CaseManagerData.Account = updateParams.NEW_USERNAME;
 
         await this.hospitalCaseManagerRepository.save(CaseManagerData);
       }
 
-      return { user_name: accountData.USERNAME };
+      return { user_name: newusername };
     } catch (error) {
       throw new BadRequestException(error.message || '帳號更新失敗');
+    }
+  }
+
+  // 建立醫師資料
+  async addDoctorData(updateParams: any): Promise<any> {
+    try {
+      const username = updateParams.USERNAME;
+
+      // 查詢醫師是否存在(如果不存在就建立一筆新的資料)
+      let hospitalDoctorData = await this.hospitalDoctorRepository.findOne({ where: { account: username } });
+
+      if (!hospitalDoctorData) {
+        hospitalDoctorData = this.hospitalDoctorRepository.create({
+          account: username,
+          organCode: updateParams.OrganCode,
+          doctorName: updateParams.C_NAME,
+          type: '1',
+        });
+
+        await this.hospitalDoctorRepository.save(hospitalDoctorData);
+      }
+
+      return hospitalDoctorData;
+    } catch (error) {
+      throw new BadRequestException(error.message || '醫師資料更新失敗');
     }
   }
 
@@ -482,7 +513,7 @@ export class AccountService {
       doctorName: item.doctorName.length > 0 ? item.doctorName.join(', ') : null,
     }));
 
-    return finalResult;    
+    return finalResult;
   }
 
   async accountMgmtSearch(searchParams: any) {
