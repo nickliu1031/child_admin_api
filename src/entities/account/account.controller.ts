@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Query, Body, HttpException, HttpStatus, BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { AccountService } from './account.service';
-import { Account } from './account.entity';
+// import { Account } from './account.entity';
 import { PasswordHistoryService } from '../passwordHistory/passwordHistory.service';
 import * as bcrypt from 'bcrypt';
 
@@ -12,18 +12,30 @@ export class AccountController {
     private readonly passwordHistoryService: PasswordHistoryService,
   ) { }
 
-  @Get()
-  async findAll(): Promise<Account[]> {
-    return this.accountService.findAll();
-  }
+  // @Post()
+  // async findAll(): Promise<Account[]> {
+  //   return this.accountService.findAll();
+  // }
 
-  @Get('find')
-  async findOne(@Query('accountId') accountId: number): Promise<Account> {
-    return this.accountService.findOne(accountId);
-  }
+  // @Get('find')
+  // async findOne(@Query('accountId') accountId: number): Promise<Account> {
+  //   return this.accountService.findOne(accountId);
+  // }
 
-  @Get('search')
-  async search(@Query() searchParams: any) {
+  // @Get('search')
+  // async search(@Query() searchParams: any) {
+  //   if (searchParams.unit_id === null || searchParams.unit_id === undefined) {
+  //     searchParams.unit_id = '';
+  //   }
+
+  //   if (searchParams.role_type && typeof searchParams.role_type === 'string') {
+  //     searchParams.role_type = searchParams.role_type.split(',');
+  //   }
+
+  //   return this.accountService.search(searchParams);
+  // }
+  @Post('search')
+  async search(@Body() searchParams: any) {
     if (searchParams.unit_id === null || searchParams.unit_id === undefined) {
       searchParams.unit_id = '';
     }
@@ -35,8 +47,12 @@ export class AccountController {
     return this.accountService.search(searchParams);
   }
 
-  @Get('searchby')
-  async searchby(@Query() searchParams: any) {
+  // @Get('searchby')
+  // async searchby(@Query() searchParams: any) {
+  //   return this.accountService.searchby(searchParams);
+  // }
+  @Post('searchby')
+  async searchby(@Body() searchParams: any) {
     return this.accountService.searchby(searchParams);
   }
 

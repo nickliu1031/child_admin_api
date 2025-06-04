@@ -1590,6 +1590,13 @@ export class ApplyJoinContactService {
       });
     }
 
+    // 幼兒生日/預產期
+    if (searchParams.BirthDay) {
+      query.andWhere('fh.BirthDay = :BirthDay', {
+        BirthDay: searchParams.BirthDay,
+      });
+    }
+
     // 取得新系統資料
     const oldCaseResult = await query.getRawMany();
 

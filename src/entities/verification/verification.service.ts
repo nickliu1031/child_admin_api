@@ -739,7 +739,7 @@ export class VerificationService {
       RegCityCode: data.isborn ? (data.regCityCode?.trim() || '') : '',
       RegAreaCode: data.isborn ? (data.regAreaCode?.trim() || '') : '',
       RegAddress: data.isborn ? (data.regAddress?.trim() || '') : '',
-      kid_no_census: data.KidNoCensus, //未完成戶籍登記
+      kid_no_census: data.kid_no_census, //未完成戶籍登記
       CreateDT: new Date(),
       caseType: data.OldCaseId ? '2' : '1', //新案申請給'1'，舊案變更給'2'
     };
