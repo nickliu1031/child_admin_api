@@ -245,7 +245,7 @@ export class AccountService {
     data: {
       account_id: number;
       status: string;
-      ModifyUser: string;
+      ModifyUser: number;
       note: string;
     }
   ): Promise<{ ACCOUNT_ID: number }> {
@@ -342,6 +342,7 @@ export class AccountService {
         'account.cellphone',
         'account.date_created',
         'account.last_updated',
+        'account.status'
       ]);
 
     if (searchParams.username) {

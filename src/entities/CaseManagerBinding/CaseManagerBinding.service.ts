@@ -186,10 +186,24 @@ export class CaseManagerBindingService {
             });
         }
 
+        // 醫師綁定ID
+        if (searchParams.DoctorId) {
+            query.andWhere('binding.DoctorId = :DoctorId', {
+                DoctorId: searchParams.DoctorId
+            });
+        }
+
         // 個管員帳號
         if (searchParams.username) {
             query.andWhere('casemanager.Account = :username', {
                 username: searchParams.username,
+            });
+        }
+
+        // 個管員綁定ID
+        if (searchParams.CaseManagerId) {
+            query.andWhere('binding.CaseManagerId = :CaseManagerId', {
+                CaseManagerId: searchParams.CaseManagerId
             });
         }
 

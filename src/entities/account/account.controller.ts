@@ -47,10 +47,6 @@ export class AccountController {
     return this.accountService.search(searchParams);
   }
 
-  // @Get('searchby')
-  // async searchby(@Query() searchParams: any) {
-  //   return this.accountService.searchby(searchParams);
-  // }
   @Post('searchby')
   async searchby(@Body() searchParams: any) {
     return this.accountService.searchby(searchParams);

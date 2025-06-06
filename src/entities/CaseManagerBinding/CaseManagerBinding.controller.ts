@@ -22,8 +22,13 @@ export class CaseManagerBindingController {
         return this.caseManagerBindingService.findOne(BindingId);
     }
 
-    @Get('findCaseManager')
-    async searchForCaseManager(@Query('Account') Account: string): Promise<HospitalCaseManager> {
+    // @Get('findCaseManager')
+    // async searchForCaseManager(@Query('Account') Account: string): Promise<HospitalCaseManager> {
+    //     return this.caseManagerBindingService.findCaseManager(Account);
+    // }
+
+    @Post('findCaseManager')
+    async searchForCaseManager(@Body('Account') Account: string): Promise<HospitalCaseManager> {
         return this.caseManagerBindingService.findCaseManager(Account);
     }
 
