@@ -128,8 +128,15 @@ export class CaseManagerBindingService {
             });
         }
 
-        // 根據unit_id排序
-        query.orderBy('account.unit_id', 'ASC');
+        // 所屬醫師
+        if (searchParams.doctorname) {
+            query.andWhere('doctor.doctorname = :doctorname', {
+                doctorname: searchParams.doctorname
+            });
+        }
+
+        // 排序
+        query.orderBy('status', 'DESC');
 
         const result = await query.getRawMany();
         return result;
@@ -193,6 +200,13 @@ export class CaseManagerBindingService {
             });
         }
 
+        // 所屬醫師
+        if (searchParams.doctorname) {
+            query.andWhere('doctor.doctorname = :doctorname', {
+                doctorname: searchParams.doctorname
+            });
+        }
+
         // 個管員帳號
         if (searchParams.username) {
             query.andWhere('casemanager.Account = :username', {
@@ -207,7 +221,7 @@ export class CaseManagerBindingService {
             });
         }
 
-        // 姓名
+        // 個管員姓名
         if (searchParams.c_name) {
             query.andWhere('casemanager.Name = :c_name', {
                 c_name: searchParams.c_name,
@@ -218,6 +232,13 @@ export class CaseManagerBindingService {
         if (searchParams.status && searchParams.status.length > 0) {
             query.andWhere('binding.IsActive IN (:...status)', {
                 status: searchParams.status,
+            });
+        }
+
+        // 個管員所屬單位
+        if (searchParams.organname) {
+            query.andWhere('organ.OrganName = :organname', {
+                organname: searchParams.organname,
             });
         }
 

@@ -1,15 +1,10 @@
-import { Controller, Get, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body } from '@nestjs/common';
 import { PageAccessService } from './PageAccess.service';
 
 @Controller('PageAccess')
 export class PageAccessController {
   pageAccessRepository: any;
   constructor(private readonly pageAccessService: PageAccessService) {}
-
-  @Get()
-  getAll() {
-    return this.pageAccessService.findAll();
-  }
 
   @Post('getAllowedRoles')
   async checkAccess(@Body() body: { basePath: string; role_type: string }) {
@@ -25,9 +20,4 @@ export class PageAccessController {
 
     return { allowLogin: hasAccess };
   }
-
-  // @Post('getAllowedRoles')
-  // async getAllowedRoles(@Body() searchParams: any) {
-  //   return this.pageAccessRepository.getAllowedRoles(searchParams);
-  // }
 }

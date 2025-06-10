@@ -5,6 +5,7 @@ import { AccountModule } from '../entities/account/account.module';
 import { PasswordHistoryModule } from '../entities/passwordHistory/passwordHistory.module';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigModule } from '@nestjs/config';
+import { CaptchaModule  } from '../entities/captcha/captcha.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { ConfigModule } from '@nestjs/config';
     PassportModule,
     ConfigModule,
     PasswordHistoryModule,
+    CaptchaModule,
   ],
   providers: [AuthService],
   controllers: [AuthController],
