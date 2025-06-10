@@ -13,21 +13,23 @@ export class HospitalOrganController {
     return this.hospitalOrganService.findAll();
   }
 
-  // 根據 OrganAreaCode 查找 HospitalOrgan
-  @Get('byareacode')
+  @Post('byareacode')
   async getByAreaCode(
-    @Query('areaCode') areaCode: string,
+    @Body('areaCode') areaCode: string,
   ): Promise<HospitalOrgan[]> {
     return this.hospitalOrganService.findByAreaCode(areaCode);
   }
 
-  @Get('host_list')
+
+  @Post('host_list')
   async get_host_list(
-    @Query('cityCode') cityCode: string,
-    @Query('areaCode') areaCode: string,
-    @Query('roleCode') roleCode: string,
+    @Body() body: { cityCode: string; areaCode: string; roleCode: string },
   ): Promise<any[]> {
-    const data_import = { cityCode: cityCode, areaCode: areaCode, roleCode: roleCode };
+    const data_import = {
+      cityCode: body.cityCode,
+      areaCode: body.areaCode,
+      roleCode: body.roleCode,
+    };
     return this.hospitalOrganService.data_get_host_list(data_import);
   }
 
@@ -36,11 +38,11 @@ export class HospitalOrganController {
     return this.hospitalOrganService.search_by(searchParams);
   }
 
-  @Get('host_doc')
+  @Post('host_doc')
   async get_host_doc(
-    @Query('hosp_code') hosp_code: string,
+    @Body('hosp_code') hosp_code: string,
   ): Promise<any[]> {
-    const data_import = { hosp_code: hosp_code };
+    const data_import = { hosp_code };
     return this.hospitalOrganService.data_get_host_doc(data_import);
   }
 

@@ -1,5 +1,6 @@
-import { Controller, Post, Get, Body, Session, UnauthorizedException, InternalServerErrorException } from '@nestjs/common';
+import { Controller, Post, Body, Session, UnauthorizedException, InternalServerErrorException, BadRequestException } from '@nestjs/common';
 import { AuthService } from './auth.service';
+import { CaptchaService } from '../entities/captcha/captcha.service';
 import { AccountService } from '../entities/account/account.service';
 import { PasswordHistoryService } from '../entities/passwordHistory/passwordHistory.service';
 import * as bcrypt from 'bcrypt';
@@ -10,87 +11,95 @@ export class AuthController {
     private authService: AuthService,
     private readonly accountService: AccountService,
     private readonly passwordHistoryService: PasswordHistoryService,
+    private readonly captchaService: CaptchaService
   ) { }
 
   @Post('login')
-  async login(@Body() body: { username: string; password: string; ip: string },
+  async login(
+    @Body() body: { username: string; password: string; ip: string; captcha: string },
     @Session() session: Record<string, any>,
   ) {
-    const { username, password, ip } = body;
-    const user = await this.authService.validateUser(username);
+    // 🔒 檢查是否已登入
+    if (session.user) {
+      throw new BadRequestException('您已登入，請勿重複登入');
+    }
 
+    const { username, password, ip, captcha } = body;
+
+    // Step 1: 驗證 captcha（從 session 中取出）
+    const sessionCaptcha = session.captcha;
+    if (!sessionCaptcha) {
+      throw new UnauthorizedException('驗證碼已過期，請重新取得');
+    }
+
+    const now = Date.now();
+    if (sessionCaptcha.expiresAt < now) {
+      delete session.captcha;
+      throw new UnauthorizedException('驗證碼已過期，請重新取得');
+    }
+
+    const isCaptchaValid = this.captchaService.validateCaptcha(
+      captcha,
+      sessionCaptcha.text
+    );
+
+    // 無論正確或錯誤都要刪除，避免重放
+    delete session.captcha;
+
+    if (!isCaptchaValid) {
+      throw new UnauthorizedException('驗證碼錯誤，請重新輸入');
+    }
+
+    // Step 2: 驗證帳號是否存在
+    const user = await this.authService.validateUser(username);
     if (!user) {
       throw new UnauthorizedException('帳號不存在，請重新輸入。');
     }
 
-    // 比對密碼：檢查使用者輸入的密碼與資料庫中的密碼雜湊值是否匹配
+    // Step 3: 驗證密碼（支援舊格式自動轉換）
     const isPasswordValid = await bcrypt.compare(password, user.password_hash);
 
     let failedlogin: any;
     let errorMessage: string;
 
-    // 如果密碼雜湊比對失敗，檢查是否為舊的明文密碼
     if (!isPasswordValid) {
-      // 比對舊的明文密碼（用戶尚未轉換為雜湊密碼）
       if (password === user.password_hash) {
-
-        // 將明文密碼轉為雜湊密碼，並更新密碼變更紀錄
         const AccountUpdated = await this.accountService.updatePassword(username, password);
         await this.passwordHistoryService.updatePasswordHistory(AccountUpdated);
-
-        // 更新後清除失敗登入次數
         failedlogin = 0;
         await this.accountService.updateFailedLoginAttempts(username, failedlogin);
-
       } else {
-        // 密碼錯誤，處理失敗登入次數
-        failedlogin = user.failedloginattempts + 1;  // 取出失敗登入次數並加 1
+        failedlogin = user.failedloginattempts + 1;
 
         if (failedlogin <= 4) {
           errorMessage = `密碼錯誤 ${failedlogin} 次，請確認後再試。<br>※連續錯誤 5 次將導致帳號鎖定15分鐘`;
         } else {
-          // 格式化時間為 HH:MM
           const lockoutTime = new Date();
-          const hours = lockoutTime.getHours().toString().padStart(2, '0');
-          const minutes = lockoutTime.getMinutes().toString().padStart(2, '0');
-          const formattedTime = `${hours}:${minutes}`;
+          const formattedTime = lockoutTime.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
           lockoutTime.setMinutes(lockoutTime.getMinutes() + 15);
-
-          // 更新帳號狀態
           await this.accountService.updateAccountStatus(username, 'L', lockoutTime);
-
           errorMessage = `因密碼輸入錯誤已達 ${failedlogin} 次，帳號已暫時鎖定，<br>請於 ${formattedTime} 之後再嘗試登入`;
         }
 
-        // 更新失敗登入次數
         await this.accountService.updateFailedLoginAttempts(username, failedlogin);
-
         throw new UnauthorizedException(errorMessage);
       }
     }
 
-    session.user = {
-      username: user.useraccount,
-    };
-
-    // 取得 IP、SessionID、有效期
-    const userIp = ip;
+    // Step 4: 登入成功處理
+    session.user = { username: user.useraccount };
     const sessionId = session.id;
     const loginTime = new Date();
 
-    // 整理登入資訊物件
     const loginLogInfo = {
       username: user.useraccount,
       accountId: user.account_id,
-      ip: userIp,
-      sessionId: sessionId,
-      loginTime: loginTime
+      ip,
+      sessionId,
+      loginTime,
     };
 
-    // 儲存使用者登入紀錄
     await this.accountService.updateLoginLogs(loginLogInfo);
-
-    // 清除失敗登入次數
     await this.accountService.updateAccountStatus(username, 'Y', null);
     await this.accountService.updateFailedLoginAttempts(username, 0);
 
@@ -124,7 +133,7 @@ export class AuthController {
     }
   }
 
-  @Get('clear-session')
+  @Post('clear-session')
   clearSession(@Session() session: Record<string, any>) {
     return new Promise((resolve, reject) => {
       session.destroy(err => {
@@ -137,34 +146,6 @@ export class AuthController {
       });
     });
   }
-
-
-  // @Post('logout')
-  // async logout(
-  //   @Session() session: Record<string, any>,
-  //   @Body('kick') kick: boolean) {
-  //   try {
-  //     // 檢查是否存在有效的 Session
-  //     if (session.user) {
-  //       // 使用 session.id 去踢出用戶
-  //       await this.accountService.updateLogoutLogs(session.id, kick);
-
-  //       session.destroy((err) => {
-  //         if (err) {
-  //           throw new Error('Failed to destroy session');
-  //         }
-  //         // 若成功銷毀 session，返回成功訊息
-  //         return { message: 'Logout successful' };
-  //       });
-  //     } else {
-  //       return { message: 'No active session found' };
-  //     }
-  //   } catch (error) {
-  //     // 處理登出過程中的異常
-  //     return { message: 'Logout failed', error: error.message };
-  //   }
-  // }
-
 
   @Post('updatePersonalData')
   async updatePersonalData(

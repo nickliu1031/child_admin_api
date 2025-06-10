@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { CommonService } from './common.service';
 import axios, { AxiosRequestConfig } from 'axios';
 import * as https from 'https';
