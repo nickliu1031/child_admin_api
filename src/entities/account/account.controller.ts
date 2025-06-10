@@ -12,28 +12,6 @@ export class AccountController {
     private readonly passwordHistoryService: PasswordHistoryService,
   ) { }
 
-  // @Post()
-  // async findAll(): Promise<Account[]> {
-  //   return this.accountService.findAll();
-  // }
-
-  // @Get('find')
-  // async findOne(@Query('accountId') accountId: number): Promise<Account> {
-  //   return this.accountService.findOne(accountId);
-  // }
-
-  // @Get('search')
-  // async search(@Query() searchParams: any) {
-  //   if (searchParams.unit_id === null || searchParams.unit_id === undefined) {
-  //     searchParams.unit_id = '';
-  //   }
-
-  //   if (searchParams.role_type && typeof searchParams.role_type === 'string') {
-  //     searchParams.role_type = searchParams.role_type.split(',');
-  //   }
-
-  //   return this.accountService.search(searchParams);
-  // }
   @Post('search')
   async search(@Body() searchParams: any) {
     if (searchParams.unit_id === null || searchParams.unit_id === undefined) {

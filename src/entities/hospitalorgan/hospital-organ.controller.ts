@@ -36,11 +36,19 @@ export class HospitalOrganController {
     return this.hospitalOrganService.search_by(searchParams);
   }
 
-  @Get('host_doc')
+  // @Get('host_doc')
+  // async get_host_doc(
+  //   @Query('hosp_code') hosp_code: string,
+  // ): Promise<any[]> {
+  //   const data_import = { hosp_code: hosp_code };
+  //   return this.hospitalOrganService.data_get_host_doc(data_import);
+  // }
+
+  @Post('host_doc')
   async get_host_doc(
-    @Query('hosp_code') hosp_code: string,
+    @Body('hosp_code') hosp_code: string,
   ): Promise<any[]> {
-    const data_import = { hosp_code: hosp_code };
+    const data_import = { hosp_code };
     return this.hospitalOrganService.data_get_host_doc(data_import);
   }
 
