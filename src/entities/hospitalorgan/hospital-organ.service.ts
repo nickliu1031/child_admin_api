@@ -37,28 +37,6 @@ export class HospitalOrganService {
     });
   }
 
-  // async data_get_host_doc(data_import: any): Promise<any[]> {
-  //   const hosp_code = data_import.hosp_code;
-
-  //   const result = await this.HospitalDoctorRepository
-  //     .createQueryBuilder('hospital')
-  //     .leftJoinAndSelect(
-  //       'ACCOUNT',
-  //       'account',
-  //       'account.USERNAME = hospital.account'
-  //     )
-  //     .select([
-  //       'hospital.account as account',
-  //       'hospital.doctorName as doctorName',
-  //       'hospital.HospitalDoctorId as HospitalDoctorId',
-  //       'hospital.oldId as oldId',
-  //       'hospital.OrganCode as OrganCode',
-  //       'account.EMAIL as email'
-  //     ])
-  //     .where('hospital.OrganCode = :hosp_code', { hosp_code })
-  //     .getRawMany();
-  //   return result;
-  // }
   async data_get_host_doc(data_import: { hosp_code: string }): Promise<any[]> {
     const { hosp_code } = data_import;
 
