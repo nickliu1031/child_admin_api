@@ -1,9 +1,9 @@
-import { Controller, Post, Body, HttpException, HttpStatus, BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import { Controller, Post, Body, HttpException, HttpStatus, BadRequestException, InternalServerErrorException, UseGuards } from '@nestjs/common';
 import { AccountService } from './account.service';
 // import { Account } from './account.entity';
 import { PasswordHistoryService } from '../passwordHistory/passwordHistory.service';
 import * as bcrypt from 'bcrypt';
-
+import { ApiAccessGuard } from '../ApiAccess/api-access.guard';
 
 @Controller('account')
 export class AccountController {
@@ -12,9 +12,14 @@ export class AccountController {
     private readonly passwordHistoryService: PasswordHistoryService,
   ) { }
 
+  @UseGuards(ApiAccessGuard)
   @Post('search')
   async search(@Body() searchParams: any) {
-    if (searchParams.unit_id === null || searchParams.unit_id === undefined) {
+    if (!searchParams.unit_id && searchParams.OrganSno) {
+      searchParams.unit_id = searchParams.OrganSno;
+    }
+
+    if (!searchParams.unit_id) {
       searchParams.unit_id = '';
     }
 
@@ -25,12 +30,14 @@ export class AccountController {
     return this.accountService.search(searchParams);
   }
 
+  @UseGuards(ApiAccessGuard)
   @Post('searchby')
   async searchby(@Body() searchParams: any) {
     return this.accountService.searchby(searchParams);
   }
 
   // 帳號管理搜尋用
+  @UseGuards(ApiAccessGuard)
   @Post('accountMgmtSearch')
   async accountMgmtSearch(@Body() searchParams: any) {
     // 字串或數字轉成陣列
@@ -54,6 +61,7 @@ export class AccountController {
   }
 
   // 帳號管理搜尋用
+  @UseGuards(ApiAccessGuard)
   @Post('accountMgmtOrganList')
   async accountMgmtOrganList(@Body() searchParams: any) {
     if (searchParams.OrganType && typeof searchParams.OrganType === 'string') {
@@ -64,24 +72,28 @@ export class AccountController {
   }
 
   // 新增帳號
+  @UseGuards(ApiAccessGuard)
   @Post('addAccount')
   async addAccount(@Body() searchParams: any): Promise<any> {
     return this.accountService.addAccount(searchParams);
   }
 
   // 更新帳號
+  @UseGuards(ApiAccessGuard)
   @Post('updateAccount')
   async updateAccount(@Body() updateParams: any): Promise<any> {
     return this.accountService.updateAccount(updateParams);
   }
 
   // 新增醫師資料
+  @UseGuards(ApiAccessGuard)
   @Post('addDoctorData')
   async addDoctorData(@Body() updateParams: any): Promise<any> {
     return this.accountService.addDoctorData(updateParams);
   }
 
   // 變更帳號狀態
+  @UseGuards(ApiAccessGuard)
   @Post('changeStatus')
   async onChangeStatus(@Body() data: any): Promise<{ ACCOUNT_ID: number }> {
     try {

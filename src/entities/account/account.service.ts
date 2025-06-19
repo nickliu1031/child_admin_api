@@ -119,7 +119,6 @@ export class AccountService {
     try {
       
       // 查詢帳號是否存在(必須存在)
-      // const accountData = await this.accountRepository.findOne({ where: { USERNAME: username } });
       const accountData = await this.accountRepository.findOne({ where: { ACCOUNT_ID: updateParams.ACCOUNT_ID } });
       if (!accountData) {
         throw new NotFoundException('帳號不存在');

@@ -13,7 +13,7 @@ import { CaptchaModule  } from '../entities/captcha/captcha.module';
     PassportModule,
     ConfigModule,
     PasswordHistoryModule,
-    CaptchaModule,
+    CaptchaModule
   ],
   providers: [AuthService],
   controllers: [AuthController],

@@ -11,11 +11,13 @@ import { FormsHead} from '../old_db/entity/formshead.entity';
 import { Child } from '../old_db/entity/child.entity';
 import { MedicalInstitution } from '../old_db/entity/medicalinstitution.entity';
 import { OldDbService } from '../old_db/old_db.service';
+import { ApiAccessModule } from '../ApiAccess/ApiAccess.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, Account, PriorityList]),
-    TypeOrmModule.forFeature([FormsHead, Child, MedicalInstitution], 'oldConnection')
+    TypeOrmModule.forFeature([FormsHead, Child, MedicalInstitution], 'oldConnection'),
+    ApiAccessModule
   ],
   controllers: [ApplyJoinContactController],
   providers: [ApplyJoinContactService, OldDbService],

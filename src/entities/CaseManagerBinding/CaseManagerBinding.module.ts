@@ -9,6 +9,7 @@ import { AccountModule } from '../account/account.module'
 import { HospitalOrgan } from './../hospitalorgan/hospital-organ.entity';
 import { HospitalCaseManager } from './HospitalCaseManager.entity'
 import { HospitalDoctor } from './../hospitalorgan/HospitalDoctor.entity'
+import { ApiAccessModule } from '../ApiAccess/ApiAccess.module';
 
 @Module({
   imports: [
@@ -19,7 +20,8 @@ import { HospitalDoctor } from './../hospitalorgan/HospitalDoctor.entity'
       HospitalCaseManager,
       HospitalDoctor 
     ]),
-    AccountModule
+    AccountModule,
+    ApiAccessModule
   ],
   controllers: [CaseManagerBindingController],
   providers: [CaseManagerBindingService],

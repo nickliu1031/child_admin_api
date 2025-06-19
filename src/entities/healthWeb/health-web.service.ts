@@ -15,14 +15,6 @@ export class HealthWebService {
     return this.healthWebRepository.save(newEntry);
   }
 
-  async findAll(): Promise<HealthWeb[]> {
-    return this.healthWebRepository.find();
-  }
-
-  async findOne(healthWebId: number): Promise<HealthWeb> {
-    return this.healthWebRepository.findOneBy({ healthWebId });
-  }
-
   async search(searchParams: any) {
     const query = this.healthWebRepository
       .createQueryBuilder('health')

@@ -8,6 +8,7 @@ import { FormsHead } from '../old_db/entity/formshead.entity';
 import { Account } from '../account/account.entity';
 import * as crypto from 'crypto';
 import { IsNull } from 'typeorm';
+import * as dayjs from 'dayjs'
 
 @Injectable()
 export class ApplyJoinContactService {
@@ -1187,7 +1188,6 @@ export class ApplyJoinContactService {
 
   // 後台管理查詢清單
   async search(searchParams: any) {
-    console.log('searchParams:', JSON.stringify(searchParams));
     const query = this.applyJoinContactRepository
       .createQueryBuilder('apply')
       .leftJoin(
@@ -1468,7 +1468,7 @@ export class ApplyJoinContactService {
         `'' AS Sno`,
         'fh.ID AS ContacCaseNO',
         'fh.contactTypes AS Contactrelation',
-        'fh.ContactName',
+        'fh.ContactName AS ContactName',
         'c.IsNationality AS MomNationality',
         'fh.MotherScCode AS Kidmontherid',
         'fh.ContactTel AS ContactTel',
@@ -1562,7 +1562,7 @@ export class ApplyJoinContactService {
       });
     }
 
-    // 是否為多胞胎
+    // 是否為多胞胎(1單胞胎 2多胞胎)
     if (searchParams.Parity) {
       query.andWhere('fh.MultipleBirths = :Parity', {
         Parity: searchParams.Parity,
@@ -1570,11 +1570,12 @@ export class ApplyJoinContactService {
     }
 
     // 胎次
-    if (searchParams.ParityNum != null && searchParams.ParityNum !== 0) {
-      query.andWhere('CAST(ISNULL(fh.Fetus, 0) AS INT) = :ParityNum', {
+    if (searchParams.ParityNum != null) {
+      query.andWhere("TRY_CAST(ISNULL(fh.Fetus, '0') AS INT) = :ParityNum", {
         ParityNum: searchParams.ParityNum,
       });
     }
+
 
     // 醫院代碼
     if (searchParams.KidsHopsCode) {
@@ -1590,10 +1591,44 @@ export class ApplyJoinContactService {
       });
     }
 
-    // 幼兒生日/預產期
+    // 幼兒出生日期
     if (searchParams.BirthDay) {
-      query.andWhere('fh.BirthDay = :BirthDay', {
-        BirthDay: searchParams.BirthDay,
+      const birthDateOnly = dayjs(searchParams.BirthDay).format('YYYY-MM-DD');
+
+      query.andWhere('CAST(fh.BirthDay AS DATE) = :BirthDay', {
+        BirthDay: birthDateOnly,
+      });
+    }
+
+    //------以下2025/6/17新增 ------//
+
+    // 聯絡人姓名
+    if (searchParams.ContactName) {
+      query.andWhere('fh.ContactName = :ContactName', {
+        ContactName: searchParams.ContactName,
+      });
+    }
+
+    // 幼兒姓名
+    if (searchParams.KidName) {
+      query.andWhere('fh.Name = :KidName', {
+        KidName: searchParams.KidName,
+      });
+    }
+
+    // 申請日期
+    if (searchParams.CreateDT) {
+      const createDateOnly = dayjs(searchParams.CreateDT).format('YYYY-MM-DD');
+
+      query.andWhere('CAST(fh.CreateDate AS DATE) = :CreateDT', {
+        CreateDT: createDateOnly,
+      });
+    }
+
+    // 聯絡人身份證字號
+    if (searchParams.ContactIdno) {
+      query.andWhere('fh.GuardianScCode = :ContactIdno', {
+        ContactIdno: searchParams.ContactIdno,
       });
     }
 
@@ -1865,6 +1900,7 @@ export class ApplyJoinContactService {
             applydata.RegAddress = data.regAddress;
             applydata.ModifyDT = new Date();
             applydata.ModifyUser = data.useraccount;
+            applydata.kid_no_census = data.KidNoCensus;
 
             await this.applyJoinContactRepository.save(applydata);
 

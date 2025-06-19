@@ -8,7 +8,7 @@ export class NewsService {
   constructor(
     @InjectRepository(News)
     private newsRepository: Repository<News>,
-  ) {}
+  ) { }
 
   async create(data: Partial<News>): Promise<News> {
     const newEntry = this.newsRepository.create(data);
@@ -35,5 +35,12 @@ export class NewsService {
     }
 
     return query.getMany();
+  }
+
+  async updateContent(newsId: number, content: string): Promise<any> {
+    return this.newsRepository.update(
+      { NEWS_ID: newsId },
+      { CONTENT: content }
+    );
   }
 }

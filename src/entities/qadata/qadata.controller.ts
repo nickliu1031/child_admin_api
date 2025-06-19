@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Query, Body } from '@nestjs/common';
+import { Controller, Post, Body } from '@nestjs/common';
 import { QADataService } from './qadata.service';
-import { QAData } from './qadata.entity';
+// import { QAData } from './qadata.entity';
 
 
 @Controller('qadata')
@@ -12,10 +12,10 @@ export class QADataController {
   //   return this.QADataService.create(data);
   // }
 
-  @Get()
-  async findAll(): Promise<QAData[]> {
-    return this.QADataService.findAll();
-  }
+  // @Get()
+  // async findAll(): Promise<QAData[]> {
+  //   return this.QADataService.findAll();
+  // }
 
   // @Get('find')
   // async findOne(@Query('qaId') qaId: number): Promise<QAData> {

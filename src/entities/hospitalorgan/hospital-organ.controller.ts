@@ -1,17 +1,12 @@
-import { Controller, Get, Query, Post, Body, BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import { Controller, Post, Body, BadRequestException, InternalServerErrorException, UseGuards } from '@nestjs/common';
 import { HospitalOrganService } from './hospital-organ.service';
 import { HospitalOrgan } from './hospital-organ.entity';
 import { HospitalDoctor } from './HospitalDoctor.entity';
+import { ApiAccessGuard } from '../ApiAccess/api-access.guard';
 
 @Controller('hospitalorgan')
 export class HospitalOrganController {
   constructor(private readonly hospitalOrganService: HospitalOrganService) { }
-
-  // 取得所有 HospitalOrgan
-  @Get()
-  async getAll(): Promise<HospitalOrgan[]> {
-    return this.hospitalOrganService.findAll();
-  }
 
   @Post('byareacode')
   async getByAreaCode(
@@ -19,7 +14,6 @@ export class HospitalOrganController {
   ): Promise<HospitalOrgan[]> {
     return this.hospitalOrganService.findByAreaCode(areaCode);
   }
-
 
   @Post('host_list')
   async get_host_list(
@@ -33,6 +27,7 @@ export class HospitalOrganController {
     return this.hospitalOrganService.data_get_host_list(data_import);
   }
 
+  @UseGuards(ApiAccessGuard)
   @Post('search_by')
   async search_by(@Body() searchParams: any) {
     return this.hospitalOrganService.search_by(searchParams);
@@ -46,11 +41,13 @@ export class HospitalOrganController {
     return this.hospitalOrganService.data_get_host_doc(data_import);
   }
 
-  @Get('getDoctorByAccount')
-  async searchForCaseManager(@Query('account') account: string): Promise<HospitalDoctor> {
+  @UseGuards(ApiAccessGuard)
+  @Post('getDoctorByAccount')
+  async searchForCaseManager(@Body('account') account: string): Promise<HospitalDoctor> {
     return this.hospitalOrganService.getDoctorByAccount(account);
   }
 
+  @UseGuards(ApiAccessGuard)
   @Post('submit')
   async onSubmit(@Body() data: any): Promise<{ OrganCode: string }> {
     try {

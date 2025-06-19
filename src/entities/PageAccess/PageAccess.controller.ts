@@ -1,6 +1,8 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards } from '@nestjs/common';
 import { PageAccessService } from './PageAccess.service';
+import { ApiAccessGuard } from '../ApiAccess/api-access.guard';
 
+@UseGuards(ApiAccessGuard)
 @Controller('PageAccess')
 export class PageAccessController {
   pageAccessRepository: any;

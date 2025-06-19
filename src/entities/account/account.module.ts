@@ -8,6 +8,7 @@ import { AccountLoginLog } from '../accountLoginLog/accountLoginLog.entity';
 import { PasswordHistory } from '../passwordHistory/passwordHistory.entity';
 import { PasswordHistoryModule } from '../passwordHistory/passwordHistory.module';
 import { HospitalOrganModule } from '../hospitalOrgan/hospital-organ.module';
+import { ApiAccessModule } from '../ApiAccess/ApiAccess.module';
 
 
 @Module({
@@ -16,10 +17,11 @@ import { HospitalOrganModule } from '../hospitalOrgan/hospital-organ.module';
       Account,
       VerificationCodeLog, 
       PasswordHistory,
-      AccountLoginLog
+      AccountLoginLog,
     ]),
     PasswordHistoryModule,
-    HospitalOrganModule
+    HospitalOrganModule,
+    ApiAccessModule
   ],
   controllers: [AccountController],
   providers: [AccountService],

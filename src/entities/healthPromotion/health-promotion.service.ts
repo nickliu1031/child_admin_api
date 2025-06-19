@@ -15,14 +15,6 @@ export class HealthPromotionService {
     return this.healthPromotionRepository.save(newEntry);
   }
 
-  async findAll(): Promise<HealthPromotion[]> {
-    return this.healthPromotionRepository.find();
-  }
-
-  async findOne(healthPromotionId: number): Promise<HealthPromotion> {
-    return this.healthPromotionRepository.findOneBy({ healthPromotionId });
-  }
-
   async search(searchParams: any) {
     const query = this.healthPromotionRepository
       .createQueryBuilder('health')

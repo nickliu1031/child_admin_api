@@ -11,18 +11,6 @@ export class CodeDtlService {
   ) {}
 
   // 查詢 CODE_DTL
-  async findByCodeIdAndCodeNo(
-    codeId: string,
-    codeNo: string,
-  ): Promise<CodeDtl> {
-    return this.codeDtlRepository.findOne({
-      where: {
-        codeId: codeId,
-        codeNo: codeNo,
-      },
-    });
-  }
-  // 查詢 CODE_DTL
   async findByCodeId(
     codeId: string,
   ): Promise<any> {

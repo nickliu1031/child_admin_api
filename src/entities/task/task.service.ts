@@ -28,6 +28,13 @@ export class TaskService {
   //#region Main
   async search() {
     try {
+
+      // const encryptedId = 'euJ83qZ6VfSzAPdDLll13g=='; // Base64 字串
+      // const key = 'CIli1h1||i!!l--d'; // 解密金鑰（需與舊系統一致）
+
+      // const decryptedId = this.AES_Decrypt(encryptedId, key);
+      // console.log('解密後的身份證:', decryptedId); 
+
       //*** Daily Jobs ****/
       // 1. 取得資料
       const UpdateCaseDataResult = await this.findUpdateCaseData();

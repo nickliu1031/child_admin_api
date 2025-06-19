@@ -22,6 +22,7 @@ import { AccountModule } from './entities/account/account.module';
 import { CaseManagerBindingModule } from './entities/CaseManagerBinding/CaseManagerBinding.module';
 import { CommonModule } from './common/common.module';
 import { PageAccessModule } from './entities/PageAccess/PageAccess.module';
+import { ApiAccessModule } from './entities/ApiAccess/ApiAccess.module';
 
 //controller
 import { ProxyController } from './proxy.controller';
@@ -65,6 +66,7 @@ import { FormsHead } from './entities/old_db/entity/formshead.entity';
 import { Child } from './entities/old_db/entity/child.entity';
 import { MedicalInstitution } from './entities/old_db/entity/medicalinstitution.entity';
 import { PageAccess } from './entities/PageAccess/PageAccess.entity';
+import { ApiAccess } from './entities/ApiAccess/ApiAccess.entity';
 
 
 @Module({
@@ -144,7 +146,8 @@ export class AppModule {
                 VerificationCodeLog,
                 PasswordHistory,
                 CaseManagerBinding,
-                PageAccess
+                PageAccess,
+                ApiAccess
               ],
               synchronize: false, // 請根據需求設定為 true 或 false
               logging: true, // 啟用查詢日誌
@@ -175,7 +178,8 @@ export class AppModule {
         PasswordHistoryModule,
         AccountModule,
         CaseManagerBindingModule,
-        PageAccessModule
+        PageAccessModule,
+        ApiAccessModule
       ],
       controllers: [
         ProxyController,

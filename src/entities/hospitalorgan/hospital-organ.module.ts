@@ -7,14 +7,17 @@ import { HospitalOrganService } from './hospital-organ.service';
 import { HospitalOrganController } from './hospital-organ.controller';
 import { CityArea } from '../cityarea/cityarea.entity';
 import { CityAreaService } from '../cityarea/cityarea.service';
+import { ApiAccessModule } from '../ApiAccess/ApiAccess.module';
 
 @Module({
   imports: [TypeOrmModule.forFeature([
-    HospitalOrgan, 
+    HospitalOrgan,
     HospitalDoctor,
     HospitalCaseManager,
-    CityArea,
-  ])],
+    CityArea
+  ]),
+    ApiAccessModule
+  ],
   providers: [HospitalOrganService, CityAreaService],
   controllers: [HospitalOrganController],
   exports: [
@@ -22,6 +25,6 @@ import { CityAreaService } from '../cityarea/cityarea.service';
     TypeOrmModule
   ],
 })
-export class HospitalOrganModule {}
+export class HospitalOrganModule { }
 
 export { HospitalOrgan };

@@ -1,13 +1,14 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Post } from '@nestjs/common';
 import { CityAreaService } from './cityarea.service';
 import { CityArea } from './cityarea.entity';
 
 @Controller('cityarea')
 export class CityAreaController {
-  constructor(private readonly cityareaService: CityAreaService) {}
+  constructor(private readonly cityareaService: CityAreaService) { }
 
-  @Get()
+  @Post()
   findAll(): Promise<CityArea[]> {
     return this.cityareaService.findAll();
   }
+
 }

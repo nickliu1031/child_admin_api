@@ -1,26 +1,16 @@
-import { Controller, Get, Post, Query, Body, BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import { Controller, Post, Body, BadRequestException, InternalServerErrorException, UseGuards } from '@nestjs/common';
 import { CaseManagerBindingService } from './CaseManagerBinding.service';
-import { CaseManagerBinding } from './CaseManagerBinding.entity';
 import { HospitalCaseManager } from './HospitalCaseManager.entity';
 import { AccountService } from '../account/account.service';
+import { ApiAccessGuard } from '../ApiAccess/api-access.guard';
 
-
+@UseGuards(ApiAccessGuard)
 @Controller('CaseManagerBinding')
 export class CaseManagerBindingController {
     constructor(
         private readonly caseManagerBindingService: CaseManagerBindingService,
         private readonly accountService: AccountService,
     ) { }
-
-    @Get()
-    async findAll(): Promise<CaseManagerBinding[]> {
-        return this.caseManagerBindingService.findAll();
-    }
-
-    @Get('find')
-    async findOne(@Query('BindingId') BindingId: number): Promise<CaseManagerBinding> {
-        return this.caseManagerBindingService.findOne(BindingId);
-    }
 
     @Post('findCaseManager')
     async searchForCaseManager(@Body('Account') Account: string): Promise<HospitalCaseManager> {

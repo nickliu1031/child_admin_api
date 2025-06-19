@@ -15,11 +15,6 @@ export class HospitalOrganService {
     private readonly cityAreaService: CityAreaService,
   ) { }
 
-  // 取得所有 HospitalOrgan
-  async findAll(): Promise<HospitalOrgan[]> {
-    return this.hospitalOrganRepository.find();
-  }
-
   // 根據 OrganAreaCode 查找 HospitalOrgan
   async findByAreaCode(areaCode: string): Promise<HospitalOrgan[]> {
     return this.hospitalOrganRepository.find({
@@ -41,21 +36,22 @@ export class HospitalOrganService {
     const { hosp_code } = data_import;
 
     const result = await this.HospitalDoctorRepository
-      .createQueryBuilder('hospital')
+      .createQueryBuilder('doctor')
       .leftJoinAndSelect(
         'ACCOUNT',
         'account',
-        'account.USERNAME = hospital.account'
+        'account.USERNAME = doctor.account'
       )
       .select([
-        'hospital.account as account',
-        'hospital.doctorName as doctorName',
-        'hospital.HospitalDoctorId as HospitalDoctorId',
-        'hospital.oldId as oldId',
-        'hospital.OrganCode as OrganCode',
-        'account.EMAIL as email'
+        'doctor.account as account',
+        'doctor.doctorName as doctorName',
+        'doctor.HospitalDoctorId as HospitalDoctorId',
+        'doctor.oldId as oldId',
+        'doctor.OrganCode as OrganCode',
+        'account.EMAIL as email',
+        'account.STATUS as accountStatus'
       ])
-      .where('hospital.OrganCode = :hosp_code', { hosp_code })
+      .where('doctor.OrganCode = :hosp_code', { hosp_code })
       .getRawMany();
     return result;
   }

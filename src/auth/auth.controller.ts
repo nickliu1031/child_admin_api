@@ -53,7 +53,7 @@ export class AuthController {
     // Step 2: 驗證帳號是否存在
     const user = await this.authService.validateUser(username);
     if (!user) {
-      throw new UnauthorizedException('帳號不存在，請重新輸入。');
+      throw new UnauthorizedException('帳號或密碼錯誤，請重新確認。');
     }
 
     // Step 3: 驗證密碼（支援舊格式自動轉換）
@@ -72,13 +72,13 @@ export class AuthController {
         failedlogin = user.failedloginattempts + 1;
 
         if (failedlogin <= 4) {
-          errorMessage = `密碼錯誤 ${failedlogin} 次，請確認後再試。<br>※連續錯誤 5 次將導致帳號鎖定15分鐘`;
+          errorMessage = `帳號或密碼錯誤 ${failedlogin} 次，請確認後再試。<br>※連續錯誤 5 次將導致帳號鎖定15分鐘`;
         } else {
           const lockoutTime = new Date();
           const formattedTime = lockoutTime.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
           lockoutTime.setMinutes(lockoutTime.getMinutes() + 15);
           await this.accountService.updateAccountStatus(username, 'L', lockoutTime);
-          errorMessage = `因密碼輸入錯誤已達 ${failedlogin} 次，帳號已暫時鎖定，<br>請於 ${formattedTime} 之後再嘗試登入`;
+          errorMessage = `因帳號或密碼錯誤輸入已達 ${failedlogin} 次，帳號已暫時鎖定，<br>請於 ${formattedTime} 之後再嘗試登入`;
         }
 
         await this.accountService.updateFailedLoginAttempts(username, failedlogin);
@@ -87,7 +87,11 @@ export class AuthController {
     }
 
     // Step 4: 登入成功處理
-    session.user = { username: user.useraccount };
+    // session.user = { username: user.useraccount };
+    session.user = {
+      username: user.useraccount,    // ✅ 建議統一叫 account（與其他程式一致）
+      role_type: user.role_type    // ✅ 這是 ApiAccessGuard 會用到的欄位
+    };
     const sessionId = session.id;
     const loginTime = new Date();
 
@@ -174,7 +178,7 @@ export class AuthController {
     const user = await this.authService.validateUser(username);
 
     if (!user) {
-      throw new UnauthorizedException('帳號不存在');
+      throw new UnauthorizedException('帳號或密碼錯誤');
     }
 
     // 檢查密碼是否正確(修正明碼密碼)
@@ -198,7 +202,7 @@ export class AuthController {
       const failedlogin = user.failedloginattempts + 1;  // 取出失敗登入次數並加 1
 
       if (failedlogin <= 4) {
-        errorMessage = `密碼錯誤 ${failedlogin} 次，請確認後再試。<br>※連續錯誤 5 次將導致帳號鎖定15分鐘`;
+        errorMessage = `帳號或密碼錯誤 ${failedlogin} 次，請確認後再試。<br>※連續錯誤 5 次將導致帳號鎖定15分鐘`;
       } else {
         // 格式化時間為 HH:MM
         const lockoutTime = new Date();
@@ -210,7 +214,7 @@ export class AuthController {
         // 更新帳號狀態
         await this.accountService.updateAccountStatus(username, 'L', lockoutTime);
 
-        errorMessage = `因密碼輸入錯誤已達 ${failedlogin} 次，帳號已暫時鎖定，<br>請於 ${formattedTime} 之後再嘗試登入`;
+        errorMessage = `因帳號或密碼錯誤輸入已達 ${failedlogin} 次，帳號已暫時鎖定，<br>請於 ${formattedTime} 之後再嘗試登入`;
       }
 
       // 更新失敗登入次數
