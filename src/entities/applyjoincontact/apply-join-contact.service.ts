@@ -632,6 +632,7 @@ export class ApplyJoinContactService {
         'CONVERT(VARCHAR(10),apply.ChildBrDt,126) AS ChildBrDt',
         'apply.caseType AS caseType',
         'apply.ChildName AS ChildName',
+        'apply.IsActive AS IsActive',
         // 取得 CODE_DTL 的描述，並指定別名
         'code.CODE_DTL_DESC AS ContactStatusDesc',
         // PRIORITY_LIST
@@ -678,6 +679,7 @@ export class ApplyJoinContactService {
 
     return {
       Sno: mainApplyData.Sno,
+      IsActive: mainApplyData.IsActive,
       ContacCaseNO: mainApplyData.ContacCaseNO,
       contactRelation: mainApplyData.Contactrelation,
       contactName: mainApplyData.ContactName,
@@ -701,15 +703,7 @@ export class ApplyJoinContactService {
       regCityCode: mainApplyData.RegCityCode,
       regAreaCode: mainApplyData.RegAreaCode,
       regAddress: mainApplyData.RegAddress,
-      // hosp_city_area_a: mainApplyData.hosp_city_area_a,
-      // hosp_city_area_b: mainApplyData.hosp_city_area_b,
-      // hosp_code: mainApplyData.KidsHopsCode,
-      // hosp_name: mainApplyData.KidsHopsName,
-      // childDoc: mainApplyData.KidsDoctorCode,
-      // childDocName: mainApplyData.KidsDoctorName,
       application_status: result[count - 1].CaseAcceptStatus,
-      // application_status_desc: mainApplyData.CaseAcceptStatusDesc,
-      // rejectionReasonDesc: mainApplyData.StatusOther,
       KidNoCensus: mainApplyData.KidNoCensus,
       CreateDT: mainApplyData.CreateDT,
       ContactStatus: mainApplyData.ContactStatus,
@@ -732,6 +726,7 @@ export class ApplyJoinContactService {
   // 透過電話查詢
   async findPhonenumber(
     phonenumber: string,
+    IsActive: string
   ): Promise<any> {
 
     //return this.applyJoinContactRepository
@@ -829,6 +824,7 @@ export class ApplyJoinContactService {
         'caseStatusCode.CODE_DTL_DESC AS CaseAcceptStatusDesc',
       ])
       .where('apply.contactTel = :phonenumber', { phonenumber })
+      .andWhere('apply.IsActive = :IsActive', { IsActive })
       .getRawMany();
     //#endregion
 
@@ -922,37 +918,6 @@ export class ApplyJoinContactService {
     code_id in ('CASE_ACCEPT_LIST_STATUS', 'CONTACT_STATUS')
     `);
 
-    // 比對並更新 hosp_city_area_a 和 hosp_city_area_b 
-    // oldDbResult.forEach(record => {
-    //   const matchingAreaA = cityAreaList.find(area => area.AreaName === record.hosp_city_area_a);
-    //   const matchingAreaB = cityAreaList.find(area => area.AreaName === record.hosp_city_area_b);
-
-    //   if (matchingAreaA) {
-    //     record.hosp_city_area_a = matchingAreaA.AreaCode; // 將匹配到的 AreaCode 更新到 hosp_city_area_a
-    //   }
-    //   if (matchingAreaB) {
-    //     record.hosp_city_area_b = matchingAreaB.AreaCode; // 將匹配到的 AreaCode 更新到 hosp_city_area_b
-    //   }
-
-    //   const liveA = cityAreaList.find(area => area.AreaName === record.LivingCityCode);
-    //   const liveB = cityAreaList.find(area => area.AreaName === record.LivingAreaCode);
-
-    //   if (liveA) {
-    //     record.LivingCityCode = liveA.AreaCode; // 將匹配到的 AreaCode 更新到 hosp_city_area_a
-    //   }
-    //   if (liveB) {
-    //     record.LivingAreaCode = liveB.AreaCode; // 將匹配到的 AreaCode 更新到 hosp_city_area_b
-    //   }
-
-    //   const CONTACT_STATUS = codedtl.find(item => item.code_no === record.ContactStatusDesc && item.code_id === 'CONTACT_STATUS');
-    //   const CASE_ACCEPT_LIST_STATUS = codedtl.find(item => item.code_no === record.CaseAcceptStatusDesc && item.code_id === 'CASE_ACCEPT_LIST_STATUS');
-    //   if (CONTACT_STATUS) {
-    //     record.ContactStatusDesc = CONTACT_STATUS.code_dtl_desc;
-    //   }
-    //   if (CASE_ACCEPT_LIST_STATUS) {
-    //     record.CaseAcceptStatusDesc = CASE_ACCEPT_LIST_STATUS.code_dtl_desc;
-    //   }
-    // });
     const processedOldDbResult = (await oldDbResult).map(record => {
       const matchingAreaA = cityAreaList.find(area => area.AreaName === record.hosp_city_area_a);
       const matchingAreaB = cityAreaList.find(area => area.AreaName === record.hosp_city_area_b);
@@ -1062,34 +1027,68 @@ export class ApplyJoinContactService {
       combinedResults.reduce<Record<string, any>>((acc, current) => {
         const existingCase = acc[current.ContacCaseNO];
 
-        // 檢查是否符合條件: CaseAcceptStatus 不為空
+        // 是否為有效的 CaseAcceptStatus（排除空值，代表已媒合或拒收）
         const isValidStatus = current.CaseAcceptStatus !== null &&
           current.CaseAcceptStatus !== undefined &&
           current.CaseAcceptStatus !== '';
 
-        // 如果是新的 ContacCaseNO
         if (!existingCase) {
           const sameGroupCases = combinedResults.filter(item =>
             item.ContacCaseNO === current.ContacCaseNO
           );
 
-          const hasOneCase = sameGroupCases.some(item => item.CaseAcceptStatus === '1');
+          const hasMatchInProgress = sameGroupCases.some(item => item.CaseAcceptStatus === '1');
+          const hasNotYetMatched = sameGroupCases.some(item => item.CaseAcceptStatus === '');
+
+          const allowModify = hasMatchInProgress && hasNotYetMatched ? '1' : '0';
 
           acc[current.ContacCaseNO] = {
             ...current,
-            AllowModify: hasOneCase ? '1' : '0',
+            AllowModify: allowModify,
           };
         } else if (isValidStatus && Number(current.Seq) > Number(existingCase.Seq)) {
-          // 更新現有資料
           acc[current.ContacCaseNO] = {
             ...current,
-            AllowModify: existingCase.flag,
+            AllowModify: existingCase.AllowModify, // 繼承第一筆決定的 AllowModify 結果
           };
         }
 
         return acc;
       }, {})
     );
+
+    // const latestResults = Object.values(
+    //   combinedResults.reduce<Record<string, any>>((acc, current) => {
+    //     const existingCase = acc[current.ContacCaseNO];
+
+    //     // 檢查是否符合條件: CaseAcceptStatus 不為空
+    //     const isValidStatus = current.CaseAcceptStatus !== null &&
+    //       current.CaseAcceptStatus !== undefined &&
+    //       current.CaseAcceptStatus !== '';
+
+    //     // 如果是新的 ContacCaseNO
+    //     if (!existingCase) {
+    //       const sameGroupCases = combinedResults.filter(item =>
+    //         item.ContacCaseNO === current.ContacCaseNO
+    //       );
+
+    //       const hasOneCase = sameGroupCases.some(item => item.CaseAcceptStatus === '1');
+
+    //       acc[current.ContacCaseNO] = {
+    //         ...current,
+    //         AllowModify: hasOneCase ? '1' : '0',
+    //       };
+    //     } else if (isValidStatus && Number(current.Seq) > Number(existingCase.Seq)) {
+    //       // 更新現有資料
+    //       acc[current.ContacCaseNO] = {
+    //         ...current,
+    //         AllowModify: existingCase.flag,
+    //       };
+    //     }
+
+    //     return acc;
+    //   }, {})
+    // );
 
     const conformResults = Object.values(
       latestResults.reduce<Record<string, any>>((acc, current) => {
@@ -1256,6 +1255,7 @@ export class ApplyJoinContactService {
         'apply.NationalityOther AS NationalityOther',
         'apply.OldCaseId AS OldCaseId',
         'apply.MomIdno AS MomIdno',
+        'apply.IsActive AS IsActive',
         'priority.SEQ AS SEQ',
         // 取得 CODE_DTL 的描述，並指定別名
         'code.CODE_DTL_DESC AS ContactStatusDesc',
@@ -1276,7 +1276,6 @@ export class ApplyJoinContactService {
     if (searchParams.ProcessUnit === '2') {
       query.andWhere('caseAccept.STATUS IS NOT NULL AND caseAccept.STATUS != \'\'');
     }
-
 
     // 家長居住市
     if (searchParams.city_area_a) {
@@ -1443,6 +1442,12 @@ export class ApplyJoinContactService {
       });
     }
 
+    // 案件狀態
+    if (searchParams.IsActive && searchParams.IsActive.length > 0) {
+      query.andWhere('apply.IsActive IN (:...IsActive)', {
+        IsActive: searchParams.IsActive,
+      });
+    }
 
     // 使用指定的別名進行排序
     query.orderBy('ContacCaseNO', 'DESC');
@@ -1840,11 +1845,13 @@ export class ApplyJoinContactService {
   async updateApplyJoinContactCaseAcceptListAdmin(data: any): Promise<{
     success: boolean;
     results: {
+      target: string;
       success: boolean;
       message: string;
     }[];
   }> {
     const results: {
+      target: string;
       success: boolean;
       message: string;
     }[] = [];
@@ -1856,6 +1863,7 @@ export class ApplyJoinContactService {
 
     if (!account) {
       results.push({
+        target: 'account',
         success: false,
         message: `找不到使用者 ${data.useraccount}`,
       });
@@ -1868,6 +1876,7 @@ export class ApplyJoinContactService {
 
       if (!applyJoinContact) {
         results.push({
+          target: 'applyJoinContact',
           success: false,
           message: `找不到案 ${data.ContacCaseNO}`,
         });
@@ -1905,11 +1914,13 @@ export class ApplyJoinContactService {
             await this.applyJoinContactRepository.save(applydata);
 
             results.push({
+              target: 'editContactData',
               success: true,
               message: `成功更新 家長幼兒資料`,
             });
           } catch (error) {
             results.push({
+              target: 'editContactData',
               success: false,
               message: `家長幼兒資料更新失敗：${error.message}`,
             });
@@ -1928,6 +1939,7 @@ export class ApplyJoinContactService {
 
               if (!PriorityList1) {
                 results.push({
+                  target: 'editReserveData',
                   success: false,
                   message: `找不到 PriorityList_1 資料`,
                 });
@@ -1946,6 +1958,7 @@ export class ApplyJoinContactService {
                 await this.PriorityListRepository.save(PriorityList1);
 
                 results.push({
+                  target: 'editReserveData',
                   success: true,
                   message: `成功更新 PriorityList_1 優先序資料`,
                 });
@@ -1958,6 +1971,7 @@ export class ApplyJoinContactService {
                 // 更新 CaseAcceptList1
                 if (!CaseAcceptList1) {
                   results.push({
+                    target: 'editReserveData',
                     success: false,
                     message: `找不到 CaseAcceptList_1 資料`,
                   });
@@ -1973,6 +1987,7 @@ export class ApplyJoinContactService {
                   await this.caseAcceptListRepository.save(CaseAcceptList1);
 
                   results.push({
+                    target: 'editReserveData',
                     success: true,
                     message: `成功更新 CaseAcceptList_1 優先序資料`,
                   });
@@ -1989,6 +2004,7 @@ export class ApplyJoinContactService {
 
               if (!PriorityList2) {
                 results.push({
+                  target: 'editReserveData',
                   success: false,
                   message: `找不到 PriorityList_2 資料`,
                 });
@@ -2007,6 +2023,7 @@ export class ApplyJoinContactService {
                 await this.PriorityListRepository.save(PriorityList2);
 
                 results.push({
+                  target: 'editReserveData',
                   success: true,
                   message: `成功更新 PriorityList_2 優先序資料`,
                 });
@@ -2019,6 +2036,7 @@ export class ApplyJoinContactService {
 
                 if (!CaseAcceptList2) {
                   results.push({
+                    target: 'editReserveData',
                     success: false,
                     message: `找不到 CaseAcceptList_2 資料`,
                   });
@@ -2034,8 +2052,9 @@ export class ApplyJoinContactService {
                   await this.caseAcceptListRepository.save(CaseAcceptList2);
 
                   results.push({
+                    target: 'editReserveData',
                     success: true,
-                    message: `成功更新 PriorityList_2 優先序資料`,
+                    message: `成功更新 CaseAcceptList_2 優先序資料`,
                   });
                 }
               }
@@ -2050,6 +2069,7 @@ export class ApplyJoinContactService {
 
               if (!PriorityList3) {
                 results.push({
+                  target: 'editReserveData',
                   success: false,
                   message: `找不到 PriorityList_3 資料`,
                 });
@@ -2068,6 +2088,7 @@ export class ApplyJoinContactService {
                 await this.PriorityListRepository.save(PriorityList3);
 
                 results.push({
+                  target: 'editReserveData',
                   success: true,
                   message: `成功更新 PriorityList_3 優先序資料`,
                 });
@@ -2080,6 +2101,7 @@ export class ApplyJoinContactService {
                 // 更新 CaseAcceptList3
                 if (!CaseAcceptList3) {
                   results.push({
+                    target: 'editReserveData',
                     success: false,
                     message: `找不到 CaseAcceptList_3 資料`,
                   });
@@ -2095,14 +2117,16 @@ export class ApplyJoinContactService {
                   await this.caseAcceptListRepository.save(CaseAcceptList3);
 
                   results.push({
+                    target: 'editReserveData',
                     success: true,
-                    message: `成功更新 PriorityList_3 優先序資料`,
+                    message: `成功更新 CaseAcceptList_3 優先序資料`,
                   });
                 }
               }
             }
           } catch (error) {
             results.push({
+              target: 'editReserveData',
               success: false,
               message: `更新優先序資料失敗：${error.message}`,
             });
@@ -2121,6 +2145,7 @@ export class ApplyJoinContactService {
 
               if (!PriorityList4) {
                 results.push({
+                  target: 'editMatchData',
                   success: false,
                   message: `找不到 PriorityList_4 資料`,
                 });
@@ -2138,13 +2163,40 @@ export class ApplyJoinContactService {
                 await this.PriorityListRepository.save(PriorityList4);
 
                 results.push({
+                  target: 'editMatchData',
                   success: true,
                   message: `成功更新 PriorityList_4 優先序資料`,
                 });
+
+
+                const CaseAcceptList4 = await this.caseAcceptListRepository.findOneBy({
+                  APPLY_JOIN_CONTACT_ID: applyJoinContact.Sno,
+                  PRIORITY_LIST_ID: PriorityList4.PRIORITY_LIST_ID,
+                });
+
+                // 更新 CaseAcceptList4
+                if (!CaseAcceptList4) {
+                  results.push({
+                    target: 'editMatchData',
+                    success: false,
+                    message: `找不到 CaseAcceptList_4 資料`,
+                  });
+                } else {
+                  const newVersion = (CaseAcceptList4.VERSION ?? 0) + 1;
+
+                  CaseAcceptList4.STATUS = data.application_status;
+                  CaseAcceptList4.STATUS_OTHER = data.rejectionReasonDesc ?? null;
+                  CaseAcceptList4.LAST_UPDATED = new Date();
+                  CaseAcceptList4.LAST_UPDATED_BY = ModifyUser;
+                  CaseAcceptList4.VERSION = newVersion;
+
+                  await this.caseAcceptListRepository.save(CaseAcceptList4);
+                }
               }
             }
           } catch (error) {
             results.push({
+              target: 'editMatchData',
               success: false,
               message: `更新優先序資料失敗：${error.message}`,
             });
@@ -2160,6 +2212,45 @@ export class ApplyJoinContactService {
       results
     };
   }
+
+  // 更新案件狀態
+  async updateApplyJoinContactStatus(
+    data: any,
+  ): Promise<{ success: boolean; message: string }> {
+    // 用 Sno 直接查詢
+    const applyJoinContact = await this.applyJoinContactRepository.findOneBy({
+      Sno: data.Sno,
+    });
+
+    if (!applyJoinContact) {
+      return {
+        success: false,
+        message: `找不到 Sno 為 ${data.Sno} 的案件。`,
+      };
+    }
+
+    const result = await this.applyJoinContactRepository.update(
+      { Sno: data.Sno },
+      {
+        IsActive: data.IsActive,
+        ModifyUser: String(data.ModifyUser),
+        ModifyDT: new Date(),
+      }
+    );
+
+    if (result.affected && result.affected > 0) {
+      return {
+        success: true,
+        message: '更新成功',
+      };
+    } else {
+      return {
+        success: false,
+        message: '更新失敗，未修改任何資料',
+      };
+    }
+  }
+
 
   // 修改家長申請資料
   async updateApplyJoinContactData(

@@ -119,4 +119,7 @@ export class ApplyJoinContact {
 
   @Column({ type: 'nchar', length: 100, nullable: true })
   RegAddress: string;
+
+  @Column({ type: 'char', length: 1, default: '1' })
+  IsActive: string; // '1' = 啟用, '0' = 停用
 }

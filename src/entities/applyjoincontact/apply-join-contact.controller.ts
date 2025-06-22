@@ -141,35 +141,6 @@ export class ApplyJoinContactController {
     }
   }
 
-  // @Post('findphonenumber')
-  // async findPhonenumber(
-  //   @Body() body: { phonenumber: string },
-  // ): Promise<{
-  //   success: boolean;
-  //   message: string;
-  //   object: ApplyJoinContact[];
-  // }> {
-  //   const { phonenumber = '' } = body;
-  //   try {
-  //     const record = await this.applyJoinContactService.findPhonenumber(phonenumber);
-  //     return record ? {
-  //       success: true,
-  //       message: '',
-  //       object: [record],
-  //     } : {
-  //       success: false,
-  //       message: 'Record not found',
-  //       object: [],
-  //     };
-  //   } catch (error) {
-  //     return {
-  //       success: false,
-  //       message: error.message || 'An error occurred while fetching the record',
-  //       object: [],
-  //     };
-  //   }
-  // }
-
   @Post('updateApplyJoinContactCaseAcceptList')
   async updateApplyJoinContactCaseAcceptList(@Body() Params: any,) {
     return this.applyJoinContactService.updateApplyJoinContactCaseAcceptList(Params);
@@ -178,6 +149,11 @@ export class ApplyJoinContactController {
   @Post('updateApplyJoinContactCaseAcceptListAdmin')
   async updateApplyJoinContactCaseAcceptListAdmin(@Body() Params: any,) {
     return this.applyJoinContactService.updateApplyJoinContactCaseAcceptListAdmin(Params);
+  }
+
+  @Post('updateApplyJoinContactStatus')
+  async updateApplyJoinContactStatus(@Body() Params: any,) {
+    return this.applyJoinContactService.updateApplyJoinContactStatus(Params);
   }
 
   @Post('findNextHosp')

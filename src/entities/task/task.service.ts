@@ -165,7 +165,8 @@ export class TaskService {
         'HospitalO.OrganAreaCode AS HospAreaCode',
         'HealthBureau.OrganSno AS OrganSno',
       ])
-      .where('caseAccept.STATUS IN (:...statuses)', { statuses: ['1', '3', ''] })
+      .where('caseAccept.STATUS IN (:...statuses)', { statuses: ['1', '3', ''] }) //只找出'媒合中' '待簽署通知函'跟還沒輪到的志願序
+      .andWhere('apply.IsActive = :IsActive', { IsActive: '1' }) //過濾掉已關閉的案件
       .orderBy('ContacCaseNO', 'DESC');
 
     const result = await query.getRawMany();
@@ -1067,13 +1068,23 @@ export class TaskService {
     return result;
   }
 
-  // 創建新案子
+  // 創建新案子，避免重複 SEQ=4 案件
   private async CreateNextCase(cases: any[]) {
     try {
-      // 直接遍歷並創建，不等待完成
-      cases.forEach(async (caseItem) => {
+      for (const caseItem of cases) {
         try {
-          // 創建 PriorityList
+          const existing = await this.PriorityListRepository.findOne({
+            where: {
+              APPLY_JOIN_CONTACT_ID: caseItem.Sno,
+              SEQ: 4,
+            },
+          });
+
+          if (existing) {
+            console.log(`略過重複案件: APPLY_JOIN_CONTACT_ID=${caseItem.Sno}, SEQ=4`);
+            continue;
+          }
+
           const priorityListData: any = {
             VERSION: 1,
             CREATED_BY: 1,
@@ -1084,50 +1095,92 @@ export class TaskService {
             SEQ: 4,
           };
 
-          // 儲存 PriorityList 並處理可能的錯誤
-          this.PriorityListRepository.save(priorityListData)
-            .then(savedPriorityList => {
-              if (!savedPriorityList || !savedPriorityList.PRIORITY_LIST_ID) {
-                console.error(`創建失敗: PriorityList, Sno: ${caseItem.Sno}`);
-                return;
-              }
+          const savedPriorityList = await this.PriorityListRepository.save(priorityListData);
 
-              // 創建 CaseAcceptList
-              const CaseAcceptListData: any = {
-                VERSION: 1,
-                CREATED_BY: 1,
-                DATE_CREATED: new Date(),
-                LAST_UPDATED_BY: 1,
-                LAST_UPDATED: new Date(),
-                APPLY_JOIN_CONTACT_ID: savedPriorityList.APPLY_JOIN_CONTACT_ID,
-                PRIORITY_LIST_ID: savedPriorityList.PRIORITY_LIST_ID,
-                STATUS: '5',
-                STATUS_OTHER: null,
-                CREATED_BY_HEALTH: false,
-              };
+          const caseAcceptListData: any = {
+            VERSION: 1,
+            CREATED_BY: 1,
+            DATE_CREATED: new Date(),
+            LAST_UPDATED_BY: 1,
+            LAST_UPDATED: new Date(),
+            APPLY_JOIN_CONTACT_ID: savedPriorityList.APPLY_JOIN_CONTACT_ID,
+            PRIORITY_LIST_ID: savedPriorityList.PRIORITY_LIST_ID,
+            STATUS: '5',
+            STATUS_OTHER: null,
+            CREATED_BY_HEALTH: false,
+          };
 
-              // 儲存 CaseAcceptList 並處理可能的錯誤
-              this.caseAcceptListRepository.save(CaseAcceptListData)
-                .catch(error => {
-                  console.error(
-                    `創建失敗: CaseAcceptList, PriorityListId: ${savedPriorityList.PRIORITY_LIST_ID}, Sno: ${caseItem.Sno}`,
-                    error
-                  );
-                });
-            })
-            .catch(error => {
-              console.error(`創建 PriorityList 失敗: ${caseItem.Sno}`, error);
-            });
-
+          await this.caseAcceptListRepository.save(caseAcceptListData);
         } catch (innerError) {
           console.error(`處理案件時發生錯誤: ${JSON.stringify(caseItem)}`, innerError);
         }
-      });
+      }
     } catch (error) {
-      console.error('Process same doc cases error:', error);
+      console.error('CreateNextCase 發生例外:', error);
       throw error;
     }
   }
+
+  // private async CreateNextCase(cases: any[]) {
+  //   try {
+  //     // 直接遍歷並創建，不等待完成
+  //     cases.forEach(async (caseItem) => {
+  //       try {
+  //         // 創建 PriorityList
+  //         const priorityListData: any = {
+  //           VERSION: 1,
+  //           CREATED_BY: 1,
+  //           DATE_CREATED: new Date(),
+  //           LAST_UPDATED_BY: 1,
+  //           LAST_UPDATED: new Date(),
+  //           APPLY_JOIN_CONTACT_ID: caseItem.Sno,
+  //           SEQ: 4,
+  //         };
+
+  //         // 儲存 PriorityList 並處理可能的錯誤
+  //         this.PriorityListRepository.save(priorityListData)
+  //           .then(savedPriorityList => {
+  //             if (!savedPriorityList || !savedPriorityList.PRIORITY_LIST_ID) {
+  //               console.error(`創建失敗: PriorityList, Sno: ${caseItem.Sno}`);
+  //               return;
+  //             }
+
+  //             // 創建 CaseAcceptList
+  //             const CaseAcceptListData: any = {
+  //               VERSION: 1,
+  //               CREATED_BY: 1,
+  //               DATE_CREATED: new Date(),
+  //               LAST_UPDATED_BY: 1,
+  //               LAST_UPDATED: new Date(),
+  //               APPLY_JOIN_CONTACT_ID: savedPriorityList.APPLY_JOIN_CONTACT_ID,
+  //               PRIORITY_LIST_ID: savedPriorityList.PRIORITY_LIST_ID,
+  //               STATUS: '5',
+  //               STATUS_OTHER: null,
+  //               CREATED_BY_HEALTH: false,
+  //             };
+
+  //             // 儲存 CaseAcceptList 並處理可能的錯誤
+  //             this.caseAcceptListRepository.save(CaseAcceptListData)
+  //               .catch(error => {
+  //                 console.error(
+  //                   `創建失敗: CaseAcceptList, PriorityListId: ${savedPriorityList.PRIORITY_LIST_ID}, Sno: ${caseItem.Sno}`,
+  //                   error
+  //                 );
+  //               });
+  //           })
+  //           .catch(error => {
+  //             console.error(`創建 PriorityList 失敗: ${caseItem.Sno}`, error);
+  //           });
+
+  //       } catch (innerError) {
+  //         console.error(`處理案件時發生錯誤: ${JSON.stringify(caseItem)}`, innerError);
+  //       }
+  //     });
+  //   } catch (error) {
+  //     console.error('Process same doc cases error:', error);
+  //     throw error;
+  //   }
+  // }
 
   // 加密函數(OldDB)
   private AES_Encrypt(plainText: string, GoldKey: string): string {
@@ -1214,6 +1267,27 @@ export class TaskService {
       console.error('發送通知信件失敗:', error);
       throw error;
     }
+  }
+
+  async notifyAdminTaskExecuted() {
+    const now = new Date();
+    const dateString = now.toLocaleDateString('zh-TW');
+    const timeString = now.toLocaleTimeString('zh-TW');
+
+    await this.SendNotifyEmail({
+      email: 'nick30208@gmail.com',
+      ContacCaseNO: '',
+      UserType: 'CustomNotify',
+      HospName: '',
+      ListContent: [
+        {
+          subject: '✅ 每日排程成功通知',
+          html: `<p>任務已於 ${dateString} ${timeString} 執行完成 ✅</p>`
+        },
+      ],
+      StartDate: dateString,
+      EndDate: dateString,
+    });
   }
   //#endregion
 }

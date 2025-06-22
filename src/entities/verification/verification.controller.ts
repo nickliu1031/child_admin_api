@@ -219,11 +219,15 @@ export class VerificationController {
     @Body() body: any,
   ): Promise<any> {
     //手機驗證碼有效性檢核
-    await this.verificationService.validatePhoneVerificationCode(body.contactTel, body.contactTelVerify);
+    await this.verificationService.validatePhoneVerificationCode(
+      body.contactTel, 
+      body.contactTelVerify
+    );
 
     // 呼叫查詢手機號碼相關申請案件
     return this.applyjoincontactService.findPhonenumber(
       body.contactTel,
+      body.IsActive
     );
   }
 }

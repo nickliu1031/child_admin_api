@@ -157,6 +157,12 @@ export class VerificationService {
     let subject = '';
     let html = '';
 
+    // 自定義通知內容（不套用任何樣板）
+    if (UserType === 'CustomNotify') {
+      subject = ListContent[0]?.subject || '任務通知';
+      html = ListContent[0]?.html || '<p>任務完成</p>';
+      return { subject, html };
+    }
 
     switch (UserType) {
       /***前台家長送出後發送***/
