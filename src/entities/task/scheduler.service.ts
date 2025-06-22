@@ -15,7 +15,7 @@ export class SchedulerService implements OnModuleInit {
       console.log(`[Scheduler] 啟動序號: ${process.env.NODE_APP_INSTANCE}，開始初始化任務`);
 
       // 啟動立即通知與資料處理
-      await this.taskService.notifyAdminTaskExecuted();
+      await this.taskService.notifyAdminTaskExecuted(process.env.NODE_APP_INSTANCE);
       await this.safeExecute(() => this.taskService.search(), '[Init]');
 
       // 註冊排程任務（每日晚上10點）
@@ -43,7 +43,7 @@ export class SchedulerService implements OnModuleInit {
     try {
       await fn();
       if (process.env.NODE_APP_INSTANCE === undefined || process.env.NODE_APP_INSTANCE === '0') {
-        await this.taskService.notifyAdminTaskExecuted(); // 發送每日任務成功通知信
+        await this.taskService.notifyAdminTaskExecuted(process.env.NODE_APP_INSTANCE); // 發送每日任務成功通知信
       }
     } catch (error) {
       console.error(`${label} 任務執行錯誤:`, error);
