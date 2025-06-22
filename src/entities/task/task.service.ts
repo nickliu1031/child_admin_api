@@ -1269,7 +1269,7 @@ export class TaskService {
     }
   }
 
-  async notifyAdminTaskExecuted(processNo:string) {
+  async notifyAdminTaskExecuted() {
     const now = new Date();
     const dateString = now.toLocaleDateString('zh-TW');
     const timeString = now.toLocaleTimeString('zh-TW');
@@ -1282,10 +1282,7 @@ export class TaskService {
       ListContent: [
         {
           subject: '每日排程成功通知',
-          html: `<p>
-          🆔 ProcessNo：${processNo}<br/><br/>
-          ✅ 任務已於 ${dateString} ${timeString} 執行完成
-          </p>`
+          html: `<p>✅ 任務已於 ${dateString} ${timeString} 執行完成</p>`
         },
       ],
       StartDate: dateString,
