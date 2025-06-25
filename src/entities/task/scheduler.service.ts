@@ -1,37 +1,65 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { TaskService } from './task.service';
-import * as schedule from 'node-schedule';
+// import * as schedule from 'node-schedule';
+import { Cron } from '@nestjs/schedule';
 
 @Injectable()
 export class SchedulerService implements OnModuleInit {
+   private readonly logger = new Logger(SchedulerService.name);
+
   constructor(
     private readonly TaskService: TaskService
   ) {}
 
   async onModuleInit() {
-    // 啟動時執行一次
+    // 系統啟動時立即執行一次任務
     // try {
     //   await this.TaskService.search();
     //   await this.TaskService.notifyAdminTaskExecuted();
     // } catch (error) {
-    //   console.error('Error executing task:', error);
+    //   this.logger.error('Error executing task on startup', error);
     // }
-
-    // 每(日/週)排程運行
-    this.scheduleTasks();
   }
 
-  private scheduleTasks() {
-    // 每天晚上10點執行
-    schedule.scheduleJob('0 22 * * *', async () => {
-      try {
-        await this.TaskService.search();
-        await this.TaskService.notifyAdminTaskExecuted();
-      } catch (error) {
-        console.error('Error executing task:', error);
-      }
-    });
+  // 每天早上 7 點執行排程任務（等同原本 scheduleJob('0 7 * * *')）
+  @Cron('0 22 * * *', {
+    name: 'daily-task', // 可選，方便除錯或停用
+  })
+  async handleDailyTask() {
+    try {
+      await this.TaskService.search();
+      await this.TaskService.notifyAdminTaskExecuted();
+      this.logger.log('排程任務已執行');
+    } catch (error) {
+      this.logger.error('Error executing scheduled task', error);
+    }
   }
+
+
+  // async onModuleInit() {
+  //   // 啟動時執行一次
+  //   // try {
+  //   //   await this.TaskService.search();
+  //   //   await this.TaskService.notifyAdminTaskExecuted();
+  //   // } catch (error) {
+  //   //   console.error('Error executing task:', error);
+  //   // }
+
+  //   // 每(日/週)排程運行
+  //   this.scheduleTasks();
+  // }
+
+  // private scheduleTasks() {
+  //   // 每天晚上10點執行
+  //   schedule.scheduleJob('0 7 * * *', async () => {
+  //     try {
+  //       await this.TaskService.search();
+  //       await this.TaskService.notifyAdminTaskExecuted();
+  //     } catch (error) {
+  //       console.error('Error executing task:', error);
+  //     }
+  //   });
+  // }
 }
 
 // 日期時間設定說明：

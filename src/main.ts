@@ -4,7 +4,7 @@ import * as fs from 'fs/promises';
 import { join } from 'path';
 import * as express from 'express';
 import { ExpressAdapter } from '@nestjs/platform-express';
-import { AllExceptionsFilter } from './all-exception.filter';
+// import { AllExceptionsFilter } from './all-exception.filter';
 
 async function bootstrap() {
   const server = express();
@@ -50,7 +50,7 @@ async function bootstrap() {
   });
 
   // 使用全域錯誤攔截器
-  app.useGlobalFilters(new AllExceptionsFilter());
+  //app.useGlobalFilters(new AllExceptionsFilter());
 
   await app.init();       // 初始化 Nest 應用（綁定路由、middleware 等）
 
