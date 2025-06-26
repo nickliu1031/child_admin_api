@@ -1,6 +1,5 @@
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { TaskService } from './task.service';
-// import * as schedule from 'node-schedule';
 import { Cron } from '@nestjs/schedule';
 import * as os from 'os';
 
@@ -15,8 +14,9 @@ export class SchedulerService implements OnModuleInit {
   async onModuleInit() {
     // 系統啟動時立即執行一次任務
     // try {
+    //   const hostname = os.hostname();
     //   await this.TaskService.search();
-    //   await this.TaskService.notifyAdminTaskExecuted();
+    //   await this.TaskService.notifyAdminTaskExecuted(hostname);
     // } catch (error) {
     //   this.logger.error('Error executing task on startup', error);
     // }
@@ -28,41 +28,15 @@ export class SchedulerService implements OnModuleInit {
   })
   async handleDailyTask() {
     try {
-      await this.TaskService.search();
-      await this.TaskService.notifyAdminTaskExecuted();
-
       const hostname = os.hostname();
+      await this.TaskService.search();
+      await this.TaskService.notifyAdminTaskExecuted(hostname);
+      
       this.logger.log(`排程任務已執行，主機：${hostname}`);
     } catch (error) {
       this.logger.error('Error executing scheduled task', error);
     }
   }
-
-
-  // async onModuleInit() {
-  //   // 啟動時執行一次
-  //   // try {
-  //   //   await this.TaskService.search();
-  //   //   await this.TaskService.notifyAdminTaskExecuted();
-  //   // } catch (error) {
-  //   //   console.error('Error executing task:', error);
-  //   // }
-
-  //   // 每(日/週)排程運行
-  //   this.scheduleTasks();
-  // }
-
-  // private scheduleTasks() {
-  //   // 每天晚上10點執行
-  //   schedule.scheduleJob('0 7 * * *', async () => {
-  //     try {
-  //       await this.TaskService.search();
-  //       await this.TaskService.notifyAdminTaskExecuted();
-  //     } catch (error) {
-  //       console.error('Error executing task:', error);
-  //     }
-  //   });
-  // }
 }
 
 // 日期時間設定說明：
