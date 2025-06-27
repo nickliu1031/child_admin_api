@@ -8,6 +8,35 @@ import { FormsHead } from '../old_db/entity/formshead.entity';
 import { VerificationService } from '../verification/verification.service';
 import { Account } from '../account/account.entity';
 import * as crypto from 'crypto';
+import axios from 'axios';
+
+interface CourseSection {
+  id: string;
+  name: string;
+  coursePageIds: string[];
+  videos: { videoPageId: string }[];
+  sectionParts: string;
+  visible: string;
+  quizzes: { quizId: string }[];
+  feedbacks: { feedbackId: string }[];
+  pdfs: { pdfPageId: string; pdfPageName: string }[];
+}
+
+interface Course {
+  id: string;
+  name: string;
+  courseHomeUrl: string;
+  visible: string;
+  coursePageUrl: string;
+  quizUrl: string;
+  feedbackUrl: string;
+  pdfUrl: string;
+  sections: CourseSection[];
+}
+
+interface RootCourse {
+  courses: Course[];
+}
 
 @Injectable()
 export class TaskService {
@@ -1289,5 +1318,69 @@ export class TaskService {
       EndDate: dateString,
     });
   }
+  //#endregion
+
+  //#region learning
+  // async getCourseList() {
+  //   const host = 'https://hpdcs.elearning.hpa.gov.tw/api';
+  //   const key = 'zLo4uq5OdDpBj3Ct86dhymMi';
+  //   const url_course = `${host}/courses/list?key=${key}`;
+
+  //   try {
+  //     // 取得課程清單
+  //     const response = await axios.get(url_course, {
+  //       headers: { 'Content-Type': 'application/json; charset=utf-8' }
+  //     });
+  //     const courseList: RootCourse = response.data;
+  //     const allcourseList = courseList.courses;
+
+  //     for (const course of allcourseList) {
+  //       // 寫入 CourseELearning
+  //       const ELCode = course.id;
+  //       const ELName = course.name;
+  //       const ELURL = course.courseHomeUrl;
+  //       const IsEnable = course.visible === 'true' ? '1' : '0';
+
+  //       // TODO: 請依據你的 ORM 實作 Insert/Update QS_CourseELearning
+  //       // 範例: await this.courseELearningRepository.save({ ELCode, ELName, ELURL, IsEnable, ... });
+
+  //       // 寫入 CourseELearningSection
+  //       for (const section of course.sections) {
+  //         if (section.name && section.videos && section.videos.length > 0) {
+  //           let pdf = '', quizze = '', pdfName = '', feedback = '', tooklits = '';
+  //           const ELSCode = section.id;
+  //           const ELSName = section.name;
+  //           const ELSURL = course.coursePageUrl + section.videos[0].videoPageId;
+  //           const ELSPart = section.sectionParts;
+  //           const ELSIsEnable = section.visible;
+
+  //           if (section.quizzes && section.quizzes.length > 0) {
+  //             quizze = course.quizUrl + section.quizzes[0].quizId;
+  //           }
+  //           if (section.feedbacks && section.feedbacks.length > 0) {
+  //             feedback = course.feedbackUrl + section.feedbacks[0].feedbackId;
+  //           }
+  //           if (section.pdfs && section.pdfs.length > 0) {
+  //             pdfName = section.pdfs[0].pdfPageName;
+  //             if (pdfName !== '課程教材') {
+  //               tooklits = course.pdfUrl + section.pdfs[0].pdfPageId;
+  //             } else {
+  //               pdf = course.pdfUrl + section.pdfs[0].pdfPageId;
+  //             }
+  //           }
+
+  //           // TODO: 請依據你的 ORM 實作 Insert/Update QS_CourseELearningSection
+  //           // 範例: await this.courseELearningSectionRepository.save({ ELCode, ELSCode, ELSName, ELSURL, ELSPart, PdfURL: pdf, QuizzeURL: quizze, FeedbackURL: feedback, ToolkitsURL: tooklits, IsEnable: ELSIsEnable, ... });
+  //         }
+  //       }
+  //     }
+  //   } catch (error) {
+  //     console.error('getCourseList 執行失敗:', error);
+  //     // 可依需求 throw error 或回傳錯誤訊息
+  //   }
+  // }
+
+
+
   //#endregion
 }

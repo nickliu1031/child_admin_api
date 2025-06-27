@@ -23,6 +23,7 @@ import { CaseManagerBindingModule } from './entities/CaseManagerBinding/CaseMana
 import { CommonModule } from './common/common.module';
 import { PageAccessModule } from './entities/PageAccess/PageAccess.module';
 import { ApiAccessModule } from './entities/ApiAccess/ApiAccess.module';
+import { CreditModule } from './entities/credit/credit.module';
 
 //controller
 import { ProxyController } from './proxy.controller';
@@ -109,7 +110,7 @@ export class AppModule {
           inject: [CommonService],
           useFactory: (commonService: CommonService) => {
             const dbConfig = commonService.getDatabaseConfig();
-    
+
             return {
               type: 'mssql',
               host: dbConfig.host,
@@ -155,7 +156,7 @@ export class AppModule {
                 encrypt: dbConfig.encrypt || false, // 預設為 false，可根據需求從配置中設定
                 enableArithAbort: dbConfig.enableArithAbort || true, // 預設為 true
               },
-    
+
             };
           },
         }),
@@ -179,7 +180,8 @@ export class AppModule {
         AccountModule,
         CaseManagerBindingModule,
         PageAccessModule,
-        ApiAccessModule
+        ApiAccessModule,
+        CreditModule
       ],
       controllers: [
         ProxyController,
