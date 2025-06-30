@@ -1,7 +1,7 @@
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { TaskService } from './task.service';
-// import * as schedule from 'node-schedule';
 import { Cron } from '@nestjs/schedule';
+import * as os from 'os';
 
 @Injectable()
 export class SchedulerService implements OnModuleInit {
@@ -14,8 +14,9 @@ export class SchedulerService implements OnModuleInit {
   async onModuleInit() {
     // 系統啟動時立即執行一次任務
     // try {
+    //   const hostname = os.hostname();
     //   await this.TaskService.search();
-    //   await this.TaskService.notifyAdminTaskExecuted();
+    //   await this.TaskService.notifyAdminTaskExecuted(hostname);
     // } catch (error) {
     //   this.logger.error('Error executing task on startup', error);
     // }
@@ -27,9 +28,11 @@ export class SchedulerService implements OnModuleInit {
   })
   async handleDailyTask() {
     try {
+      const hostname = os.hostname();
       await this.TaskService.search();
-      await this.TaskService.notifyAdminTaskExecuted();
-      this.logger.log('排程任務已執行');
+      await this.TaskService.notifyAdminTaskExecuted(hostname);
+      
+      this.logger.log(`排程任務已執行，主機：${hostname}`);
     } catch (error) {
       this.logger.error('Error executing scheduled task', error);
     }

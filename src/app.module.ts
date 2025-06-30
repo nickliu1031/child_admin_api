@@ -218,7 +218,7 @@ export class AppModule {
           resave: false, // 不強制儲存 Session
           saveUninitialized: false, // 不存空的 Session
           cookie: {
-            maxAge: 30 * 60 * 1000, // 設置 Session 過期時間（30 分鐘，單位為毫秒）
+            maxAge: 24 * 60 * 60 * 1000, // 24小時
             secure: false
           }, // HTTPS 設定時需要設為 true
         }),
