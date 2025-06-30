@@ -8,39 +8,26 @@ import { FormsHead } from '../old_db/entity/formshead.entity';
 import { VerificationService } from '../verification/verification.service';
 import { Account } from '../account/account.entity';
 import * as crypto from 'crypto';
-import axios from 'axios';
 
-interface CourseSection {
-  id: string;
-  name: string;
-  coursePageIds: string[];
-  videos: { videoPageId: string }[];
-  sectionParts: string;
-  visible: string;
-  quizzes: { quizId: string }[];
-  feedbacks: { feedbackId: string }[];
-  pdfs: { pdfPageId: string; pdfPageName: string }[];
-}
+import { HttpService } from '@nestjs/axios';
+import { lastValueFrom } from 'rxjs';
 
-interface Course {
-  id: string;
-  name: string;
-  courseHomeUrl: string;
-  visible: string;
-  coursePageUrl: string;
-  quizUrl: string;
-  feedbackUrl: string;
-  pdfUrl: string;
-  sections: CourseSection[];
-}
+//#region 教育訓練
+import { QSCourseELearning } from '../credit/QS_CourseELearning.entity';
+import { QSCourseELearningSection } from '../credit/QS_CourseELearningSection.entity';
+import { QSLearningRecord } from '../credit/QS_LearningRecord.entity';
+import { QSLearningScore } from '../credit/QS_LearningScore.entity';
 
-interface RootCourse {
-  courses: Course[];
-}
+const elearning_url_api = 'https://hpdcs.elearning.hpa.gov.tw/api';
+const elearning_key = 'zLo4uq5OdDpBj3Ct86dhymMi';
+//#endregion
+
 
 @Injectable()
 export class TaskService {
   constructor(
+    private readonly httpService: HttpService,
+
     @InjectRepository(FormsHead, 'oldConnection')
     private formsHeadRepository: Repository<FormsHead>,
     @InjectRepository(ApplyJoinContact)
@@ -52,6 +39,15 @@ export class TaskService {
     private readonly verificationService: VerificationService,
     @InjectRepository(Account)
     private accountRepository: Repository<Account>,
+
+    @InjectRepository(QSCourseELearning)
+    private qSCourseELearningRepository: Repository<QSCourseELearning>,
+    @InjectRepository(QSCourseELearningSection)
+    private qSCourseELearningSectionRepository: Repository<QSCourseELearningSection>,
+    @InjectRepository(QSLearningRecord)
+    private learningRecordRepository: Repository<QSLearningRecord>,
+    @InjectRepository(QSLearningScore)
+    private learningScoreRepository: Repository<QSLearningScore>,
   ) { }
 
   //#region Main
@@ -1321,66 +1317,265 @@ export class TaskService {
   //#endregion
 
   //#region learning
-  // async getCourseList() {
-  //   const host = 'https://hpdcs.elearning.hpa.gov.tw/api';
-  //   const key = 'zLo4uq5OdDpBj3Ct86dhymMi';
-  //   const url_course = `${host}/courses/list?key=${key}`;
 
-  //   try {
-  //     // 取得課程清單
-  //     const response = await axios.get(url_course, {
-  //       headers: { 'Content-Type': 'application/json; charset=utf-8' }
-  //     });
-  //     const courseList: RootCourse = response.data;
-  //     const allcourseList = courseList.courses;
+  // 課程列表
+  async syncCourseList(): Promise<void> {
+    const host = elearning_url_api;
+    const key = elearning_key;
+    const url_course = `${host}/courses/list?key=${key}`;
 
-  //     for (const course of allcourseList) {
-  //       // 寫入 CourseELearning
-  //       const ELCode = course.id;
-  //       const ELName = course.name;
-  //       const ELURL = course.courseHomeUrl;
-  //       const IsEnable = course.visible === 'true' ? '1' : '0';
+    try {
+      // 呼叫遠端 API 取得課程清單
+      const response = await lastValueFrom(this.httpService.get(url_course));
+      const courseList = response.data?.courses || [];
 
-  //       // TODO: 請依據你的 ORM 實作 Insert/Update QS_CourseELearning
-  //       // 範例: await this.courseELearningRepository.save({ ELCode, ELName, ELURL, IsEnable, ... });
+      for (const course of courseList) {
+        // 1. upsert 課程主題
+        const courseEntity = await this.qSCourseELearningRepository.findOne({
+          where: { ELCode: Number(course.id) },
+        });
 
-  //       // 寫入 CourseELearningSection
-  //       for (const section of course.sections) {
-  //         if (section.name && section.videos && section.videos.length > 0) {
-  //           let pdf = '', quizze = '', pdfName = '', feedback = '', tooklits = '';
-  //           const ELSCode = section.id;
-  //           const ELSName = section.name;
-  //           const ELSURL = course.coursePageUrl + section.videos[0].videoPageId;
-  //           const ELSPart = section.sectionParts;
-  //           const ELSIsEnable = section.visible;
+        const courseData: Partial<QSCourseELearning> = {
+          ELCode: Number(course.id),
+          ELName: course.name,
+          ELURL: course.courseHomeUrl,
+          IsEnable: course.visible === 'true' ? true : false,
+          ModifyUserID: 0,
+        };
 
-  //           if (section.quizzes && section.quizzes.length > 0) {
-  //             quizze = course.quizUrl + section.quizzes[0].quizId;
-  //           }
-  //           if (section.feedbacks && section.feedbacks.length > 0) {
-  //             feedback = course.feedbackUrl + section.feedbacks[0].feedbackId;
-  //           }
-  //           if (section.pdfs && section.pdfs.length > 0) {
-  //             pdfName = section.pdfs[0].pdfPageName;
-  //             if (pdfName !== '課程教材') {
-  //               tooklits = course.pdfUrl + section.pdfs[0].pdfPageId;
-  //             } else {
-  //               pdf = course.pdfUrl + section.pdfs[0].pdfPageId;
-  //             }
-  //           }
+        if (courseEntity) {
+          await this.qSCourseELearningRepository.update(courseEntity.CESNO, {
+            ...courseData,
+            ModifyDT: new Date(),
+          });
+        } else {
+          await this.qSCourseELearningRepository.save({
+            ...courseData,
+            CreateUserID: 0,
+          });
+        }
 
-  //           // TODO: 請依據你的 ORM 實作 Insert/Update QS_CourseELearningSection
-  //           // 範例: await this.courseELearningSectionRepository.save({ ELCode, ELSCode, ELSName, ELSURL, ELSPart, PdfURL: pdf, QuizzeURL: quizze, FeedbackURL: feedback, ToolkitsURL: tooklits, IsEnable: ELSIsEnable, ... });
-  //         }
-  //       }
-  //     }
-  //   } catch (error) {
-  //     console.error('getCourseList 執行失敗:', error);
-  //     // 可依需求 throw error 或回傳錯誤訊息
-  //   }
-  // }
+        // 2. upsert 課程清單（section）
+        if (Array.isArray(course.sections)) {
+          for (const section of course.sections) {
+            if (!section.name) continue;
+            if (!Array.isArray(section.videos) || section.videos.length === 0) continue;
 
+            const ELSCode = Number(section.id);
+            const ELSName = section.name;
+            const ELSURL = course.coursePageUrl + section.videos[0].videoPageId;
+            const ELSPart = section.sectionParts;
+            const ELSIsEnable = section.visible === 'true' ? true : false;
 
+            // 處理 quiz、feedback、pdf/toolkits
+            let quizze = '';
+            let feedback = '';
+            let pdf = '';
+            let tooklits = '';
+            let pdfName = '';
+
+            if (Array.isArray(section.quizzes) && section.quizzes.length > 0) {
+              quizze = course.quizUrl + section.quizzes[0].quizId;
+            }
+            if (Array.isArray(section.feedbacks) && section.feedbacks.length > 0) {
+              feedback = course.feedbackUrl + section.feedbacks[0].feedbackId;
+            }
+            if (Array.isArray(section.pdfs) && section.pdfs.length > 0) {
+              pdfName = section.pdfs[0].pdfPageName;
+              if (pdfName !== '課程教材') {
+                tooklits = course.pdfUrl + section.pdfs[0].pdfPageId;
+              } else {
+                pdf = course.pdfUrl + section.pdfs[0].pdfPageId;
+              }
+            }
+
+            const sectionEntity = await this.qSCourseELearningSectionRepository.findOne({
+              where: { ELSCode },
+            });
+
+            const sectionData: Partial<QSCourseELearningSection> = {
+              ELCode: Number(course.id),
+              ELSCode,
+              ELSName,
+              ELSURL,
+              ELSPart,
+              PdfURL: pdf,
+              QuizzeURL: quizze,
+              FeedbackURL: feedback,
+              ToolkitsURL: tooklits,
+              IsEnable: ELSIsEnable,
+              ModifyUserID: 0,
+            };
+
+            if (sectionEntity) {
+              await this.qSCourseELearningSectionRepository.update(sectionEntity.CESSNO, {
+                ...sectionData,
+                ModifyDT: new Date(),
+              });
+            } else {
+              await this.qSCourseELearningSectionRepository.save({
+                ...sectionData,
+                CreateUserID: 0,
+              });
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('同步課程清單失敗:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 同步 e-Learning 上課紀錄
+   * @param startDate 格式 yyyy/MM/dd HH:mm:ss
+   * @param endDate 格式 yyyy/MM/dd HH:mm:ss
+   */
+  async syncLearningRecord(startDate: string, endDate: string): Promise<void> {
+    const host = elearning_url_api;
+    const key = elearning_key;
+    const url = `${host}/completions/list?key=${key}&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}`;
+
+    try {
+      const response = await lastValueFrom(this.httpService.get(url));
+      const completions = response.data?.completions || [];
+
+      for (const record of completions) {
+        const PersonID = (record.userId || '').toUpperCase().trim();
+        const ELSPart = record.part;
+        const ELSCode = record.sectionId;
+        const FinishedDate = record.completedAt ? new Date(record.completedAt) : null;
+
+        // 身分證長度檢查
+        if (PersonID.length !== 10) {
+          // 可加 log
+          continue;
+        }
+
+        // 檢查是否已存在
+        const exist = await this.learningRecordRepository.findOne({
+          where: {
+            PersonID,
+            ELSCode: Number(ELSCode),
+            ELSPart: Number(ELSPart),
+            FinishedDate,
+          },
+        });
+
+        if (!exist) {
+          // 新增
+          const newRecord = this.learningRecordRepository.create({
+            PersonID,
+            ELSCode: Number(ELSCode),
+            ELSPart: Number(ELSPart),
+            FinishedDate,
+            CreateUserID: 0,
+            ModifyUserID: 0,
+          });
+          await this.learningRecordRepository.save(newRecord);
+        }
+        // 若要 log 可在這裡加
+      }
+    } catch (error) {
+      console.error('同步上課紀錄失敗:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 同步 e-Learning 測驗成績
+   * @param startDate 格式 yyyy/MM/dd HH:mm:ss
+   * @param endDate 格式 yyyy/MM/dd HH:mm:ss
+   */
+  async syncLearningScore(startDate: string, endDate: string): Promise<void> {
+    const host = elearning_url_api;
+    const key = elearning_key;
+    const url = `${host}/grades/list?key=${key}`;
+    const param = `startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}`;
+
+    try {
+      // 以 POST 方式送出參數
+      const response = await lastValueFrom(
+        this.httpService.post(url, param, {
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        })
+      );
+      const courses = response.data?.courses || [];
+
+      for (const course of courses) {
+        const courseId = course.id;
+        const courseName = course.name;
+        const quizzes = course.quizzes || [];
+
+        // 更新課程 Quiz 數量
+        await this.qSCourseELearningRepository.update(
+          { ELCode: Number(courseId) },
+          { QuizCount: quizzes.length }
+        );
+
+        for (const quiz of quizzes) {
+          const quizId = quiz.id;
+          const ELCode = Number(quiz.courseId);
+          const ELSCode = Number(quiz.sectionId);
+          const quizSection = quiz.section;
+          const quizName = quiz.name;
+          const passGrade = quiz.passGrade ? Number(quiz.passGrade) : null;
+          const grades = quiz.grade || [];
+
+          for (const grade of grades) {
+            const PersonID = (grade.idNumber || '').trim();
+            const Score = grade.grade != null ? Number(grade.grade) : null;
+            const IsPass = grade.passed === true;
+            const ExamDate = grade.finished ? new Date(grade.finished) : null;
+
+            if (PersonID.length !== 10) {
+              // 身分證長度錯誤略過
+              continue;
+            }
+
+            // 查詢是否已存在
+            const exist = await this.learningScoreRepository.findOne({
+              where: {
+                PersonID,
+                ELCode,
+                ELSCode,
+                QuizCode: Number(quizId),
+                ExamDate,
+              },
+            });
+
+            const scoreData: Partial<QSLearningScore> = {
+              PersonID,
+              ELCode,
+              ELSCode,
+              QuizCode: Number(quizId),
+              QuizName: `${quizSection}[${quizName}]`,
+              Score,
+              ExamDate,
+              PassScore: passGrade,
+              IsPass,
+              ModifyUserID: 0,
+            };
+
+            if (!exist) {
+              // 新增
+              await this.learningScoreRepository.save({
+                ...scoreData,
+                CreateUserID: 0,
+              });
+            } else {
+              // 更新
+              await this.learningScoreRepository.update(exist.ScoreSNO, scoreData);
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('同步測驗成績失敗:', error);
+      throw error;
+    }
+  }
 
   //#endregion
 }

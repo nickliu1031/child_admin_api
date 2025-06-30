@@ -1,13 +1,16 @@
 import { Injectable } from '@nestjs/common';
-// import { InjectRepository } from '@nestjs/typeorm';
-// import { Repository } from 'typeorm';
-// import { PriorityList } from './credit.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { QSCourseELearning } from './QS_CourseELearning.entity';
+import { QSCourseELearningSection } from './QS_CourseELearningSection.entity';
 
 @Injectable()
 export class CreditService {
   constructor(
-    // @InjectRepository(PriorityList)
-    // private priorityListRepository: Repository<PriorityList>,
+    @InjectRepository(QSCourseELearning)
+    private qSCourseELearningRepository: Repository<QSCourseELearning>,
+    @InjectRepository(QSCourseELearningSection)
+    private qSCourseELearningSectionRepository: Repository<QSCourseELearningSection>,
   ) { }
 
   async data_get_credit(data: any): Promise<any> {

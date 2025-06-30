@@ -5,11 +5,11 @@ import { Cron } from '@nestjs/schedule';
 
 @Injectable()
 export class SchedulerService implements OnModuleInit {
-   private readonly logger = new Logger(SchedulerService.name);
+  private readonly logger = new Logger(SchedulerService.name);
 
   constructor(
     private readonly TaskService: TaskService
-  ) {}
+  ) { }
 
   async onModuleInit() {
     // 系統啟動時立即執行一次任務
@@ -35,6 +35,37 @@ export class SchedulerService implements OnModuleInit {
     }
   }
 
+  @Cron('5 * * * * *') // 每個小時執行一次 0 * * * *
+  async eleaningTask() {
+    // 讀取設定值（可依實際情況調整來源）
+    const config = {
+      Hours: 3,
+      ExcuteDateStart: process.env.ELEARN_DATE_START,
+      ExcuteDateEnd: process.env.ELEARN_DATE_END,
+      getCourseList: true,
+      getLearningRecord: true,
+      getLearningScore: true
+    };
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    const format = (d: Date) =>
+      `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:00:00`;
+
+    const now = new Date();
+    const start = new Date(now.getTime() - config.Hours * 60 * 60 * 1000);
+
+    const start_str = format(start);
+    const now_str = format(now);
+
+    if (config.getCourseList) {
+      await this.TaskService.syncCourseList();
+    }
+    if (config.getLearningRecord) {
+      await this.TaskService.syncLearningRecord(start_str, now_str);
+    }
+    if (config.getLearningScore) {
+      await this.TaskService.syncLearningScore(start_str, now_str);
+    }
+  }
 
   // async onModuleInit() {
   //   // 啟動時執行一次

@@ -69,6 +69,10 @@ import { MedicalInstitution } from './entities/old_db/entity/medicalinstitution.
 import { PageAccess } from './entities/PageAccess/PageAccess.entity';
 import { ApiAccess } from './entities/ApiAccess/ApiAccess.entity';
 
+import { QSCourseELearning } from './entities/credit/QS_CourseELearning.entity';
+import { QSCourseELearningSection } from './entities/credit/QS_CourseELearningSection.entity';
+import { QSLearningRecord } from './entities/credit/QS_LearningRecord.entity';
+import { QSLearningScore } from './entities/credit/QS_LearningScore.entity';
 
 @Module({
 })
@@ -148,7 +152,11 @@ export class AppModule {
                 PasswordHistory,
                 CaseManagerBinding,
                 PageAccess,
-                ApiAccess
+                ApiAccess,
+                QSCourseELearning,
+                QSCourseELearningSection,
+                QSLearningRecord,
+                QSLearningScore
               ],
               synchronize: false, // 請根據需求設定為 true 或 false
               logging: true, // 啟用查詢日誌
