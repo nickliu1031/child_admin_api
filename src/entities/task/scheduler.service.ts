@@ -1,5 +1,6 @@
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { TaskService } from './task.service';
+import { CommonService } from '../../common/common.service';
 import { Cron } from '@nestjs/schedule';
 import * as os from 'os';
 
@@ -8,7 +9,8 @@ export class SchedulerService implements OnModuleInit {
   private readonly logger = new Logger(SchedulerService.name);
 
   constructor(
-    private readonly TaskService: TaskService
+    private readonly TaskService: TaskService,
+    private readonly commonService: CommonService,
   ) { }
 
   async onModuleInit() {
@@ -38,17 +40,16 @@ export class SchedulerService implements OnModuleInit {
     }
   }
 
-  @Cron('5 * * * * *') // 每個小時執行一次 0 * * * *
+  @Cron('0 * * * *') // 每個小時執行一次 0 * * * *
   async eleaningTask() {
-    // 讀取設定值（可依實際情況調整來源）
+    const elearning_config = this.commonService.get('elearning');
     const config = {
-      Hours: 3,
-      ExcuteDateStart: process.env.ELEARN_DATE_START,
-      ExcuteDateEnd: process.env.ELEARN_DATE_END,
-      getCourseList: true,
-      getLearningRecord: true,
-      getLearningScore: true
+      Hours: elearning_config.hour,
+      getCourseList: elearning_config.getCourseList,
+      getLearningRecord: elearning_config.getLearningRecord,
+      getLearningScore: elearning_config.getLearningScore,
     };
+
     const pad = (n: number) => n.toString().padStart(2, '0');
     const format = (d: Date) =>
       `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:00:00`;

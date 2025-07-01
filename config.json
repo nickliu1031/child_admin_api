@@ -1,49 +1,61 @@
 {
-    "database": {
-      "type": "mssql",
-      "host": "192.168.50.21",
-      "port": 1433,
-      "username": "sa",
-      "password": "1qaz@WSX",
-      "database": "ChildDB",
-      "synchronize": true,
-      "logging": false,
-      "options": {
-        "encrypt": true,
-        "enableArithAbort": true
-      }
-    },
-    "secondary": {
-      "type": "mssql",
-      "host": "192.168.50.21",
-      "port": 1433,
-      "username": "sa",
-      "password": "1qaz@WSX",
-      "database": "docforkidsdb",
-      "synchronize": true,
-      "logging": false,
-      "options": {
-        "encrypt": false,
-        "enableArithAbort": false
-      }
-    },
-    "mailer": {
-      "transport": {
-        "host": "smtp.gmail.com", 
-        "port": 465, 
-        "auth": {
-          "user": "newdocforkids@gmail.com",
-          "pass": "mvyd lslo wijk btws" 
-        }
-      },
-      "defaults": {
-        "from": "\"幼兒專責系統\" <newdocforkids@gmail.com>"
-      }
-    },   
-    "sms": {
-      "account": "17465",
-      "password": "6$ApEb5m",
-      "phoneNumber": "0911517465",
-      "apiUrl": "https://imsp.cht.com.tw:4443/imsp/sms/servlet/SubmitSM"
+  "database": {
+    "type": "mssql",
+    "host": "192.168.50.21",
+    "port": 1433,
+    "username": "sa",
+    "password": "1qaz@WSX",
+    "database": "ChildDB",
+    "synchronize": true,
+    "logging": false,
+    "options": {
+      "encrypt": true,
+      "enableArithAbort": true
     }
+  },
+  "secondary": {
+    "type": "mssql",
+    "host": "192.168.50.21",
+    "port": 1433,
+    "username": "sa",
+    "password": "1qaz@WSX",
+    "database": "docforkidsdb",
+    "synchronize": true,
+    "logging": false,
+    "options": {
+      "encrypt": false,
+      "enableArithAbort": false
+    }
+  },
+  "mailer": {
+    "transport": {
+      "host": "smtp.gmail.com",
+      "port": 465,
+      "auth": {
+        "user": "newdocforkids@gmail.com",
+        "pass": "mvyd lslo wijk btws"
+      }
+    },
+    "defaults": {
+      "from": "\"幼兒專責系統\" <newdocforkids@gmail.com>"
+    }
+  },
+  "sms": {
+    "account": "17465",
+    "password": "6$ApEb5m",
+    "phoneNumber": "0911517465",
+    "apiUrl": "https://imsp.cht.com.tw:4443/imsp/sms/servlet/SubmitSM"
+  },
+  "elearning": {
+    "api_url": "https://hpdcs.elearning.hpa.gov.tw/api",
+    "api_key": "zLo4uq5OdDpBj3Ct86dhymMi",
+    "getCourseList": true,
+    "getLearningRecord": true,
+    "getLearningScore": true,
+    "hour": 3,
+    "coreTraining": 2,
+    "specialTraining": 3,
+    "systemOperation": 4,
+    "practice": 5
   }
+}

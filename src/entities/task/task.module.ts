@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ScheduleModule } from '@nestjs/schedule';
 import { HttpModule } from '@nestjs/axios';
+import { CommonModule } from '../../common/common.module';
 import { SchedulerService } from './scheduler.service';
 import { TaskService } from './task.service';
 import { ApplyJoinContact } from '../applyjoincontact/apply-join-contact.entity';
@@ -25,7 +26,8 @@ import { QSLearningScore } from '../credit/QS_LearningScore.entity';
     TypeOrmModule.forFeature([FormsHead, Child, MedicalInstitution], 'oldConnection'),
     VerificationModule,
     ScheduleModule.forRoot(), // 啟用排程模組
-    HttpModule
+    HttpModule,
+    CommonModule
   ],
   providers: [TaskService, SchedulerService, OldDbService],
   exports: [TaskService, SchedulerService],
