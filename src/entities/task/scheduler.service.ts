@@ -33,14 +33,16 @@ export class SchedulerService implements OnModuleInit {
       const hostname = os.hostname();
       await this.TaskService.search();
       await this.TaskService.notifyAdminTaskExecuted(hostname);
-      
+
       this.logger.log(`排程任務已執行，主機：${hostname}`);
     } catch (error) {
       this.logger.error('Error executing scheduled task', error);
     }
   }
 
-  @Cron('0 * * * *') // 每個小時執行一次 0 * * * *
+  @Cron('0 * * * *', {
+    name: 'hour-task', // 可選，方便除錯或停用
+  }) // 每個小時執行一次 0 * * * *
   async eleaningTask() {
     const elearning_config = this.commonService.get('elearning');
     const config = {
