@@ -36,6 +36,7 @@ export class CreditService {
     const division = data.division;
     const credit_status = data.credit_status;
     const credit_year = data.credit_year; //年度
+    const citycode = data.citycode; //縣市
 
     //#region 醫師資訊
     const query = this.qSCourseELearningRepository.manager
@@ -49,6 +50,10 @@ export class CreditService {
       .from('HospitalDoctor', 'hd')
       .innerJoin('HospitalOrgan', 'ho', 'ho.OrganCode = hd.organCode')
       .innerJoin('HospitalOrgan', 'ho1', 'ho1.OrganRole = 1 AND ho1.OrganCityCode = ho.OrganCityCode');
+
+    if (citycode) {
+      query.andWhere('ho.OrganCityCode = :citycode ', { citycode: `${citycode}` });
+    }
 
     if (doc_name) {
       query.andWhere('(hd.doctorName LIKE :doc_name OR hd.account LIKE :doc_name)', { doc_name: `%${doc_name}%` });
