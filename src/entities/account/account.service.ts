@@ -117,7 +117,7 @@ export class AccountService {
   // 更新帳號
   async updateAccount(updateParams: any): Promise<any> {
     try {
-      
+
       // 查詢帳號是否存在(必須存在)
       const accountData = await this.accountRepository.findOne({ where: { ACCOUNT_ID: updateParams.ACCOUNT_ID } });
       if (!accountData) {
@@ -325,6 +325,7 @@ export class AccountService {
         'hospitalOrgan.OrganRole AS ProcessUnit',
       ])
       .where('account.USERNAME = :username', { username })
+      .orWhere('account.DoctorCard = :username', { username })
       .getRawOne();
   }
 
