@@ -230,6 +230,7 @@ export class AccountService {
       accountData.EMAIL = updateParams.EMAIL;
       accountData.JOBTITLE = updateParams.JOBTITLE;
       accountData.CELLPHONE = updateParams.CELLPHONE;
+      accountData.DoctorCard = updateParams.DoctorCard;
 
       await this.accountRepository.save(accountData);
 
@@ -326,6 +327,7 @@ export class AccountService {
       ])
       .where('account.USERNAME = :username', { username })
       .orWhere('account.DoctorCard = :username', { username })
+      .orWhere('account.ChcCard = :username', { username })
       .getRawOne();
   }
 

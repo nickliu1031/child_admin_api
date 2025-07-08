@@ -82,7 +82,13 @@ export class Account {
 
   @Column({ type: 'int', default: 0 }) // 記錄連續登入失敗次數
   FailedLoginAttempts: number;
-  
+
   @Column({ type: 'datetime', nullable: true }) // 記錄帳戶鎖定的截止時間
   LockoutUntil: Date | null;
+
+  @Column({ type: 'nvarchar', length: 30, nullable: true }) // hca序號
+  DoctorCard: string;
+
+  @Column({ type: 'nvarchar', length: 50, nullable: true }) // chc序號
+  ChcCard: string;
 }
