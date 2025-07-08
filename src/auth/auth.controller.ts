@@ -110,6 +110,84 @@ export class AuthController {
     return this.authService.login(user);
   }
 
+  @Post('hca_login')
+  async hca_login(
+    @Body() body: { sn: string; ip: string },
+    @Session() session: Record<string, any>,
+  ) {
+
+    const { sn, ip } = body;
+
+    // Step 2: 驗證帳號是否存在
+    const user = await this.authService.validateUser(sn);
+    if (!user) {
+      throw new UnauthorizedException('沒有綁定的帳號。');
+    }
+
+    // Step 4: 登入成功處理
+    // session.user = { username: user.useraccount };
+    session.user = {
+      username: user.useraccount,    // ✅ 建議統一叫 account（與其他程式一致）
+      role_type: user.role_type    // ✅ 這是 ApiAccessGuard 會用到的欄位
+    };
+
+    const sessionId = session.id;
+    const loginTime = new Date();
+
+    const loginLogInfo = {
+      username: user.useraccount,
+      accountId: user.account_id,
+      ip,
+      sessionId,
+      loginTime,
+    };
+
+    await this.accountService.updateLoginLogs(loginLogInfo);
+    await this.accountService.updateAccountStatus(loginLogInfo.username, 'Y', null);
+    await this.accountService.updateFailedLoginAttempts(loginLogInfo.username, 0);
+
+    return this.authService.login(user);
+  }
+
+  @Post('cdc_login')
+  async cdc_login(
+    @Body() body: { sn: string; ip: string },
+    @Session() session: Record<string, any>,
+  ) {
+
+    const { sn, ip } = body;
+
+    // Step 2: 驗證帳號是否存在
+    const user = await this.authService.validateUser(sn);
+    if (!user) {
+      throw new UnauthorizedException('沒有綁定的帳號。');
+    }
+
+    // Step 4: 登入成功處理
+    // session.user = { username: user.useraccount };
+    session.user = {
+      username: user.useraccount,    // ✅ 建議統一叫 account（與其他程式一致）
+      role_type: user.role_type    // ✅ 這是 ApiAccessGuard 會用到的欄位
+    };
+
+    const sessionId = session.id;
+    const loginTime = new Date();
+
+    const loginLogInfo = {
+      username: user.useraccount,
+      accountId: user.account_id,
+      ip,
+      sessionId,
+      loginTime,
+    };
+
+    await this.accountService.updateLoginLogs(loginLogInfo);
+    await this.accountService.updateAccountStatus(loginLogInfo.username, 'Y', null);
+    await this.accountService.updateFailedLoginAttempts(loginLogInfo.username, 0);
+
+    return this.authService.login(user);
+  }
+
   @Post('logout')
   async logout(
     @Session() session: Record<string, any>,
@@ -162,6 +240,7 @@ export class AuthController {
       cellphone: string;
       original_password: string;
       new_password: string;
+      CardBindingStatus: string;
     },
   ) {
     const {
@@ -172,7 +251,8 @@ export class AuthController {
       jobtitle,
       cellphone,
       original_password,
-      new_password
+      new_password,
+      CardBindingStatus
     } = body;
 
     const user = await this.authService.validateUser(username);
@@ -231,7 +311,8 @@ export class AuthController {
       EMAIL: email,
       JOBTITLE: jobtitle,
       CELLPHONE: cellphone,
-      ACCOUNT_ID: user.account_id
+      ACCOUNT_ID: user.account_id,
+      DoctorCard: CardBindingStatus
     };
 
     // 維護個人資料
