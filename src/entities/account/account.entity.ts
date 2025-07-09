@@ -89,6 +89,6 @@ export class Account {
   @Column({ type: 'nvarchar', length: 30, nullable: true }) // hca序號
   DoctorCard: string;
 
-  @Column({ type: 'nvarchar', length: 50, nullable: true }) // chc序號
+  @Column({ type: 'nvarchar', length: 2000, nullable: true }) // chc序號
   ChcCard: string;
 }

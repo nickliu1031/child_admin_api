@@ -231,6 +231,7 @@ export class AccountService {
       accountData.JOBTITLE = updateParams.JOBTITLE;
       accountData.CELLPHONE = updateParams.CELLPHONE;
       accountData.DoctorCard = updateParams.DoctorCard;
+      accountData.ChcCard = updateParams.CdcCard;
 
       await this.accountRepository.save(accountData);
 
@@ -455,6 +456,8 @@ export class AccountService {
         'account.unit_id AS unit_id',
         'account.email AS email',
         'account.idno AS idno',
+        'account.DoctorCard AS DoctorCard',
+        'account.ChcCard AS ChcCard',
         'account.jobtitle AS jobtitle',
         'doctor.Specialty AS Specialty',
         'doctor.SubSpecialty AS SubSpecialty',

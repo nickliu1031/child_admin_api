@@ -241,6 +241,7 @@ export class AuthController {
       original_password: string;
       new_password: string;
       CardBindingStatus: string;
+      CdcCardBindingStatus: string;
     },
   ) {
     const {
@@ -252,7 +253,8 @@ export class AuthController {
       cellphone,
       original_password,
       new_password,
-      CardBindingStatus
+      CardBindingStatus,
+      CdcCardBindingStatus
     } = body;
 
     const user = await this.authService.validateUser(username);
@@ -312,7 +314,8 @@ export class AuthController {
       JOBTITLE: jobtitle,
       CELLPHONE: cellphone,
       ACCOUNT_ID: user.account_id,
-      DoctorCard: CardBindingStatus
+      DoctorCard: CardBindingStatus,
+      CdcCard: CdcCardBindingStatus,
     };
 
     // 維護個人資料
