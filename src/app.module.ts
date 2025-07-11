@@ -3,6 +3,7 @@ import { MiddlewareConsumer } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 import * as session from 'express-session';
+import { ServeStaticModule } from '@nestjs/serve-static';
 
 //module
 import { CityAreaModule } from './entities/cityarea/cityarea.module';
@@ -24,6 +25,7 @@ import { CommonModule } from './common/common.module';
 import { PageAccessModule } from './entities/PageAccess/PageAccess.module';
 import { ApiAccessModule } from './entities/ApiAccess/ApiAccess.module';
 import { CreditModule } from './entities/credit/credit.module';
+import { videosModule } from './entities/videos/videos.module';
 
 //controller
 import { ProxyController } from './proxy.controller';
@@ -74,6 +76,8 @@ import { QSCourseELearningSection } from './entities/credit/QS_CourseELearningSe
 import { QSLearningRecord } from './entities/credit/QS_LearningRecord.entity';
 import { QSLearningScore } from './entities/credit/QS_LearningScore.entity';
 
+import { Video } from './entities/videos/videos.entity';
+
 @Module({
 })
 export class AppModule {
@@ -81,6 +85,10 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [
+        ServeStaticModule.forRoot({
+          rootPath: join(__dirname, '..', 'uploads'),
+          serveRoot: '/uploads',
+        }),
         ConfigModule.forRoot({
           isGlobal: true, // 設置為全局使用，所有模組可直接使用
           envFilePath: join(__dirname, '../src/.env'),
@@ -156,7 +164,8 @@ export class AppModule {
                 QSCourseELearning,
                 QSCourseELearningSection,
                 QSLearningRecord,
-                QSLearningScore
+                QSLearningScore,
+                Video
               ],
               synchronize: false, // 請根據需求設定為 true 或 false
               logging: true, // 啟用查詢日誌
@@ -189,7 +198,8 @@ export class AppModule {
         CaseManagerBindingModule,
         PageAccessModule,
         ApiAccessModule,
-        CreditModule
+        CreditModule,
+        videosModule
       ],
       controllers: [
         ProxyController,
