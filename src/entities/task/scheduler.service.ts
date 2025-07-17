@@ -73,6 +73,12 @@ export class SchedulerService implements OnModuleInit {
     }
   }
 
+  // sftp資料同步
+  @Cron('10 * * * * *', { name: 'sftp-task' }) // 每天23點執行同步
+  async FetchSftpFiles() {
+    await this.TaskService.fetchLBWInfant();
+  }
+
   // async onModuleInit() {
   //   // 啟動時執行一次
   //   // try {

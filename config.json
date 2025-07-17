@@ -57,5 +57,16 @@
     "specialTraining": 3,
     "systemOperation": 4,
     "practice": 5
+  },
+  "sftp": {
+    "LBWInfant": {
+      "start": false,
+      "host": "203.65.96.135",
+      "port": 22,
+      "username": "LBWInfant",
+      "password": "tK7!O3Tmh!J4",
+      "remoteDir": "transport",
+      "localDir": "LBWInfant_files"
+    }
   }
 }
