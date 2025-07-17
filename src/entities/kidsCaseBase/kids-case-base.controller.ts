@@ -7,6 +7,7 @@ import { KidsCaseBaseService } from './kids-case-base.service';
 export class KidsCaseBaseController {
   constructor(private readonly kidsCaseBaseService: KidsCaseBaseService) { }
 
+  // 幼兒個案
   @Post('checkCaseReceived')
   async checkCaseReceived(@Body() searchParams: any): Promise<boolean> {
     const result = await this.kidsCaseBaseService.checkCaseReceived(searchParams);
@@ -24,12 +25,17 @@ export class KidsCaseBaseController {
     return this.kidsCaseBaseService.searchCaseData(searchParams);
   }
 
+  // 訪視表
   @Post('getVisitList')
   async getVisitList(@Body() searchParams: any): Promise<any[]> {
     const data = await this.kidsCaseBaseService.getVisitList(searchParams);
-    console.log(data)
     return data
   }
 
-
+  @Post('updateVisitForm')
+  async updateVisitForm(@Body() dataList: any): Promise<boolean> {
+    const result = await this.kidsCaseBaseService.updateVisitForm(dataList);
+    console.log(result)
+    return result
+  }
 }

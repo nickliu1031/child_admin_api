@@ -11,12 +11,14 @@ import * as path from 'path';
 export class KidsCaseBaseService {
   private readonly filePath: string;
   private readonly visitTemplatePath: string;
+  private readonly visitformPath: string;
   constructor(
     @InjectRepository(KidsCaseBase)
     private kidsCaseBaseRepository: Repository<KidsCaseBase>
   ) {
     this.filePath = path.join(__dirname, '../../testdata/cases.json');
     this.visitTemplatePath = path.join(__dirname, '../../testdata/visit_template.json');
+    this.visitformPath = path.join(__dirname, '../../testdata/visit_form.json');
   }
 
   async updateCaseInfo(dataList: any[]): Promise<string> {
@@ -25,8 +27,14 @@ export class KidsCaseBaseService {
     // 讀取現有資料
     if (fs.existsSync(this.filePath)) {
       const fileData = fs.readFileSync(this.filePath, 'utf8');
-      caseList = JSON.parse(fileData);
+
+      if (fileData.trim().length > 0) {
+        caseList = JSON.parse(fileData);
+      } else {
+        caseList = []; // 空檔案初始化為空陣列
+      }
     }
+
 
     // 🔍 先取得目前所有已存在的 CaseID 最大值
     const existingIds = caseList
@@ -56,43 +64,6 @@ export class KidsCaseBaseService {
     return '更新成功';
   }
 
-
-  // async updateCaseInfo(dataList: any[]): Promise<string> {
-  //   let caseList: any[] = [];
-
-  //   // 讀取現有資料
-  //   if (fs.existsSync(this.filePath)) {
-  //     const fileData = fs.readFileSync(this.filePath, 'utf8');
-  //     caseList = JSON.parse(fileData);
-  //   }
-
-  //   for (const data of dataList) {
-  //     // 先找 ChildIdno 一樣的
-  //     const childIdnoIndex = caseList.findIndex(item => item.ChildIdno === data.ChildIdno);
-
-  //     if (childIdnoIndex !== -1) {
-  //       // ChildIdno 一樣，直接蓋掉
-  //       caseList[childIdnoIndex] = { ...caseList[childIdnoIndex], ...data };
-  //     } else {
-  //       // ChildIdno 不同，檢查 KidsName 是否一樣
-  //       const kidsNameIndex = caseList.findIndex(item => item.KidsName === data.KidsName);
-  //       if (kidsNameIndex === -1) {
-  //         // KidsName 也不同，直接新增
-  //         caseList.push(data);
-  //       } else {
-  //         // KidsName 一樣但 ChildIdno 不同，也新增
-  //         caseList.push(data);
-  //       }
-  //     }
-  //   }
-
-  //   // 寫回檔案
-  //   fs.writeFileSync(this.filePath, JSON.stringify(caseList, null, 2), 'utf8');
-
-  //   return '更新成功';
-  // }
-
-
   async checkCaseReceived(searchParams: {
     noChildIdno: boolean;
     childIdno: string;
@@ -119,7 +90,6 @@ export class KidsCaseBaseService {
 
     return found;
   }
-
 
   async searchCaseData(searchParams: any): Promise<any> {
     if (!fs.existsSync(this.filePath)) {
@@ -203,5 +173,77 @@ export class KidsCaseBaseService {
       return Array.isArray(caseList) ? caseList : [caseList];
     }
     return Array.isArray(caseList) ? caseList : [caseList];
+  }
+
+  async updateVisitForm(dataList: any[]): Promise<boolean> {
+    let caseList: any[] = [];
+
+    // 讀取現有資料
+    if (fs.existsSync(this.visitformPath)) {
+      const fileData = fs.readFileSync(this.visitformPath, 'utf8');
+
+      if (fileData.trim().length > 0) {
+        caseList = JSON.parse(fileData);
+      } else {
+        caseList = []; // 空檔案初始化為空陣列
+      }
+    }
+
+    // 🔍 取得目前所有 VisitID 的最大值
+    const allVisitIds = caseList
+      .flatMap(item => item.visitForm || [])
+      .map(v => parseInt(v?.VisitID))
+      .filter(id => !isNaN(id));
+    let maxVisitId = allVisitIds.length > 0 ? Math.max(...allVisitIds) : 0;
+
+    for (const data of dataList) {
+      const caseIndex = caseList.findIndex(item => item.CaseID === data.CaseID);
+      const visitIdFromClient = data.VisitID ?? null;
+
+      const newVisitData: any = {
+        VisitID: '',
+        VisitDate: data.VisitDate ?? '',
+        VisitDistance: data.VisitDistance ?? '',
+        note: data.note ?? '',
+        templateId: data.templateId,
+        title: data.title,
+        questions: data.questions,
+        remarkInfo: data.remarkInfo,
+        check_items: data.check_items
+      };
+
+      if (caseIndex !== -1) {
+        // 該個案存在
+        if (!Array.isArray(caseList[caseIndex].visitForm)) {
+          caseList[caseIndex].visitForm = [];
+        }
+
+        const visitIndex = caseList[caseIndex].visitForm.findIndex(v => v.VisitID === visitIdFromClient);
+
+        if (visitIdFromClient && visitIndex !== -1) {
+          // 編輯 → 沿用原本的 VisitID
+          newVisitData.VisitID = visitIdFromClient;
+          caseList[caseIndex].visitForm[visitIndex] = newVisitData;
+        } else {
+          // 新增 → 產生新的 VisitID
+          newVisitData.VisitID = String(++maxVisitId);
+          caseList[caseIndex].visitForm.push(newVisitData);
+        }
+      } else {
+        // 新個案 → 新增 Case 與訪視
+        const newEntry = {
+          CaseID: data.CaseID,
+          ChildIdno: data.ChildIdno ?? '',
+          KidsName: data.KidsName ?? '',
+          BirthDay: data.BirthDay ?? '',
+          visitForm: [newVisitData]
+        };
+        caseList.push(newEntry);
+      }
+    }
+
+    // 寫入檔案
+    fs.writeFileSync(this.visitformPath, JSON.stringify(caseList, null, 2), 'utf8');
+    return true;
   }
 }
