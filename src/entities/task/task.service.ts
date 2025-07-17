@@ -9,8 +9,14 @@ import { VerificationService } from '../verification/verification.service';
 import { Account } from '../account/account.entity';
 import * as crypto from 'crypto';
 
+import { CommonService } from '../../common/common.service';
 import { HttpService } from '@nestjs/axios';
 import { lastValueFrom } from 'rxjs';
+
+import * as SftpClient from 'ssh2-sftp-client';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as XLSX from 'xlsx';
 
 //#region 教育訓練
 import { QSCourseELearning } from '../credit/QS_CourseELearning.entity';
@@ -22,11 +28,15 @@ const elearning_url_api = 'https://hpdcs.elearning.hpa.gov.tw/api';
 const elearning_key = 'zLo4uq5OdDpBj3Ct86dhymMi';
 //#endregion
 
+//#region sftp 資料抓取
+import { LBWInfant } from '../LBWInfant/LBWInfant.entity';
+//#endregion
 
 @Injectable()
 export class TaskService {
   constructor(
     private readonly httpService: HttpService,
+    private readonly commonService: CommonService,
 
     @InjectRepository(FormsHead, 'oldConnection')
     private formsHeadRepository: Repository<FormsHead>,
@@ -48,6 +58,9 @@ export class TaskService {
     private learningRecordRepository: Repository<QSLearningRecord>,
     @InjectRepository(QSLearningScore)
     private learningScoreRepository: Repository<QSLearningScore>,
+
+    @InjectRepository(LBWInfant)
+    private LBWInfantRepository: Repository<LBWInfant>,
   ) { }
 
   //#region Main
@@ -1577,5 +1590,117 @@ export class TaskService {
     }
   }
 
+  //#endregion
+
+  //#region sftp fetch files
+
+  // 低出生體重兒
+  async fetchLBWInfant(): Promise<void> {
+    const sftp_obj = this.commonService.get('sftp');
+    const LBWInfant_obj = sftp_obj['LBWInfant'];
+
+    const start = LBWInfant_obj.start;
+    if (start) return;
+
+    const sftp = new SftpClient();
+    const config = {
+      host: LBWInfant_obj.host,
+      port: LBWInfant_obj.port,
+      username: LBWInfant_obj.username,
+      password: LBWInfant_obj.password,
+    };
+    const remoteDir = `/${LBWInfant_obj.remoteDir}`;
+
+    const today = new Date();
+    const folderName = `${today.getFullYear()}${(today.getMonth() + 1).toString().padStart(2, '0')}${today.getDate().toString().padStart(2, '0')}`;
+    const localDir = `./${LBWInfant_obj.localDir}/${folderName}`;
+
+    try {
+      // 確保本機目錄存在
+      if (!fs.existsSync(localDir)) {
+        fs.mkdirSync(localDir, { recursive: true });
+      }
+
+      await sftp.connect(config);
+
+      // 取得遠端目錄檔案清單
+      const fileList = await sftp.list(remoteDir);
+
+      // 取得今天的起訖時間
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const startTimestamp = today.getTime() / 1000; // 秒
+      const endTimestamp = startTimestamp + 86400;   // 秒
+
+      const downloadedFiles: string[] = [];
+
+      for (const file of fileList) {
+        // file.modifyTime 單位為秒
+        if (file.modifyTime >= startTimestamp && file.modifyTime < endTimestamp) {
+          const remotePath = `${remoteDir}/${file.name}`;
+          const localPath = `${localDir}/${file.name}`;
+          await sftp.fastGet(remotePath, localPath);
+          downloadedFiles.push(file.name);
+          console.log(`已下載: ${file.name}`);
+        }
+      }
+
+      // 讀取檔案並且寫入到DB
+      for (const file of downloadedFiles.filter(f => f.endsWith('.xlsx'))) {
+        const filePath = path.join(localDir, file);
+        const workbook = XLSX.readFile(filePath);
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+        const parseDate = (val: any) => {
+          if (!val) return null;
+          if (val instanceof Date) return val;
+          // 支援 "2025-06-22" 或 "06/22/2025 04:44:39"
+          const d = new Date(val);
+          return isNaN(d.getTime()) ? null : d;
+        };
+
+        for (const row of rows) {
+          await this.LBWInfantRepository.save({
+            CaseSno: row['CaseSno'],
+            CaseStatus: row['CaseStatus'],
+            CloseDate: parseDate(row['CloseDate']),
+            CloseNote: row['CloseNote'],
+            CaseName: row['CaseName'],
+            NBSex: row['NBSex'],
+            NBBirth: parseDate(row['NBBirth']),
+            P3_Pp8: row['P3_Pp8'],
+            M_Name: row['M_Name'],
+            Caregiver_ID_1: row['Caregiver_ID_1'],
+            NBHostID: row['NBHostID'],
+            NowHospID: row['NowHospID'],
+            P3_Track1: row['P3_Track1'],
+            PhoneName_1: row['PhoneName_1'],
+            Phone_1: row['Phone_1'],
+            County_H_1: row['County_H_1'],
+            Address_H_1: row['Address_H_1'],
+            County_1: row['County_1'],
+            Address_1: row['Address_1'],
+            P3_Nb2: row['P3_Nb2'],
+            P3_Nb3: row['P3_Nb3'] ? parseFloat(row['P3_Nb3']) : null,
+            P3_Nb4: row['P3_Nb4'] ? parseFloat(row['P3_Nb4']) : null,
+            P3_Nb7: row['P3_Nb7'] ? parseInt(row['P3_Nb7']) : null,
+            P3_Nb8: parseDate(row['P3_Nb8']),
+            P3_Nb9: row['P3_Nb9'],
+            P3_Nb10: row['P3_Nb10'],
+            P3_Nb11: row['P3_Nb11'],
+            CreateDT: parseDate(row['CreateDT']),
+          });
+        }
+      }
+
+    } catch (err) {
+      console.error('SFTP 抓檔與更新失敗:', err);
+    } finally {
+      sftp.end();
+    }
+
+  }
   //#endregion
 }

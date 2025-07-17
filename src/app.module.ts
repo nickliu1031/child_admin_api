@@ -77,6 +77,7 @@ import { QSLearningRecord } from './entities/credit/QS_LearningRecord.entity';
 import { QSLearningScore } from './entities/credit/QS_LearningScore.entity';
 
 import { Video } from './entities/videos/videos.entity';
+import { LBWInfant } from './entities/LBWInfant/LBWInfant.entity';
 
 @Module({
 })
@@ -165,7 +166,8 @@ export class AppModule {
                 QSCourseELearningSection,
                 QSLearningRecord,
                 QSLearningScore,
-                Video
+                Video,
+                LBWInfant
               ],
               synchronize: false, // 請根據需求設定為 true 或 false
               logging: true, // 啟用查詢日誌
