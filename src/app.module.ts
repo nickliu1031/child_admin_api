@@ -26,6 +26,7 @@ import { PageAccessModule } from './entities/PageAccess/PageAccess.module';
 import { ApiAccessModule } from './entities/ApiAccess/ApiAccess.module';
 import { CreditModule } from './entities/credit/credit.module';
 import { videosModule } from './entities/videos/videos.module';
+import { KidsCaseBaseModule } from './entities/kidsCaseBase/kids-case-base.module'
 
 //controller
 import { ProxyController } from './proxy.controller';
@@ -203,7 +204,8 @@ export class AppModule {
         PageAccessModule,
         ApiAccessModule,
         CreditModule,
-        videosModule
+        videosModule,
+        KidsCaseBaseModule
       ],
       controllers: [
         ProxyController,
