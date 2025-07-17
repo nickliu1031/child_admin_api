@@ -78,6 +78,7 @@ import { QSLearningScore } from './entities/credit/QS_LearningScore.entity';
 
 import { Video } from './entities/videos/videos.entity';
 import { LBWInfant } from './entities/LBWInfant/LBWInfant.entity';
+import { BirthNotification } from './entities/BirthNotification/BirthNotification.entity';
 
 @Module({
 })
@@ -167,10 +168,11 @@ export class AppModule {
                 QSLearningRecord,
                 QSLearningScore,
                 Video,
-                LBWInfant
+                LBWInfant,
+                BirthNotification
               ],
               synchronize: false, // 請根據需求設定為 true 或 false
-              logging: true, // 啟用查詢日誌
+              logging: (process.env.NODE_ENV === 'debug') ? true : false, //除錯時 可以轉出sql
               options: {
                 encrypt: dbConfig.encrypt || false, // 預設為 false，可根據需求從配置中設定
                 enableArithAbort: dbConfig.enableArithAbort || true, // 預設為 true
