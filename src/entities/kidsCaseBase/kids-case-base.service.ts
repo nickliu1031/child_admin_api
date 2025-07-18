@@ -161,7 +161,7 @@ export class KidsCaseBaseService {
     return matchedCases;
   }
 
-  async getVisitList(searchParams: any): Promise<any[]> {
+  async getVisitForm(searchParams: any): Promise<any[]> {
     if (!fs.existsSync(this.visitTemplatePath)) {
       return [];
     }
@@ -173,6 +173,23 @@ export class KidsCaseBaseService {
       return Array.isArray(caseList) ? caseList : [caseList];
     }
     return Array.isArray(caseList) ? caseList : [caseList];
+  }
+
+  async getVisitList(searchParams: any): Promise<any[]> {
+    if (!fs.existsSync(this.visitformPath)) {
+      return [];
+    }
+
+    const fileData = fs.readFileSync(this.visitformPath, 'utf8');
+    const caseList = JSON.parse(fileData);
+
+    if (!searchParams.CaseID) {
+      return [];
+    }
+
+    // 找出符合 CaseID 的資料
+    const matched = caseList.filter((item: any) => item.CaseID === searchParams.CaseID);
+    return matched;
   }
 
   async updateVisitForm(dataList: any[]): Promise<boolean> {
@@ -202,7 +219,8 @@ export class KidsCaseBaseService {
 
       const newVisitData: any = {
         VisitID: '',
-        VisitDate: data.VisitDate ?? '',
+        VisitTitle: data.VisitTitle ?? '',
+        VisitDate: data.VisitDate ? dayjs(data.VisitDate).format('YYYY-MM-DD') : '',
         VisitDistance: data.VisitDistance ?? '',
         note: data.note ?? '',
         templateId: data.templateId,
@@ -231,6 +249,7 @@ export class KidsCaseBaseService {
         }
       } else {
         // 新個案 → 新增 Case 與訪視
+        newVisitData.VisitID = String(++maxVisitId); // 修正：新個案也要給 VisitID
         const newEntry = {
           CaseID: data.CaseID,
           ChildIdno: data.ChildIdno ?? '',
@@ -246,4 +265,50 @@ export class KidsCaseBaseService {
     fs.writeFileSync(this.visitformPath, JSON.stringify(caseList, null, 2), 'utf8');
     return true;
   }
+
+  async deleteVisitForm(CaseID: string, VisitID: string): Promise<boolean> {
+    let caseList: any[] = [];
+
+    // 讀取現有資料
+    if (fs.existsSync(this.visitformPath)) {
+      const fileData = fs.readFileSync(this.visitformPath, 'utf8');
+      caseList = fileData.trim().length > 0 ? JSON.parse(fileData) : [];
+    }
+
+    // 找出對應個案
+    const caseIndex = caseList.findIndex(item => item.CaseID === CaseID);
+    if (caseIndex === -1) {
+      console.warn(`找不到 CaseID: ${CaseID}`);
+      return false;
+    }
+
+    // 若該個案沒有訪視表單，直接返回
+    const visitFormArray = caseList[caseIndex].visitForm;
+    if (!Array.isArray(visitFormArray)) {
+      console.warn(`CaseID: ${CaseID} 沒有 visitForm`);
+      return false;
+    }
+
+    // 找出指定 VisitID 的索引
+    const visitIndex = visitFormArray.findIndex(v => v.VisitID === VisitID);
+    if (visitIndex === -1) {
+      console.warn(`找不到 VisitID: ${VisitID} 對應於 CaseID: ${CaseID}`);
+      return false;
+    }
+
+    // 執行刪除
+    visitFormArray.splice(visitIndex, 1);
+
+    // 如果該個案已無任何 visitForm，可視情況是否也要從 caseList 中移除整筆
+    if (visitFormArray.length === 0) {
+      caseList.splice(caseIndex, 1);
+    }
+
+    // 寫回檔案
+    fs.writeFileSync(this.visitformPath, JSON.stringify(caseList, null, 2), 'utf8');
+
+    console.log(`✅ 成功刪除 CaseID: ${CaseID} 中的 VisitID: ${VisitID}`);
+    return true;
+  }
+
 }

@@ -26,6 +26,12 @@ export class KidsCaseBaseController {
   }
 
   // 訪視表
+  @Post('getVisitForm')
+  async getVisitForm(@Body() searchParams: any): Promise<any[]> {
+    const data = await this.kidsCaseBaseService.getVisitForm(searchParams);
+    return data
+  }
+
   @Post('getVisitList')
   async getVisitList(@Body() searchParams: any): Promise<any[]> {
     const data = await this.kidsCaseBaseService.getVisitList(searchParams);
@@ -35,7 +41,13 @@ export class KidsCaseBaseController {
   @Post('updateVisitForm')
   async updateVisitForm(@Body() dataList: any): Promise<boolean> {
     const result = await this.kidsCaseBaseService.updateVisitForm(dataList);
-    console.log(result)
     return result
   }
+
+  @Post('deleteVisitForm')
+  async deleteVisitForm(@Body() body: { CaseID: string; VisitID: string }): Promise<boolean> {
+    const { CaseID, VisitID } = body;
+    return await this.kidsCaseBaseService.deleteVisitForm(CaseID, VisitID);
+  }
+
 }
