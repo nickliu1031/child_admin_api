@@ -30,6 +30,7 @@ const elearning_key = 'zLo4uq5OdDpBj3Ct86dhymMi';
 
 //#region sftp 資料抓取
 import { LBWInfant } from '../LBWInfant/LBWInfant.entity';
+import { BirthNotification } from '../BirthNotification/BirthNotification.entity';
 //#endregion
 
 @Injectable()
@@ -61,6 +62,9 @@ export class TaskService {
 
     @InjectRepository(LBWInfant)
     private LBWInfantRepository: Repository<LBWInfant>,
+
+    @InjectRepository(BirthNotification)
+    private BirthNotificationRepository: Repository<BirthNotification>,
   ) { }
 
   //#region Main
@@ -1518,7 +1522,7 @@ export class TaskService {
 
       for (const course of courses) {
         const courseId = course.id;
-        const courseName = course.name;
+        // const courseName = course.name;
         const quizzes = course.quizzes || [];
 
         // 更新課程 Quiz 數量
@@ -1593,14 +1597,13 @@ export class TaskService {
   //#endregion
 
   //#region sftp fetch files
-
   // 低出生體重兒
   async fetchLBWInfant(): Promise<void> {
     const sftp_obj = this.commonService.get('sftp');
     const LBWInfant_obj = sftp_obj['LBWInfant'];
 
     const start = LBWInfant_obj.start;
-    if (start) return;
+    if (!start) return;
 
     const sftp = new SftpClient();
     const config = {
@@ -1700,7 +1703,107 @@ export class TaskService {
     } finally {
       sftp.end();
     }
+  }
+  // 出生通報
+  async fetchBirthNotification(): Promise<void> {
+    const sftp_obj = this.commonService.get('sftp');
+    const BirthNotification_obj = sftp_obj['BirthNotification'];
 
+    const start = BirthNotification_obj.start;
+    if (!start) return;
+
+    const sftp = new SftpClient();
+    const config = {
+      host: BirthNotification_obj.host,
+      port: BirthNotification_obj.port,
+      username: BirthNotification_obj.username,
+      password: BirthNotification_obj.password,
+    };
+    const remoteDir = `/${BirthNotification_obj.remoteDir}`;
+
+    const today = new Date();
+    const folderName = `${today.getFullYear()}${(today.getMonth() + 1).toString().padStart(2, '0')}${today.getDate().toString().padStart(2, '0')}`;
+    const localDir = `./${BirthNotification_obj.localDir}/${folderName}`;
+
+    try {
+      // 確保本機目錄存在
+      if (!fs.existsSync(localDir)) {
+        fs.mkdirSync(localDir, { recursive: true });
+      }
+
+      await sftp.connect(config);
+
+      // 取得遠端目錄檔案清單
+      const fileList = await sftp.list(remoteDir);
+
+      // 取得今天的起訖時間
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const startTimestamp = today.getTime() / 1000; // 秒
+      const endTimestamp = startTimestamp + 86400;   // 秒
+
+      const downloadedFiles: string[] = [];
+
+      for (const file of fileList) {
+        // file.modifyTime 單位為秒
+        if (file.modifyTime >= startTimestamp && file.modifyTime < endTimestamp) {
+          const remotePath = `${remoteDir}/${file.name}`;
+          const localPath = `${localDir}/${file.name}`;
+          await sftp.fastGet(remotePath, localPath);
+          downloadedFiles.push(file.name);
+          console.log(`已下載: ${file.name}`);
+        }
+      }
+
+      // 讀取檔案並且寫入到DB
+      for (const file of downloadedFiles.filter(f => f.endsWith('.json'))) {
+        const filePath = path.join(localDir, file);
+        // 讀取 JSON 檔案
+        const fileContent = fs.readFileSync(filePath, 'utf8');
+        let rows: any[] = [];
+        try {
+          const temps = JSON.parse(fileContent);
+          rows = temps.data;
+        } catch (err) {
+          console.error(`解析 JSON 檔案失敗: ${filePath}`, err);
+          continue;
+        }
+
+        const parseDate = (val: any) => {
+          if (!val) return null;
+          if (val instanceof Date) return val;
+          // 支援 "2025-06-22" 或 "06/22/2025 04:44:39"
+          const d = new Date(val);
+          return isNaN(d.getTime()) ? null : d;
+        };
+
+        for (const row of rows) {
+          await this.BirthNotificationRepository.save({
+            BUCODE: row['BUCODE'],
+            NBBIRTHPLACE: row['NBBIRTHPLACE'],
+            NBBIRTHADDRNAME: row['NBBIRTHADDRNAME'],
+            NBHOSTID: row['NBHOSTID'],
+            HOSTNAME: row['HOSTNAME'],
+            NBADDRNAME: row['NBADDRNAME'],
+            NBLIVENAME: row['NBLIVENAME'],
+            NBMOLITEL: row['NBMOLITEL'],
+            NBHOMETEL: row['NBHOMETEL'],
+            NBMOTHERNAME: row['NBMOTHERNAME'],
+            NBMID: row['NBMID'],
+            NBFAID: row['NBFAID'],
+            NBBIRTHDAY: parseDate(row['NBBIRTHDAY']),
+            NBSEX: row['NBSEX'],
+            NBTI: row['NBTI'],
+            NBTI_SU: row['NBTI_SU'],
+          });
+        }
+      }
+
+    } catch (err) {
+      console.error('SFTP 抓檔與更新失敗:', err);
+    } finally {
+      sftp.end();
+    }
   }
   //#endregion
 }

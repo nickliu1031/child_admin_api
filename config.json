@@ -67,6 +67,15 @@
       "password": "tK7!O3Tmh!J4",
       "remoteDir": "transport",
       "localDir": "LBWInfant_files"
+    },
+    "BirthNotification": {
+      "start": false,
+      "host": "203.65.96.135",
+      "port": 22,
+      "username": "BirthNotification",
+      "password": "VZguj9Svr9GILiq",
+      "remoteDir": "transport",
+      "localDir": "BirthNotification_files"
     }
   }
 }

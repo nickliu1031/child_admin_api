@@ -20,10 +20,11 @@ import { QSCourseELearningSection } from '../credit/QS_CourseELearningSection.en
 import { QSLearningRecord } from '../credit/QS_LearningRecord.entity';
 import { QSLearningScore } from '../credit/QS_LearningScore.entity';
 import { LBWInfant } from '../LBWInfant/LBWInfant.entity';
+import { BirthNotification } from '../BirthNotification/BirthNotification.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, PriorityList, Account, QSCourseELearning, QSCourseELearningSection, QSLearningRecord, QSLearningScore, LBWInfant]),
+    TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, PriorityList, Account, QSCourseELearning, QSCourseELearningSection, QSLearningRecord, QSLearningScore, LBWInfant, BirthNotification]),
     TypeOrmModule.forFeature([FormsHead, Child, MedicalInstitution], 'oldConnection'),
     VerificationModule,
     ScheduleModule.forRoot(), // 啟用排程模組
