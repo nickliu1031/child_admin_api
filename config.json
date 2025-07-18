@@ -69,7 +69,7 @@
       "localDir": "LBWInfant_files"
     },
     "BirthNotification": {
-      "start": true,
+      "start": false,
       "host": "203.65.96.135",
       "port": 22,
       "username": "BirthNotification",
