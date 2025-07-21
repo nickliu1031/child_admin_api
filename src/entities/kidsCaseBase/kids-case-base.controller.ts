@@ -1,7 +1,5 @@
 import { Controller, Post, Body } from '@nestjs/common';
-// import { Controller } from '@nestjs/common';
 import { KidsCaseBaseService } from './kids-case-base.service';
-// import { KidsCaseBase } from './kids-case-base.entity';
 
 @Controller('kids-case-base')
 export class KidsCaseBaseController {
@@ -24,6 +22,19 @@ export class KidsCaseBaseController {
   async searchCaseData(@Body() searchParams: any): Promise<boolean> {
     return this.kidsCaseBaseService.searchCaseData(searchParams);
   }
+
+  @Post('deleteCaseData')
+  async deleteCaseData(@Body() body: { CaseID: string }): Promise<boolean> {
+    const { CaseID } = body;
+    return await this.kidsCaseBaseService.deleteCaseData(CaseID);
+  }
+
+  @Post('getDocjobList')
+  async getDocjobList(@Body() body: { birthDay: string }): Promise<any[]> {
+    const { birthDay } = body;
+    return await this.kidsCaseBaseService.getDocjobList(birthDay);
+  }
+
 
   // 訪視表
   @Post('getVisitForm')
@@ -50,4 +61,28 @@ export class KidsCaseBaseController {
     return await this.kidsCaseBaseService.deleteVisitForm(CaseID, VisitID);
   }
 
+  // 個案通報轉介單
+  @Post('getReferralForm')
+  async getReferralForm(@Body() searchParams: any): Promise<any[]> {
+    const data = await this.kidsCaseBaseService.getReferralForm(searchParams);
+    return data
+  }
+
+  @Post('updateReferralForm')
+  async updateReferralForm(@Body() dataList: any): Promise<boolean> {
+    const result = await this.kidsCaseBaseService.updateReferralForm(dataList);
+    return result
+  }
+
+  @Post('getReferralList')
+  async getReferralList(@Body() searchParams: any): Promise<any[]> {
+    const data = await this.kidsCaseBaseService.getReferralList(searchParams);
+    return data
+  }
+
+  @Post('deleteReferralForm')
+  async deleteReferralForm(@Body() body: { CaseID: string; ReferralID: string }): Promise<boolean> {
+    const { CaseID, ReferralID } = body;
+    return await this.kidsCaseBaseService.deleteReferralForm(CaseID, ReferralID);
+  }
 }

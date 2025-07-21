@@ -1,0 +1,144 @@
+{
+  "templateId": "referral_form",
+  "title": "個案通報轉介單",
+  "referral_items": [
+    {
+      "title": [
+        {
+          "text": "牙齒塗氟",
+          "checkbox": false,
+          "input": false,
+          "show": true
+        }
+      ],
+      "contain": [
+        {
+          "text": "轉介至牙科院所，診所/醫院名稱：",
+          "checkbox": false,
+          "input": true,
+          "answer": ""
+        }
+      ],
+      "date": [
+        ""
+      ],
+      "remark": ""
+    },
+    {
+      "title": [
+        {
+          "text": "新生兒延長性黃疸",
+          "checkbox": false,
+          "input": false,
+          "show": true
+        },
+        {
+          "text": "出生後6個月停止追蹤",
+          "checkbox": true,
+          "input": false,
+          "checked": false
+        }
+      ],
+      "contain": [
+        {
+          "text": "轉介至：",
+          "checkbox": false,
+          "input": false
+        },
+        {
+          "text": "檢測之醫事檢驗所，名稱：",
+          "checkbox": true,
+          "input": true,
+          "checked": false,
+          "answer": ""
+        },
+        {
+          "text": "檢測之醫療院所或兒童胃腸肝膽科門診，院所/院所名稱：",
+          "checkbox": true,
+          "input": true,
+          "checked": false,
+          "answer": ""
+        },
+        {
+          "text": "自行檢測：",
+          "checkbox": true,
+          "input": true,
+          "checked": false,
+          "answer": ""
+        },
+        {
+          "text": "直接膽紅素(D-bil)：",
+          "checkbox": false,
+          "input": true,
+          "answer": ""
+        },
+        {
+          "text": "直接(D-bil)/總膽紅素(T-bil)比值：",
+          "checkbox": false,
+          "input": true,
+          "answer": ""
+        }
+      ],
+      "date": [
+        ""
+      ],
+      "remark": ""
+    },
+    {
+      "title": [
+        {
+          "text": "疑似發展遲緩",
+          "show": true
+        }
+      ],
+      "contain": [
+        {
+          "text": "通報至 【發展遲緩兒童通報暨個案管理服務網】",
+          "link": "https://system.sfaa.gov.tw/cecm/",
+          "checkbox": false,
+          "input": false
+        }
+      ],
+      "date": [
+        ""
+      ],
+      "remark": ""
+    },
+    {
+      "title": [
+        {
+          "text": "疑似脆弱家庭或無法聯繫",
+          "checkbox": true,
+          "input": false,
+          "checked": false,
+          "show": true
+        },
+        {
+          "text": "疑似不當對待、疏忽",
+          "checkbox": true,
+          "input": false,
+          "checked": false,
+          "show": true
+        }
+      ],
+      "contain": [
+        {
+          "text": "通報至 【社會安全網-關懷e起來】",
+          "link": "https://ecare.mohw.gov.tw/",
+          "checkbox": false,
+          "input": false
+        },
+        {
+          "text": "案件編號：",
+          "checkbox": false,
+          "input": true,
+          "answer": ""
+        }
+      ],
+      "date": [
+        ""
+      ],
+      "remark": ""
+    }
+  ]
+}

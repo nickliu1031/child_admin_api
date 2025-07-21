@@ -72,6 +72,7 @@ import { Child } from './entities/old_db/entity/child.entity';
 import { MedicalInstitution } from './entities/old_db/entity/medicalinstitution.entity';
 import { PageAccess } from './entities/PageAccess/PageAccess.entity';
 import { ApiAccess } from './entities/ApiAccess/ApiAccess.entity';
+import { DoctorJobRules } from './entities/kidsCaseBase/doctorJobRules.entity'
 
 import { QSCourseELearning } from './entities/credit/QS_CourseELearning.entity';
 import { QSCourseELearningSection } from './entities/credit/QS_CourseELearningSection.entity';
@@ -171,7 +172,8 @@ export class AppModule {
                 QSLearningScore,
                 Video,
                 LBWInfant,
-                BirthNotification
+                BirthNotification,
+                DoctorJobRules
               ],
               synchronize: false, // 請根據需求設定為 true 或 false
               logging: (process.env.NODE_ENV === 'debug') ? true : false, //除錯時 可以轉出sql
