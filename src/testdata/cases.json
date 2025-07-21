@@ -46,7 +46,7 @@
     "CreateDT": "2025-07-21T12:43:37.109Z",
     "CreateUserID": 357,
     "ModifyUserName": "張魁文",
-    "ModifyDT": "2025-07-21T13:28:17.088Z",
+    "ModifyDT": "2025-07-21T13:45:24.973Z",
     "ModifyUserID": 357,
     "CaseID": "2",
     "AcceptHospCode": "1101010012",
@@ -54,8 +54,8 @@
     "AcceptDocAccount": "M021335",
     "AcceptDocName": "張魁文",
     "AcceptHospCityCode": "01",
-    "CaseEndDate": "2025-07-21",
-    "CaseEndReason": "2",
+    "CaseEndDate": "",
+    "CaseEndReason": "",
     "CaseEndSummary": ""
   },
   {
