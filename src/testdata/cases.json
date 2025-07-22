@@ -102,7 +102,7 @@
     "CreateDT": "2025-07-21T12:43:08.347Z",
     "CreateUserID": 388,
     "ModifyUserName": "系統管理員",
-    "ModifyDT": "2025-07-21T14:09:28.742Z",
+    "ModifyDT": "2025-07-21T14:20:37.229Z",
     "ModifyUserID": 2483,
     "CaseID": "3",
     "AcceptHospCode": "1501010010",
@@ -110,8 +110,9 @@
     "AcceptDocAccount": "M031800",
     "AcceptDocName": "毛心潔",
     "AcceptHospCityCode": "01",
-    "CaseEndDate": "2025-07-21",
-    "CaseEndReason": "2"
+    "CaseEndDate": "",
+    "CaseEndReason": "",
+    "CaseEndSummary": ""
   },
   {
     "KidsName": "田小妹",
@@ -160,7 +161,7 @@
     "CreateDT": "2025-07-21T12:43:43.429Z",
     "CreateUserID": 357,
     "ModifyUserName": "系統管理員",
-    "ModifyDT": "2025-07-21T14:09:38.746Z",
+    "ModifyDT": "2025-07-21T14:20:41.600Z",
     "ModifyUserID": 2483,
     "AcceptHospCode": "1101010012",
     "AcceptHospsName": "長庚醫療財團法人台北長庚紀念醫院",

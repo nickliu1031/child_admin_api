@@ -5,7 +5,7 @@ import { KidsCaseBaseService } from './kids-case-base.service';
 export class KidsCaseBaseController {
   constructor(private readonly kidsCaseBaseService: KidsCaseBaseService) { }
 
-  // 幼兒個案
+  //#region 幼兒個案
   @Post('checkCaseReceived')
   async checkCaseReceived(@Body() searchParams: any): Promise<boolean> {
     const result = await this.kidsCaseBaseService.checkCaseReceived(searchParams);
@@ -34,9 +34,10 @@ export class KidsCaseBaseController {
     const { birthDay } = body;
     return await this.kidsCaseBaseService.getDocjobList(birthDay);
   }
+  //#endregion
 
 
-  // 訪視表
+  //#region 訪視表
   @Post('getVisitForm')
   async getVisitForm(@Body() searchParams: any): Promise<any[]> {
     const data = await this.kidsCaseBaseService.getVisitForm(searchParams);
@@ -60,8 +61,9 @@ export class KidsCaseBaseController {
     const { CaseID, VisitID } = body;
     return await this.kidsCaseBaseService.deleteVisitForm(CaseID, VisitID);
   }
+  //#endregion
 
-  // 個案通報轉介單
+  //#region 個案通報轉介單
   @Post('getReferralForm')
   async getReferralForm(@Body() searchParams: any): Promise<any[]> {
     const data = await this.kidsCaseBaseService.getReferralForm(searchParams);
@@ -85,4 +87,31 @@ export class KidsCaseBaseController {
     const { CaseID, ReferralID } = body;
     return await this.kidsCaseBaseService.deleteReferralForm(CaseID, ReferralID);
   }
+  //#endregion
+
+  //#region 訪視表
+  @Post('getMgmtForm')
+  async getMgmtForm(@Body() searchParams: any): Promise<any[]> {
+    const data = await this.kidsCaseBaseService.getMgmtForm(searchParams);
+    return data
+  }
+
+  @Post('getMgmtList')
+  async getMgmtList(@Body() searchParams: any): Promise<any[]> {
+    const data = await this.kidsCaseBaseService.getMgmtList(searchParams);
+    return data
+  }
+
+  @Post('updateMgmtForm')
+  async updateMgmtForm(@Body() dataList: any): Promise<boolean> {
+    const result = await this.kidsCaseBaseService.updateMgmtForm(dataList);
+    return result
+  }
+
+  @Post('deleteMgmtForm')
+  async deleteMgmtForm(@Body() body: { CaseID: string; MgmtID: string }): Promise<boolean> {
+    const { CaseID, MgmtID } = body;
+    return await this.kidsCaseBaseService.deleteMgmtForm(CaseID, MgmtID);
+  }
+  //#endregion
 }

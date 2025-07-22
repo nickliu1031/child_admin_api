@@ -1,0 +1,106 @@
+[
+  {
+    "CaseID": "3",
+    "mgmt_form": [
+      {
+        "MgmtID": "1",
+        "templateId": "mgmt_form",
+        "title": "個案管理紀錄",
+        "mgmt_items": [
+          {
+            "title": "管理方式(可複選)",
+            "contain": [
+              {
+                "text": "門診",
+                "checkbox": true,
+                "input": false,
+                "isremark": false,
+                "isdate": false,
+                "answer": "",
+                "remark": "",
+                "date": "",
+                "checked": true
+              },
+              {
+                "text": "電話",
+                "checkbox": true,
+                "input": false,
+                "isremark": false,
+                "isdate": false,
+                "answer": "",
+                "remark": "",
+                "date": "",
+                "checked": true
+              },
+              {
+                "text": "簡訊",
+                "checkbox": true,
+                "input": false,
+                "isremark": false,
+                "isdate": false,
+                "answer": "",
+                "remark": "",
+                "date": "",
+                "checked": true
+              },
+              {
+                "text": "多媒體",
+                "checkbox": true,
+                "input": false,
+                "isremark": false,
+                "isdate": false,
+                "answer": "",
+                "remark": "",
+                "date": "",
+                "checked": true
+              },
+              {
+                "text": "其他：",
+                "checkbox": true,
+                "input": true,
+                "isremark": false,
+                "isdate": false,
+                "answer": "test",
+                "remark": "",
+                "date": "",
+                "checked": false
+              }
+            ]
+          },
+          {
+            "title": "管理日期",
+            "contain": [
+              {
+                "text": "",
+                "checkbox": false,
+                "input": false,
+                "isremark": false,
+                "isdate": true,
+                "answer": "",
+                "remark": "",
+                "date": "2025-07-22",
+                "checked": false
+              }
+            ]
+          },
+          {
+            "title": "備註",
+            "contain": [
+              {
+                "text": "",
+                "checkbox": false,
+                "input": false,
+                "isremark": true,
+                "isdate": false,
+                "answer": "",
+                "remark": "good",
+                "date": "",
+                "checked": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
