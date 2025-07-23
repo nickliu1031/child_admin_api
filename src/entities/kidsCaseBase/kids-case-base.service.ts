@@ -113,13 +113,17 @@ export class KidsCaseBaseService {
     const caseList = JSON.parse(fileData);
 
     const inputBirthDay = searchParams.BirthDay ? dayjs(searchParams.BirthDay).format('YYYY-MM-DD') : null;
-    const appStart = searchParams.application_sdate ? dayjs(searchParams.application_sdate).startOf('day') : null;
-    const appEnd = searchParams.application_edate ? dayjs(searchParams.application_edate).endOf('day') : null;
+    const getCaseStart = searchParams.getCase_sdate ? dayjs(searchParams.getCase_sdate).startOf('day') : null;
+    const getCaseEnd = searchParams.getCase_edate ? dayjs(searchParams.getCase_edate).endOf('day') : null;
     const inputIdno = searchParams.ChildIdno ?? null;
     const inputCaseID = searchParams.CaseID ?? null;
     const inputAccount = searchParams.AcceptDocAccount ?? null;
     const inputHospCode = searchParams.AcceptHostpCityCode ?? null;
     const inputHospCity = searchParams.AcceptHospCode ?? null;
+    let inputCaseType = searchParams.CaseType ?? null;
+    if (Array.isArray(inputCaseType) && inputCaseType.length === 0) {
+      inputCaseType = null;
+    }
 
     // ✅ 全部條件都空值時，直接回傳所有資料
     const isEmptySearch = Object.values(searchParams).every(value => {
@@ -160,6 +164,19 @@ export class KidsCaseBaseService {
         return false;
       }
 
+      // 收案類型
+      if (inputCaseType) {
+        if (Array.isArray(inputCaseType)) {
+          if (!inputCaseType.includes(caseItem.CaseType)) {
+            return false;
+          }
+        } else {
+          if (caseItem.CaseType !== inputCaseType) {
+            return false;
+          }
+        }
+      }
+
       // 出生日期比對
       if (inputBirthDay) {
         const caseBirthDay = dayjs(caseItem.BirthDay).format('YYYY-MM-DD');
@@ -169,13 +186,21 @@ export class KidsCaseBaseService {
       }
 
       // getCaseDate 區間比對
-      if (appStart && appEnd) {
-        const caseDate = dayjs(caseItem.getCaseDate);
+      const caseDate = dayjs(caseItem.getCaseDate);
+      if (getCaseStart && getCaseEnd) {
         if (
           !caseDate.isValid() ||
-          caseDate.isBefore(appStart) ||
-          caseDate.isAfter(appEnd)
+          caseDate.isBefore(getCaseStart) ||
+          caseDate.isAfter(getCaseEnd)
         ) {
+          return false;
+        }
+      } else if (getCaseStart) {
+        if (!caseDate.isValid() || caseDate.isBefore(getCaseStart)) {
+          return false;
+        }
+      } else if (getCaseEnd) {
+        if (!caseDate.isValid() || caseDate.isAfter(getCaseEnd)) {
           return false;
         }
       }
@@ -455,7 +480,8 @@ export class KidsCaseBaseService {
 
       const newReferralData: any = {
         ReferralID: '',
-        templateId: data.templateId ?? '',
+        templateId: data.templateId,
+        title: data.title,
         referral_items: data.referral_items ?? [],
         note: data.note ?? '',
       };
@@ -592,8 +618,8 @@ export class KidsCaseBaseService {
 
       const newMgmtData: any = {
         MgmtID: '',
-        templateId: data.templateId ?? 'mgmt_form',
-        title: data.title ?? '個案管理紀錄',
+        templateId: data.templateId,
+        title: data.title,
         mgmt_items: data.mgmt_items
       };
 
@@ -634,8 +660,8 @@ export class KidsCaseBaseService {
     let caseList: any[] = [];
 
     // 讀取現有資料
-    if (fs.existsSync(this.visitformPath)) {
-      const fileData = fs.readFileSync(this.visitformPath, 'utf8');
+    if (fs.existsSync(this.mgmtFormPath)) {
+      const fileData = fs.readFileSync(this.mgmtFormPath, 'utf8');
       caseList = fileData.trim().length > 0 ? JSON.parse(fileData) : [];
     }
 
@@ -647,34 +673,32 @@ export class KidsCaseBaseService {
     }
 
     // 若該個案沒有訪視表單，直接返回
-    const visitFormArray = caseList[caseIndex].visitForm;
-    if (!Array.isArray(visitFormArray)) {
-      console.warn(`CaseID: ${CaseID} 沒有 visitForm`);
+    const FormArray = caseList[caseIndex].mgmt_form;
+    if (!Array.isArray(FormArray)) {
+      console.warn(`CaseID: ${CaseID} 沒有 mgmt_form`);
       return false;
     }
 
-    // 找出指定 VisitID 的索引
-    const visitIndex = visitFormArray.findIndex(v => v.VisitID === MgmtID);
-    if (visitIndex === -1) {
-      console.warn(`找不到 VisitID: ${MgmtID} 對應於 CaseID: ${CaseID}`);
+    // 找出指定 MgmtID 的索引
+    const mgmtIndex = FormArray.findIndex(v => v.MgmtID === MgmtID);
+    if (mgmtIndex === -1) {
+      console.warn(`找不到 MgmtID: ${MgmtID} 對應於 CaseID: ${CaseID}`);
       return false;
     }
 
     // 執行刪除
-    visitFormArray.splice(visitIndex, 1);
+    FormArray.splice(mgmtIndex, 1);
 
-    // 如果該個案已無任何 visitForm，可視情況是否也要從 caseList 中移除整筆
-    if (visitFormArray.length === 0) {
+    // 如果該個案已無任何 mgmt_form，可視情況是否也要從 caseList 中移除整筆
+    if (FormArray.length === 0) {
       caseList.splice(caseIndex, 1);
     }
 
     // 寫回檔案
-    fs.writeFileSync(this.visitformPath, JSON.stringify(caseList, null, 2), 'utf8');
+    fs.writeFileSync(this.mgmtFormPath, JSON.stringify(caseList, null, 2), 'utf8');
 
-    console.log(`✅ 成功刪除 CaseID: ${CaseID} 中的 VisitID: ${MgmtID}`);
+    console.log(`✅ 成功刪除 CaseID: ${CaseID} 中的 MgmtID: ${MgmtID}`);
     return true;
   }
   //#endregion
-
-
 }

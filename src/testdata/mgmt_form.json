@@ -4,8 +4,6 @@
     "mgmt_form": [
       {
         "MgmtID": "1",
-        "templateId": "mgmt_form",
-        "title": "個案管理紀錄",
         "mgmt_items": [
           {
             "title": "管理方式(可複選)",
@@ -41,7 +39,7 @@
                 "answer": "",
                 "remark": "",
                 "date": "",
-                "checked": true
+                "checked": false
               },
               {
                 "text": "多媒體",
@@ -52,7 +50,7 @@
                 "answer": "",
                 "remark": "",
                 "date": "",
-                "checked": true
+                "checked": false
               },
               {
                 "text": "其他：",
@@ -60,7 +58,7 @@
                 "input": true,
                 "isremark": false,
                 "isdate": false,
-                "answer": "test",
+                "answer": "",
                 "remark": "",
                 "date": "",
                 "checked": false
@@ -93,7 +91,7 @@
                 "isremark": true,
                 "isdate": false,
                 "answer": "",
-                "remark": "good",
+                "remark": "77777",
                 "date": "",
                 "checked": false
               }

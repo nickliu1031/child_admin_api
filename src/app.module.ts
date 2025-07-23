@@ -31,6 +31,7 @@ import { BirthNotificationModule } from './entities/BirthNotification/BirthNotif
 
 //controller
 import { ProxyController } from './proxy.controller';
+import { FileUploadController } from './entities/fileUpload/fileUpload.controller';
 
 //service
 import { VerificationService } from './entities/verification/verification.service';
@@ -213,6 +214,7 @@ export class AppModule {
       ],
       controllers: [
         ProxyController,
+        FileUploadController,
       ],
       providers: [
         OldDbService,
