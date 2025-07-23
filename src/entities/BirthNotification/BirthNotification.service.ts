@@ -12,26 +12,57 @@ export class BirthNotificationService {
   }
 
   async data_get_BirthNotification(data: any): Promise<any> {
+    const query1 = this.BirthNotificationRepository.createQueryBuilder('bn')
+      .leftJoin(
+        'ApplyJoinContact',
+        'ajc',
+        'bn.NBMID = ajc.MomIdno AND bn.NBBIRTHDAY = ajc.KidsBD AND bn.NBTI_SU = ajc.parity_num + 1'
+      )
+      .leftJoin(
+        'PRIORITY_LIST',
+        'pl',
+        'ajc.Sno = pl.APPLY_JOIN_CONTACT_ID'
+      )
+      .leftJoin(
+        'CASE_ACCEPT_LIST',
+        'cal',
+        'pl.PRIORITY_LIST_ID = cal.PRIORITY_LIST_ID'
+      )
+      .leftJoin(
+        'CODE_DTL',
+        'cd',
+        'cd.code_id = :code_id and cd.code_no = cal.STATUS', {
+        code_id: 'CASE_ACCEPT_LIST_STATUS'
+      }
+      )
+      .select([
+        'bn',
+        'ajc',
+        'pl',
+        'cal',
+        'cd' 
+      ])
+      .orderBy('ajc.sno', 'ASC')
+      .addOrderBy('pl.SEQ', 'ASC');
 
-    const query = this.BirthNotificationRepository.createQueryBuilder('bn');
-
+    // 將原本 query 的 where 條件搬到 query1
     if (data.BirthDay1 && data.BirthDay2) {
-      query.andWhere('bn.NBBIRTHDAY BETWEEN :start AND :end', {
+      query1.andWhere('bn.NBBIRTHDAY BETWEEN :start AND :end', {
         start: data.BirthDay1,
         end: data.BirthDay2,
       });
     } else if (data.BirthDay1) {
-      query.andWhere('bn.NBBIRTHDAY >= :start', { start: data.BirthDay1 });
+      query1.andWhere('bn.NBBIRTHDAY >= :start', { start: data.BirthDay1 });
     } else if (data.BirthDay2) {
-      query.andWhere('bn.NBBIRTHDAY <= :end', { end: data.BirthDay2 });
+      query1.andWhere('bn.NBBIRTHDAY <= :end', { end: data.BirthDay2 });
     }
 
     if (data.NBBIRTHADDRNAME) {
-      query.andWhere('bn.NBBIRTHADDRNAME = :NBBIRTHADDRNAME', { NBBIRTHADDRNAME: data.NBBIRTHADDRNAME });
+      query1.andWhere('bn.NBBIRTHADDRNAME = :NBBIRTHADDRNAME', { NBBIRTHADDRNAME: data.NBBIRTHADDRNAME });
     }
 
     if (data.HOSTNAME) {
-      query.andWhere(
+      query1.andWhere(
         '(bn.HOSTNAME LIKE :HOSTNAME OR bn.NBHOSTID LIKE :HOSTNAME)',
         {
           HOSTNAME: data.HOSTNAME ? `%${data.HOSTNAME}%` : ''
@@ -39,6 +70,33 @@ export class BirthNotificationService {
       );
     }
 
-    return await query.getMany();
+    const raw = await query1.getRawMany();
+    const noApply = raw.filter(item => (!item.ajc_Sno)); // 找出沒有申請單
+    const haveApply = raw.filter(item => (item.ajc_Sno)); // 找出有申請單
+
+    // 依 ajc_Sno 分組，取最後一筆 status_other 不為 null 的資料，否則往前找直到第一筆
+    const grouped = haveApply.reduce((acc, item) => {
+      const sno = item.ajc_Sno;
+      if (!acc[sno]) acc[sno] = [];
+      acc[sno].push(item);
+      return acc;
+    }, {} as Record<string, any[]>);
+
+    let result: any[] = [];
+    (Object.values(grouped) as any[][]).forEach(group => {
+      for (let i = group.length - 1; i >= 0; i--) {
+        if (group[i].cal_STATUS_OTHER != null) {
+          result.push(group[i]);
+          break;
+        }
+        if (i === 0) {
+          result.push(group[0]);
+        }
+      }
+    });
+
+    result = [...result, ...noApply];
+
+    return result;
   }
 }
