@@ -112,6 +112,9 @@ export class KidsCaseBaseService {
     const appEnd = searchParams.application_edate ? dayjs(searchParams.application_edate).endOf('day') : null;
     const inputIdno = searchParams.ChildIdno ?? null;
     const inputCaseID = searchParams.CaseID ?? null;
+    const inputAccount = searchParams.AcceptDocAccount ?? null;
+    const inputHospCode = searchParams.AcceptHostpCityCode ?? null;
+    const inputHospCity = searchParams.AcceptHospCode ?? null;
 
     // ✅ 全部條件都空值時，直接回傳所有資料
     const isEmptySearch = Object.values(searchParams).every(value => {
@@ -127,6 +130,21 @@ export class KidsCaseBaseService {
 
     // ✅ 否則進行篩選比對
     const matchedCases = caseList.filter((caseItem: any) => {
+      // AcceptDocAccount 比對
+      if (inputAccount && caseItem.AcceptDocAccount !== inputAccount) {
+        return false;
+      }
+
+      // AcceptHostpCityCode 比對
+      if (inputHospCode && caseItem.AcceptHostpCityCode !== inputHospCode) {
+        return false;
+      }
+
+      // AcceptHospCode 比對
+      if (inputHospCity && caseItem.AcceptHospCode !== inputHospCity) {
+        return false;
+      }
+
       // CaseID比對
       if (inputCaseID && caseItem.CaseID !== inputCaseID) {
         return false;
@@ -217,6 +235,7 @@ export class KidsCaseBaseService {
         range: rule.AgeRange
       }));
   }
+  
 
   //#endregion
 
