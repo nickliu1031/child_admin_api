@@ -14,6 +14,17 @@ export class BirthNotificationService {
   async data_get_BirthNotification(data: any): Promise<any> {
     const query1 = this.BirthNotificationRepository.createQueryBuilder('bn')
       .leftJoin(
+        'LBWInfant',
+        'lbw',
+        `bn.NBMID = lbw.Caregiver_ID_1
+        AND bn.NBBIRTHDAY = lbw.NBBirth
+        AND (
+        (bn.NBTI_SU = '1' AND lbw.P3_Pp8 IN ('1', '2', '4')) OR
+        (bn.NBTI_SU = '2' AND lbw.P3_Pp8 IN ('3', '5')) OR
+        (bn.NBTI_SU = '3' AND lbw.P3_Pp8 IN ('6'))
+      )`
+      )
+      .leftJoin(
         'ApplyJoinContact',
         'ajc',
         'bn.NBMID = ajc.MomIdno AND bn.NBBIRTHDAY = ajc.KidsBD AND bn.NBTI_SU = ajc.parity_num + 1'
@@ -37,10 +48,11 @@ export class BirthNotificationService {
       )
       .select([
         'bn',
+        'lbw',
         'ajc',
         'pl',
         'cal',
-        'cd' 
+        'cd'
       ])
       .orderBy('ajc.sno', 'ASC')
       .addOrderBy('pl.SEQ', 'ASC');
@@ -69,6 +81,14 @@ export class BirthNotificationService {
         }
       );
     }
+
+    // 根據 data.lbw 的值調整查詢條件
+    if (data.lbw === '0') {
+      query1.andWhere('lbw.CaseSno IS NULL');
+    } else if (data.lbw === '1') {
+      query1.andWhere('lbw.CaseSno IS NOT NULL');
+    }
+
 
     const raw = await query1.getRawMany();
     const noApply = raw.filter(item => (!item.ajc_Sno)); // 找出沒有申請單
