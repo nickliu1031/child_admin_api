@@ -4,7 +4,6 @@
     "referralForm": [
       {
         "ReferralID": "3",
-        "templateId": "referral_form",
         "referral_items": [
           {
             "title": [
@@ -18,7 +17,7 @@
             ],
             "remark": "eeee",
             "date": [
-              "2025-07-13"
+              "2024-07-13"
             ],
             "contain": [
               {
@@ -44,12 +43,13 @@
                 "text": "出生後6個月停止追蹤",
                 "checkbox": true,
                 "input": false,
-                "checked": false
+                "checked": false,
+                "show": null
               }
             ],
             "remark": "rrrr",
             "date": [
-              "2025-07-14"
+              "2024-07-14"
             ],
             "contain": [
               {
@@ -114,7 +114,7 @@
             ],
             "remark": "tttt",
             "date": [
-              "2025-07-15"
+              "2024-07-15"
             ],
             "contain": [
               {
@@ -146,7 +146,7 @@
             ],
             "remark": "yyyy",
             "date": [
-              "2025-07-16"
+              "2024-07-16"
             ],
             "contain": [
               {
@@ -163,6 +163,174 @@
                 "input": true,
                 "link": null,
                 "answer": "ggggg",
+                "checked": null
+              }
+            ]
+          }
+        ],
+        "note": ""
+      },
+      {
+        "ReferralID": "8",
+        "referral_items": [
+          {
+            "title": [
+              {
+                "text": "牙齒塗氟",
+                "checkbox": false,
+                "input": false,
+                "checked": null,
+                "show": true
+              }
+            ],
+            "remark": "555555",
+            "date": [
+              "2025-01-24"
+            ],
+            "contain": [
+              {
+                "text": "轉介至牙科院所，診所/醫院名稱：",
+                "checkbox": false,
+                "input": true,
+                "link": null,
+                "answer": "5555",
+                "checked": null
+              }
+            ]
+          },
+          {
+            "title": [
+              {
+                "text": "新生兒延長性黃疸",
+                "checkbox": false,
+                "input": false,
+                "checked": null,
+                "show": true
+              },
+              {
+                "text": "出生後6個月停止追蹤",
+                "checkbox": true,
+                "input": false,
+                "checked": false,
+                "show": null
+              }
+            ],
+            "remark": "",
+            "date": [
+              ""
+            ],
+            "contain": [
+              {
+                "text": "轉介至：",
+                "checkbox": false,
+                "input": false,
+                "link": null,
+                "answer": "",
+                "checked": null
+              },
+              {
+                "text": "檢測之醫事檢驗所，名稱：",
+                "checkbox": true,
+                "input": true,
+                "link": null,
+                "answer": "",
+                "checked": false
+              },
+              {
+                "text": "檢測之醫療院所或兒童胃腸肝膽科門診，院所/院所名稱：",
+                "checkbox": true,
+                "input": true,
+                "link": null,
+                "answer": "",
+                "checked": false
+              },
+              {
+                "text": "自行檢測：",
+                "checkbox": true,
+                "input": true,
+                "link": null,
+                "answer": "",
+                "checked": false
+              },
+              {
+                "text": "直接膽紅素(D-bil)：",
+                "checkbox": false,
+                "input": true,
+                "link": null,
+                "answer": "",
+                "checked": null
+              },
+              {
+                "text": "直接(D-bil)/總膽紅素(T-bil)比值：",
+                "checkbox": false,
+                "input": true,
+                "link": null,
+                "answer": "",
+                "checked": null
+              }
+            ]
+          },
+          {
+            "title": [
+              {
+                "text": "疑似發展遲緩",
+                "checkbox": false,
+                "input": false,
+                "checked": null,
+                "show": true
+              }
+            ],
+            "remark": "",
+            "date": [
+              ""
+            ],
+            "contain": [
+              {
+                "text": "通報至 【發展遲緩兒童通報暨個案管理服務網】",
+                "checkbox": false,
+                "input": false,
+                "link": "https://system.sfaa.gov.tw/cecm/",
+                "answer": "",
+                "checked": null
+              }
+            ]
+          },
+          {
+            "title": [
+              {
+                "text": "疑似脆弱家庭或無法聯繫",
+                "checkbox": true,
+                "input": false,
+                "checked": false,
+                "show": true
+              },
+              {
+                "text": "疑似不當對待、疏忽",
+                "checkbox": true,
+                "input": false,
+                "checked": false,
+                "show": true
+              }
+            ],
+            "remark": "",
+            "date": [
+              ""
+            ],
+            "contain": [
+              {
+                "text": "通報至 【社會安全網-關懷e起來】",
+                "checkbox": false,
+                "input": false,
+                "link": "https://ecare.mohw.gov.tw/",
+                "answer": "",
+                "checked": null
+              },
+              {
+                "text": "案件編號：",
+                "checkbox": false,
+                "input": true,
+                "link": null,
+                "answer": "",
                 "checked": null
               }
             ]
@@ -663,6 +831,179 @@
             "remark": "gggg",
             "date": [
               "2025-07-20"
+            ],
+            "contain": [
+              {
+                "text": "通報至 【社會安全網-關懷e起來】",
+                "checkbox": false,
+                "input": false,
+                "link": "https://ecare.mohw.gov.tw/",
+                "answer": "",
+                "checked": null
+              },
+              {
+                "text": "案件編號：",
+                "checkbox": false,
+                "input": true,
+                "link": null,
+                "answer": "",
+                "checked": null
+              }
+            ]
+          }
+        ],
+        "note": ""
+      }
+    ]
+  },
+  {
+    "CaseID": "8",
+    "referralForm": [
+      {
+        "ReferralID": "7",
+        "referral_items": [
+          {
+            "title": [
+              {
+                "text": "牙齒塗氟",
+                "checkbox": false,
+                "input": false,
+                "checked": null,
+                "show": true
+              }
+            ],
+            "remark": "",
+            "date": [
+              ""
+            ],
+            "contain": [
+              {
+                "text": "轉介至牙科院所，診所/醫院名稱：",
+                "checkbox": false,
+                "input": true,
+                "link": null,
+                "answer": "",
+                "checked": null
+              }
+            ]
+          },
+          {
+            "title": [
+              {
+                "text": "新生兒延長性黃疸",
+                "checkbox": false,
+                "input": false,
+                "checked": null,
+                "show": true
+              },
+              {
+                "text": "出生後6個月停止追蹤",
+                "checkbox": true,
+                "input": false,
+                "checked": true,
+                "show": null
+              }
+            ],
+            "remark": "tttt",
+            "date": [
+              "2025-07-24"
+            ],
+            "contain": [
+              {
+                "text": "轉介至：",
+                "checkbox": false,
+                "input": false,
+                "link": null,
+                "answer": "",
+                "checked": null
+              },
+              {
+                "text": "檢測之醫事檢驗所，名稱：",
+                "checkbox": true,
+                "input": true,
+                "link": null,
+                "answer": "ttt",
+                "checked": true
+              },
+              {
+                "text": "檢測之醫療院所或兒童胃腸肝膽科門診，院所/院所名稱：",
+                "checkbox": true,
+                "input": true,
+                "link": null,
+                "answer": "ttt",
+                "checked": true
+              },
+              {
+                "text": "自行檢測：",
+                "checkbox": true,
+                "input": true,
+                "link": null,
+                "answer": "ttt",
+                "checked": true
+              },
+              {
+                "text": "直接膽紅素(D-bil)：",
+                "checkbox": false,
+                "input": true,
+                "link": null,
+                "answer": "ttt",
+                "checked": null
+              },
+              {
+                "text": "直接(D-bil)/總膽紅素(T-bil)比值：",
+                "checkbox": false,
+                "input": true,
+                "link": null,
+                "answer": "tttt",
+                "checked": null
+              }
+            ]
+          },
+          {
+            "title": [
+              {
+                "text": "疑似發展遲緩",
+                "checkbox": false,
+                "input": false,
+                "checked": null,
+                "show": true
+              }
+            ],
+            "remark": "",
+            "date": [
+              ""
+            ],
+            "contain": [
+              {
+                "text": "通報至 【發展遲緩兒童通報暨個案管理服務網】",
+                "checkbox": false,
+                "input": false,
+                "link": "https://system.sfaa.gov.tw/cecm/",
+                "answer": "",
+                "checked": null
+              }
+            ]
+          },
+          {
+            "title": [
+              {
+                "text": "疑似脆弱家庭或無法聯繫",
+                "checkbox": true,
+                "input": false,
+                "checked": false,
+                "show": true
+              },
+              {
+                "text": "疑似不當對待、疏忽",
+                "checkbox": true,
+                "input": false,
+                "checked": false,
+                "show": true
+              }
+            ],
+            "remark": "",
+            "date": [
+              ""
             ],
             "contain": [
               {

@@ -17,6 +17,8 @@ export class KidsCaseBaseService {
   private readonly referralFormPath: string;
   private readonly mgmtTemplatePath: string;
   private readonly mgmtFormPath: string;
+  private readonly healthFormPath: string;
+
 
   constructor(
     @InjectRepository(KidsCaseBase)
@@ -31,6 +33,7 @@ export class KidsCaseBaseService {
     this.referralFormPath = path.join(__dirname, '../../testdata/referral_form.json');
     this.mgmtTemplatePath = path.join(__dirname, '../../testdata/mgmt_template.json');
     this.mgmtFormPath = path.join(__dirname, '../../testdata/mgmt_form.json');
+    this.healthFormPath = path.join(__dirname, '../../testdata/health_form.json');
   }
 
   //#region 幼兒個案
@@ -57,14 +60,21 @@ export class KidsCaseBaseService {
     let maxCaseId = existingIds.length > 0 ? Math.max(...existingIds) : 0;
 
     for (const data of dataList) {
-      // 先找 ChildIdno 一樣的
-      const childIdnoIndex = caseList.findIndex(item => item.ChildIdno === data.ChildIdno);
+      let caseIndex: number;
 
-      if (childIdnoIndex !== -1) {
-        // ChildIdno 一樣，直接蓋掉
-        caseList[childIdnoIndex] = { ...caseList[childIdnoIndex], ...data };
+      // 有 CaseID 才比對覆蓋，否則一律新增
+      if (data.CaseID && data.CaseID !== '') {
+        caseIndex = caseList.findIndex(item => item.CaseID === data.CaseID);
       } else {
-        // 新增資料 → 產生新 CaseID（字串）
+        // 無 CaseID 視為新個案
+        caseIndex = -1;
+      }
+
+      if (caseIndex !== -1) {
+        // 覆蓋
+        caseList[caseIndex] = { ...caseList[caseIndex], ...data };
+      } else {
+        // 新增
         maxCaseId++;
         const newData = { ...data, CaseID: String(maxCaseId) };
         caseList.push(newData);
@@ -112,6 +122,7 @@ export class KidsCaseBaseService {
     const fileData = fs.readFileSync(this.filePath, 'utf8');
     const caseList = JSON.parse(fileData);
 
+    // 前端傳入資料
     const inputBirthDay = searchParams.BirthDay ? dayjs(searchParams.BirthDay).format('YYYY-MM-DD') : null;
     const getCaseStart = searchParams.getCase_sdate ? dayjs(searchParams.getCase_sdate).startOf('day') : null;
     const getCaseEnd = searchParams.getCase_edate ? dayjs(searchParams.getCase_edate).endOf('day') : null;
@@ -120,10 +131,9 @@ export class KidsCaseBaseService {
     const inputAccount = searchParams.AcceptDocAccount ?? null;
     const inputHospCode = searchParams.AcceptHostpCityCode ?? null;
     const inputHospCity = searchParams.AcceptHospCode ?? null;
-    let inputCaseType = searchParams.CaseType ?? null;
-    if (Array.isArray(inputCaseType) && inputCaseType.length === 0) {
-      inputCaseType = null;
-    }
+    const inputcaseTracking = searchParams.caseTracking ?? null;
+    // 前端已改為單選，保證不是陣列
+    const inputCaseType = searchParams.CaseType ?? null;
 
     // ✅ 全部條件都空值時，直接回傳所有資料
     const isEmptySearch = Object.values(searchParams).every(value => {
@@ -164,17 +174,9 @@ export class KidsCaseBaseService {
         return false;
       }
 
-      // 收案類型
-      if (inputCaseType) {
-        if (Array.isArray(inputCaseType)) {
-          if (!inputCaseType.includes(caseItem.CaseType)) {
-            return false;
-          }
-        } else {
-          if (caseItem.CaseType !== inputCaseType) {
-            return false;
-          }
-        }
+      // 收案類型（單選，直接比對）
+      if (inputCaseType && caseItem.CaseType !== inputCaseType) {
+        return false;
       }
 
       // 出生日期比對
@@ -185,7 +187,7 @@ export class KidsCaseBaseService {
         }
       }
 
-      // getCaseDate 區間比對
+      // 收案日期區間比對
       const caseDate = dayjs(caseItem.getCaseDate);
       if (getCaseStart && getCaseEnd) {
         if (
@@ -202,6 +204,184 @@ export class KidsCaseBaseService {
       } else if (getCaseEnd) {
         if (!caseDate.isValid() || caseDate.isAfter(getCaseEnd)) {
           return false;
+        }
+      }
+
+      // 追蹤管理事項（單選，直接比對）
+      if (inputcaseTracking) {
+        switch (inputcaseTracking) {
+          case '1': {
+            // 查詢幼兒超過三歲未結案
+            const birthDay = caseItem.BirthDay ? dayjs(caseItem.BirthDay) : null;
+            const now = dayjs();
+            const age = birthDay ? now.diff(birthDay, 'year', true) : null;
+            if (!(age !== null && age >= 3 && (!caseItem.CaseEndDate || caseItem.CaseEndDate === ''))) {
+              return false;
+            }
+            break;
+          }
+          case '2': {
+            // 收案滿月幼兒身分證仍為空白
+            const birthDay = caseItem.BirthDay ? dayjs(caseItem.BirthDay) : null;
+            const now = dayjs();
+            const ageInMonths = birthDay ? now.diff(birthDay, 'month', true) : null;
+            if (!(ageInMonths !== null && ageInMonths >= 1 && (!caseItem.ChildIdno || caseItem.ChildIdno === ''))) {
+              return false;
+            }
+            break;
+          }
+          case '3': {
+            // 收案滿3個月尚未新增紀錄(個案管理紀錄)
+            const mgmtFormList: any[] = fs.existsSync(this.mgmtFormPath)
+              ? JSON.parse(fs.readFileSync(this.mgmtFormPath, 'utf8'))
+              : [];
+            const hasMgmtRecord = mgmtFormList.some((mgmtItem: any) => mgmtItem.CaseID === caseItem.CaseID);
+            const getCaseDate = caseItem.getCaseDate ? dayjs(caseItem.getCaseDate) : null;
+            const now = dayjs();
+            const isOver3Months = getCaseDate && now.diff(getCaseDate, 'month', true) >= 3;
+            if (!(isOver3Months && !hasMgmtRecord)) {
+              return false;
+            }
+            break;
+          }
+          case '4': {
+            // 距離上次紀錄已超過3個月(個案管理紀錄)
+            const mgmtFormList: any[] = fs.existsSync(this.mgmtFormPath)
+              ? JSON.parse(fs.readFileSync(this.mgmtFormPath, 'utf8'))
+              : [];
+            const mgmtCase = mgmtFormList.find((mgmtItem: any) => mgmtItem.CaseID === caseItem.CaseID);
+            if (mgmtCase && Array.isArray(mgmtCase.mgmt_form) && mgmtCase.mgmt_form.length > 0) {
+              // 找出所有管理日期
+              const mgmtDates = mgmtCase.mgmt_form
+                .map((form: any) => {
+                  if (Array.isArray(form.mgmt_items)) {
+                    const dateItem = form.mgmt_items.find((item: any) => item.title === '管理日期');
+                    if (dateItem && Array.isArray(dateItem.contain) && dateItem.contain.length > 0) {
+                      const dateStr = dateItem.contain[0].date;
+                      return dateStr ? dayjs(dateStr) : null;
+                    }
+                  }
+                  return null;
+                })
+                .filter((d: any) => d && d.isValid());
+              if (mgmtDates.length > 0) {
+                const latestMgmtDate = mgmtDates.reduce((a: any, b: any) => (a.isAfter(b) ? a : b));
+                const now = dayjs();
+                if (now.diff(latestMgmtDate, 'month', true) <= 3) {
+                  return false;
+                }
+              } else {
+                // 沒有管理日期視為沒有紀錄，不算超過3個月
+                return false;
+              }
+            } else {
+              // 沒有任何管理紀錄，不算超過3個月
+              return false;
+            }
+            break;
+          }
+          case '5': {
+            // 年齡已滿6個月尚未轉介(牙齒塗氟)
+            const birthDay = caseItem.BirthDay ? dayjs(caseItem.BirthDay) : null;
+            const now = dayjs();
+            const ageInMonths = birthDay ? now.diff(birthDay, 'month', true) : null;
+
+            // 取得該個案的轉介紀錄
+            let hasFluorideReferral = false;
+            if (fs.existsSync(this.referralFormPath)) {
+              const referralList: any[] = JSON.parse(fs.readFileSync(this.referralFormPath, 'utf8'));
+              // 找出該個案的所有轉介單
+              const caseReferrals = referralList.filter((r: any) => r.CaseID === caseItem.CaseID);
+              // 檢查是否有牙齒塗氟的轉介紀錄
+              hasFluorideReferral = caseReferrals.some((ref: any) => {
+                if (Array.isArray(ref.referralForm)) {
+                  return ref.referralForm.some((form: any) => {
+                    if (Array.isArray(form.referral_items)) {
+                      return form.referral_items.some((item: any) => {
+                        // 判斷 title 陣列裡有 "牙齒塗氟"
+                        const hasTitle = Array.isArray(item.title) && item.title.some((t: any) => t.text === '牙齒塗氟');
+                        // 判斷 date 欄位有值
+                        const hasDate = Array.isArray(item.date) && item.date.some((d: any) => d && d !== '');
+                        return hasTitle && hasDate;
+                      });
+                    }
+                    return false;
+                  });
+                }
+                return false;
+              });
+            }
+
+            if (!(ageInMonths !== null && ageInMonths >= 6 && !hasFluorideReferral)) {
+              return false;
+            }
+            break;
+          }
+          case '6': {
+            // 距離上次轉介已滿6個月(牙齒塗氟)
+            let latestFluorideDate: dayjs.Dayjs | null = null;
+
+            if (fs.existsSync(this.referralFormPath)) {
+              const referralList: any[] = JSON.parse(fs.readFileSync(this.referralFormPath, 'utf8'));
+              const caseReferrals = referralList.filter((r: any) => r.CaseID === caseItem.CaseID);
+
+              // 收集所有牙齒塗氟的日期
+              const fluorideDates: dayjs.Dayjs[] = [];
+              caseReferrals.forEach((ref: any) => {
+                if (Array.isArray(ref.referralForm)) {
+                  ref.referralForm.forEach((form: any) => {
+                    if (Array.isArray(form.referral_items)) {
+                      form.referral_items.forEach((item: any) => {
+                        const hasTitle = Array.isArray(item.title) && item.title.some((t: any) => t.text === '牙齒塗氟');
+                        if (hasTitle && Array.isArray(item.date)) {
+                          item.date.forEach((d: any) => {
+                            if (d && d !== '') {
+                              const dateObj = dayjs(d);
+                              if (dateObj.isValid()) {
+                                fluorideDates.push(dateObj);
+                              }
+                            }
+                          });
+                        }
+                      });
+                    }
+                  });
+                }
+              });
+
+              if (fluorideDates.length > 0) {
+                // 取最新一筆
+                latestFluorideDate = fluorideDates.reduce((a, b) => (a.isAfter(b) ? a : b));
+              }
+            }
+
+            if (!latestFluorideDate) {
+              // 沒有任何牙齒塗氟轉介紀錄，不算超過6個月
+              return false;
+            }
+
+            const now = dayjs();
+            const monthsSinceLast = now.diff(latestFluorideDate, 'month', true);
+
+            if (monthsSinceLast < 6) {
+              // 未滿6個月
+              return false;
+            }
+            break;
+          }
+          case '7': {
+            // 預防保健於兩周後將逾期個案
+            break;
+          }
+          case '8': {
+            // 審查不通過
+            break;
+          }
+          default: {
+            if (caseItem.caseTracking !== inputcaseTracking) {
+              return false;
+            }
+          }
         }
       }
 
@@ -265,8 +445,6 @@ export class KidsCaseBaseService {
         range: rule.AgeRange
       }));
   }
-
-
   //#endregion
 
   //#region 訪視表
@@ -699,6 +877,26 @@ export class KidsCaseBaseService {
 
     console.log(`✅ 成功刪除 CaseID: ${CaseID} 中的 MgmtID: ${MgmtID}`);
     return true;
+  }
+  //#endregion
+
+
+  //#region 預防保健紀錄表
+  async getHealthList(searchParams: any): Promise<any[]> {
+    if (!fs.existsSync(this.healthFormPath)) {
+      return [];
+    }
+
+    const fileData = fs.readFileSync(this.healthFormPath, 'utf8');
+    const caseList = JSON.parse(fileData);
+
+    if (!searchParams.CaseID) {
+      return [];
+    }
+
+    // 找出符合 CaseID 的資料
+    const matched = caseList.filter((item: any) => item.CaseID === searchParams.CaseID);
+    return matched;
   }
   //#endregion
 }

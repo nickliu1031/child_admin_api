@@ -113,4 +113,12 @@ export class KidsCaseBaseController {
     return await this.kidsCaseBaseService.deleteMgmtForm(CaseID, MgmtID);
   }
   //#endregion
+
+  //#region 健康檢查記錄表
+  @Post('getHealthList')
+  async getHealthList(@Body() searchParams: any): Promise<any[]> {
+    const data = await this.kidsCaseBaseService.getHealthList(searchParams);
+    return data
+  }
+  //#endregion
 }

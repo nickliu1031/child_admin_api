@@ -1,0 +1,138 @@
+[
+    {
+        "CaseID": "2",
+        "HealthForm": [
+            {
+                "HealthID": "1",
+                "FormNo": "5",
+                "VisitOfDate": "2025-07-20",
+                "templateId": "child_health_form",
+                "title": "兒童預防保健紀錄表",
+                "basicInfo": {
+                    "KidsName": "謝小弟",
+                    "ChildIdno": "A122004245",
+                    "gender": "1",
+                    "birthInfo": {
+                        "date": "2025-05-01",
+                        "age": "1Y/6M/23D"
+                    },
+                    "address": "臺北市松山區測試區",
+                    "phone": "0955202246",
+                    "correctedAge": {
+                        "years": null,
+                        "months": null
+                    },
+                    "growthMetrics": {
+                        "height": {
+                            "value": "72.00",
+                            "percentile": "0~1"
+                        },
+                        "weight": {
+                            "value": "9.40",
+                            "percentile": "0~1"
+                        },
+                        "headCircumference": {
+                            "value": "47.00",
+                            "percentile": "0~1"
+                        }
+                    }
+                },
+                "healthAssessment": {
+                    "remarks": "",
+                    "normal": true,
+                    "attentionNeeded": false,
+                    "growth": {
+                        "check": false,
+                        "follow": false,
+                        "refer": false
+                    },
+                    "body": {
+                        "check": false,
+                        "follow": false,
+                        "refer": false
+                    },
+                    "development": {
+                        "check": false,
+                        "follow": false,
+                        "refer": false
+                    }
+                },
+                "abnormalFindings": {
+                    "growthIssues": {
+                        "height": false,
+                        "weight": false,
+                        "head": false
+                    },
+                    "bodyCheck": {
+                        "general": {
+                            "checked": false,
+                            "text": ""
+                        },
+                        "eye": false,
+                        "hearing": false,
+                        "mouth": false
+                    },
+                    "developmentItems": [
+                        {
+                            "code": "A1",
+                            "text": "能由大人牽手或自扶欄杆上樓嗎?",
+                            "checked": true
+                        },
+                        {
+                            "code": "A2",
+                            "text": "會自己爬進椅子坐好嗎?",
+                            "checked": true
+                        },
+                        {
+                            "code": "A3",
+                            "text": "會說 5 個以上有意義的單字了嗎?",
+                            "checked": true
+                        },
+                        {
+                            "code": "A4",
+                            "text": "會指出至少三個身體部位嗎? 例如: 眼睛、嘴巴、手",
+                            "checked": true
+                        },
+                        {
+                            "code": "A5",
+                            "text": "會聽從簡單的口頭指令嗎?",
+                            "checked": true
+                        },
+                        {
+                            "code": "A6",
+                            "text": "會模仿大人使用家裡的用具或做家事嗎?",
+                            "checked": true
+                        },
+                        {
+                            "code": "A7",
+                            "text": "會用肢體動作表達嗎?",
+                            "checked": true
+                        },
+                        {
+                            "code": "A8",
+                            "text": "會用手去指有趣的東西，與別人分享嗎?",
+                            "checked": true
+                        },
+                        {
+                            "code": "A9",
+                            "text": "玩遊戲時會用相似物品取代正確的玩具嗎?",
+                            "checked": true
+                        },
+                        {
+                            "code": "A10",
+                            "text": "在少許支撐下能蹲下撿東西，然後恢復站的姿勢嗎?",
+                            "checked": true
+                        }
+                    ]
+                },
+                "insurance": {
+                    "icType": {
+                        "ic15": true,
+                        "ic75": false
+                    },
+                    "orgCode": "3500000000"
+                }
+            }
+        ]
+    }
+]
