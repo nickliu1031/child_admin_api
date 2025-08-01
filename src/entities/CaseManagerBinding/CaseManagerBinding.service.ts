@@ -177,6 +177,7 @@ export class CaseManagerBindingService {
                 'casemanager.Name AS c_name',
                 'organ.OrganName AS organname',
                 'doctor.doctorname AS doctorname',
+                'doctor.account AS doctoraccount',
                 // 'binding.IsActive AS status',
                 "CASE WHEN binding.IsActive = 1 THEN '1' ELSE '0' END AS status",
                 'binding.BindingDT AS BindingDT',
