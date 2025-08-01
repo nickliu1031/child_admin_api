@@ -4,8 +4,8 @@
         "HealthForm": [
             {
                 "HealthID": "1",
-                "FormNo": "5",
-                "VisitOfDate": "2025-07-20",
+                "FormNo": "4",
+                "DateOfVisit": "2025-01-10",
                 "templateId": "child_health_form",
                 "title": "兒童預防保健紀錄表",
                 "basicInfo": {
@@ -74,54 +74,193 @@
                     },
                     "developmentItems": [
                         {
-                            "code": "A1",
+                            "code": "1",
+                            "text": "15個月大以後的寶寶，能不扶任何東西，自己行走了嗎?",
+                            "checked": false,
+                            "color": "#000000"
+                        },
+                        {
+                            "code": "2",
+                            "text": "會用拇指和食指的指尖捏起小東西嗎?(例如:葡萄乾、豆子)",
+                            "checked": false,
+                            "color": "#000000"
+                        },
+                        {
+                            "code": "3",
+                            "text": "能瞭解幾個單字的意義嗎?例如問他「狗狗呢?」「姊姊呢?」，會轉頭找尋標的物或人",
+                            "checked": false,
+                            "color": "#000000"
+                        },
+                        {
+                            "code": "4",
+                            "text": "會說1、2個有意義的單字嗎?例如「抱抱」「媽媽」",
+                            "checked": false,
+                            "color": "#000000"
+                        },
+                        {
+                            "code": "5",
+                            "text": "會用姿勢表達自己的需要嗎?例如用手指或拉扯大人的衣服",
+                            "checked": false,
+                            "color": "#000000"
+                        },
+                        {
+                            "code": "6",
+                            "text": "將玩具當著寶寶的面藏在手帕或床單下，他會掀開找玩具嗎?",
+                            "checked": false,
+                            "color": "black"
+                        },
+                        {
+                            "code": "7",
+                            "text": "能扶著物體維持站立姿勢",
+                            "checked": false,
+                            "color": "red"
+                        },
+                        {
+                            "code": "8",
+                            "text": "12個月大後的寶寶能由躺的姿勢(俯臥或仰躺均可)自己坐起來嗎?",
+                            "checked": false,
+                            "color": "red"
+                        }
+                    ]
+                },
+                "insurance": {
+                    "icType": {
+                        "ic15": true,
+                        "ic75": false
+                    },
+                    "orgCode": "3500000000"
+                }
+            },
+            {
+                "HealthID": "1",
+                "FormNo": "5",
+                "DateOfVisit": "2025-07-20",
+                "templateId": "child_health_form",
+                "title": "兒童預防保健紀錄表",
+                "basicInfo": {
+                    "KidsName": "謝小弟",
+                    "ChildIdno": "A122004245",
+                    "gender": "1",
+                    "birthInfo": {
+                        "date": "2025-05-01",
+                        "age": "1Y/6M/23D"
+                    },
+                    "address": "臺北市松山區測試區",
+                    "phone": "0955202246",
+                    "correctedAge": {
+                        "years": null,
+                        "months": null
+                    },
+                    "growthMetrics": {
+                        "height": {
+                            "value": "72.00",
+                            "percentile": "0~1"
+                        },
+                        "weight": {
+                            "value": "9.40",
+                            "percentile": "0~1"
+                        },
+                        "headCircumference": {
+                            "value": "47.00",
+                            "percentile": "0~1"
+                        }
+                    }
+                },
+                "healthAssessment": {
+                    "remarks": "",
+                    "normal": true,
+                    "attentionNeeded": false,
+                    "growth": {
+                        "check": false,
+                        "follow": false,
+                        "refer": false
+                    },
+                    "body": {
+                        "check": false,
+                        "follow": false,
+                        "refer": false
+                    },
+                    "development": {
+                        "check": false,
+                        "follow": false,
+                        "refer": false
+                    }
+                },
+                "abnormalFindings": {
+                    "growthIssues": {
+                        "height": false,
+                        "weight": false,
+                        "head": false
+                    },
+                    "bodyCheck": {
+                        "general": {
+                            "checked": false,
+                            "text": ""
+                        },
+                        "eye": false,
+                        "hearing": false,
+                        "mouth": false
+                    },
+                    "developmentItems": [
+                        {
+                            "code": "1",
                             "text": "能由大人牽手或自扶欄杆上樓嗎?",
-                            "checked": true
+                            "checked": false,
+                            "color": "#000000"
                         },
                         {
-                            "code": "A2",
+                            "code": "2",
                             "text": "會自己爬進椅子坐好嗎?",
-                            "checked": true
+                            "checked": false,
+                            "color": "#000000"
                         },
                         {
-                            "code": "A3",
+                            "code": "3",
                             "text": "會說 5 個以上有意義的單字了嗎?",
-                            "checked": true
+                            "checked": false,
+                            "color": "#000000"
                         },
                         {
-                            "code": "A4",
+                            "code": "4",
                             "text": "會指出至少三個身體部位嗎? 例如: 眼睛、嘴巴、手",
-                            "checked": true
+                            "checked": false,
+                            "color": "#000000"
                         },
                         {
-                            "code": "A5",
+                            "code": "5",
                             "text": "會聽從簡單的口頭指令嗎?",
-                            "checked": true
+                            "checked": false,
+                            "color": "#000000"
                         },
                         {
-                            "code": "A6",
+                            "code": "6",
                             "text": "會模仿大人使用家裡的用具或做家事嗎?",
-                            "checked": true
+                            "checked": false,
+                            "color": "#000000"
                         },
                         {
-                            "code": "A7",
+                            "code": "7",
                             "text": "會用肢體動作表達嗎?",
-                            "checked": true
+                            "checked": false,
+                            "color": "#000000"
                         },
                         {
-                            "code": "A8",
+                            "code": "8",
                             "text": "會用手去指有趣的東西，與別人分享嗎?",
-                            "checked": true
+                            "checked": false,
+                            "color": "#000000"
                         },
                         {
-                            "code": "A9",
+                            "code": "9",
                             "text": "玩遊戲時會用相似物品取代正確的玩具嗎?",
-                            "checked": true
+                            "checked": false,
+                            "color": "#000000"
                         },
                         {
-                            "code": "A10",
+                            "code": "10",
                             "text": "在少許支撐下能蹲下撿東西，然後恢復站的姿勢嗎?",
-                            "checked": true
+                            "checked": false,
+                            "color": "#ff0000"
                         }
                     ]
                 },
