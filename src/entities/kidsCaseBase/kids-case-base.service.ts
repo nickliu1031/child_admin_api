@@ -132,6 +132,7 @@ export class KidsCaseBaseService {
     const inputHospCode = searchParams.AcceptHostpCityCode ?? null;
     const inputHospCity = searchParams.AcceptHospCode ?? null;
     const inputcaseTracking = searchParams.caseTracking ?? null;
+    const inputreviewStatus = searchParams.reviewStatus ?? null;
     // 前端已改為單選，保證不是陣列
     const inputCaseType = searchParams.CaseType ?? null;
 
@@ -169,10 +170,32 @@ export class KidsCaseBaseService {
         return false;
       }
 
-      // 身分證比對
-      if (inputIdno && caseItem.ChildIdno !== inputIdno) {
-        return false;
+      // 身分證查詢
+      if (inputIdno) {
+        const idMatch =
+          caseItem.ChildIdno === inputIdno ||
+          caseItem.ContactIdno === inputIdno ||
+          caseItem.MotherIdno === inputIdno ||
+          caseItem.FatherIdno === inputIdno;
+
+        if (!idMatch) {
+          return false;
+        }
       }
+
+      // 個案狀態（結案狀態）
+      if (inputreviewStatus){
+        if (inputreviewStatus === '1') {
+          if (caseItem.CaseEndDate) {
+            return false;
+          }          
+        } else if (inputreviewStatus === '2') {
+          if (!caseItem.CaseEndDate) {
+            return false;
+          }  
+        }
+      }
+        
 
       // 收案類型（單選，直接比對）
       if (inputCaseType && caseItem.CaseType !== inputCaseType) {
