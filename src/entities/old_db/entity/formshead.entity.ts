@@ -161,8 +161,8 @@ export class FormsHead {
   @Column({ type: 'bit', nullable: true })
   IsFail: boolean | null; // bit, NULLABLE
 
-  @Column({ type: 'bit', nullable: true })
-  IsRepeating: boolean | null; // bit, NULLABLE
+  // @Column({ type: 'bit', nullable: true })
+  // IsRepeating: boolean | null; // bit, NULLABLE
 
   @Column({ type: 'nvarchar', length: -1, nullable: true })
   ErrMsg: string | null; // nvarchar(MAX), NULLABLE

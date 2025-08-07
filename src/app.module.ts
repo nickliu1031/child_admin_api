@@ -174,7 +174,8 @@ export class AppModule {
                 Video,
                 LBWInfant,
                 BirthNotification,
-                DoctorJobRules
+                DoctorJobRules,
+                FormsHead
               ],
               synchronize: false, // 請根據需求設定為 true 或 false
               logging: (process.env.NODE_ENV === 'debug') ? true : false, //除錯時 可以轉出sql

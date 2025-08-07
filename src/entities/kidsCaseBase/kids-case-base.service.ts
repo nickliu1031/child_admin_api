@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { KidsCaseBase } from './kids-case-base.entity';
 import { DoctorJobRules } from './doctorJobRules.entity';
+import { FormsHead } from '../old_db/entity/formshead.entity';
 import * as dayjs from 'dayjs';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -24,7 +25,9 @@ export class KidsCaseBaseService {
     @InjectRepository(KidsCaseBase)
     private kidsCaseBaseRepository: Repository<KidsCaseBase>,
     @InjectRepository(DoctorJobRules)
-    private doctorJobRulesRepository: Repository<DoctorJobRules>
+    private doctorJobRulesRepository: Repository<DoctorJobRules>,
+    @InjectRepository(FormsHead)
+    private formsHeadRepository: Repository<FormsHead>
   ) {
     this.filePath = path.join(__dirname, '../../testdata/cases.json');
     this.visitTemplatePath = path.join(__dirname, '../../testdata/visit_template.json');
@@ -37,6 +40,40 @@ export class KidsCaseBaseService {
   }
 
   //#region 幼兒個案
+  // async updateCaseInfo(dataList: any[]): Promise<string> {
+  //   console.log(dataList);
+
+  //   // 使用批次操作來處理多筆資料
+  //   for (const data of dataList) {
+  //     // 確保每筆資料的完整性
+      
+
+  //     // 檢查是否已有此記錄
+  //     let existingRecord: any;
+
+  //     if (data.ID) {
+  //       existingRecord = await this.formsHeadRepository.findOne({
+  //         where: {
+  //           ID: data.ID,
+  //         },
+  //       });
+  //     } else {
+  //       existingRecord = '';
+  //     }
+        
+
+  //     if (existingRecord) {
+  //       // 資料[變更]
+  //       await this.formsHeadRepository.update(existingRecord.ID, data);
+  //     } else {
+  //       // 資料[新增]
+  //       await this.formsHeadRepository.save(data);
+  //     }
+  //   }
+
+  //   return '更新成功';
+  // }
+
   async updateCaseInfo(dataList: any[]): Promise<string> {
     let caseList: any[] = [];
 
@@ -184,18 +221,18 @@ export class KidsCaseBaseService {
       }
 
       // 個案狀態（結案狀態）
-      if (inputreviewStatus){
+      if (inputreviewStatus) {
         if (inputreviewStatus === '1') {
           if (caseItem.CaseEndDate) {
             return false;
-          }          
+          }
         } else if (inputreviewStatus === '2') {
           if (!caseItem.CaseEndDate) {
             return false;
-          }  
+          }
         }
       }
-        
+
 
       // 收案類型（單選，直接比對）
       if (inputCaseType && caseItem.CaseType !== inputCaseType) {
