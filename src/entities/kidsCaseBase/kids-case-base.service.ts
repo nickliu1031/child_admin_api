@@ -4,9 +4,13 @@ import { Repository } from 'typeorm';
 import { KidsCaseBase } from './kids-case-base.entity';
 import { DoctorJobRules } from './doctorJobRules.entity';
 import { FormsHead } from '../old_db/entity/formshead.entity';
+import { ModuleFile } from '../Module_File/Module_File.entiry';
+import { ModuleImage } from '../Module_Image/Module_Image.entity';
+import { extname } from 'path';
 import * as dayjs from 'dayjs';
 import * as fs from 'fs';
 import * as path from 'path';
+
 
 
 @Injectable()
@@ -27,7 +31,11 @@ export class KidsCaseBaseService {
     @InjectRepository(DoctorJobRules)
     private doctorJobRulesRepository: Repository<DoctorJobRules>,
     @InjectRepository(FormsHead)
-    private formsHeadRepository: Repository<FormsHead>
+    private formsHeadRepository: Repository<FormsHead>,
+    @InjectRepository(FormsHead)
+    private moduleFileRepository: Repository<ModuleFile>,
+    @InjectRepository(FormsHead)
+    private moduleImageRepository: Repository<ModuleImage>
   ) {
     this.filePath = path.join(__dirname, '../../testdata/cases.json');
     this.visitTemplatePath = path.join(__dirname, '../../testdata/visit_template.json');
@@ -40,116 +48,166 @@ export class KidsCaseBaseService {
   }
 
   //#region 幼兒個案
-  // async updateCaseInfo(dataList: any[]): Promise<string> {
-  //   console.log(dataList);
-
-  //   // 使用批次操作來處理多筆資料
-  //   for (const data of dataList) {
-  //     // 確保每筆資料的完整性
-      
-
-  //     // 檢查是否已有此記錄
-  //     let existingRecord: any;
-
-  //     if (data.ID) {
-  //       existingRecord = await this.formsHeadRepository.findOne({
-  //         where: {
-  //           ID: data.ID,
-  //         },
-  //       });
-  //     } else {
-  //       existingRecord = '';
-  //     }
-        
-
-  //     if (existingRecord) {
-  //       // 資料[變更]
-  //       await this.formsHeadRepository.update(existingRecord.ID, data);
-  //     } else {
-  //       // 資料[新增]
-  //       await this.formsHeadRepository.save(data);
-  //     }
-  //   }
-
-  //   return '更新成功';
-  // }
-
   async updateCaseInfo(dataList: any[]): Promise<string> {
-    let caseList: any[] = [];
+    console.log(dataList);
 
-    // 讀取現有資料
-    if (fs.existsSync(this.filePath)) {
-      const fileData = fs.readFileSync(this.filePath, 'utf8');
-
-      if (fileData.trim().length > 0) {
-        caseList = JSON.parse(fileData);
-      } else {
-        caseList = []; // 空檔案初始化為空陣列
-      }
-    }
-
-
-    // 🔍 先取得目前所有已存在的 CaseID 最大值
-    const existingIds = caseList
-      .map(item => parseInt(item.CaseID)) // 轉成數字
-      .filter(id => !isNaN(id));          // 過濾非數字
-
-    let maxCaseId = existingIds.length > 0 ? Math.max(...existingIds) : 0;
-
+    // 使用批次操作來處理多筆資料
     for (const data of dataList) {
-      let caseIndex: number;
-
-      // 有 CaseID 才比對覆蓋，否則一律新增
-      if (data.CaseID && data.CaseID !== '') {
-        caseIndex = caseList.findIndex(item => item.CaseID === data.CaseID);
-      } else {
-        // 無 CaseID 視為新個案
-        caseIndex = -1;
+      // 確保每筆資料的完整性
+      if (Array.isArray(data.Types_Sub)) {
+        data.Types_Sub = data.Types_Sub.join(',');
       }
 
-      if (caseIndex !== -1) {
-        // 覆蓋
-        caseList[caseIndex] = { ...caseList[caseIndex], ...data };
+      // 檢查是否已有此記錄
+      let existingRecord: any;
+      let itemId: string;
+
+      if (data.ID) {
+        existingRecord = await this.kidsCaseBaseRepository.findOne({
+          where: {
+            ID: data.ID,
+          },
+        });
       } else {
-        // 新增
-        maxCaseId++;
-        const newData = { ...data, CaseID: String(maxCaseId) };
-        caseList.push(newData);
+        existingRecord = '';
+      }
+
+      if (existingRecord) {
+        // 資料[變更]
+        await this.kidsCaseBaseRepository.update(existingRecord.ID, data);
+        itemId = existingRecord.ID; // 使用已存在的記錄 ID 作為 ItemID
+      } else {
+        // 資料[新增]
+        const newRecord = await this.kidsCaseBaseRepository.save(data);
+        itemId = newRecord.ID; // 新增後的記錄 ID 作為 ItemID
+      }
+
+      // 判斷是否有 ReferralFile，並根據副檔名存入 Module_File 或 Module_Image
+      if (data.ReferralFile) {
+        const fileExtension = extname(data.ReferralFile).toLowerCase();
+
+        if (['.png', '.jpg', '.jpeg', '.gif', '.bmp'].includes(fileExtension)) {
+          // 圖片檔案存入 Module_Image
+          const imageRecord = this.moduleImageRepository.create({
+            ItemID: itemId, // 帶入正確的 ItemID
+            ImageDescription: data.SingleName,
+            ImageName: data.ReferralFile,
+            WebControlID: data.WebControlID,
+            CreateDate: new Date(),
+            Sort: 0
+          });
+          await this.moduleImageRepository.save(imageRecord);
+        }
+
+        if (['.pdf'].includes(fileExtension)) {
+          // PDF 檔案存入 Module_File
+          const fileRecord = this.moduleFileRepository.create({
+            ItemID: itemId, // 帶入正確的 ItemID
+            FileDescription: data.SingleName,
+            FileName: data.ReferralFile,
+            WebControlID: data.WebControlID,
+            CreateDate: new Date(),
+            Sort: 0
+          });
+          await this.moduleFileRepository.save(fileRecord);
+        }
+      }
+
+      if (data.SignatureFile) {
+        const fileExtension = extname(data.SignatureFile).toLowerCase();
+
+        if (['.png'].includes(fileExtension)) {
+          // 圖片檔案存入 Module_Image
+          const imageRecord = this.moduleImageRepository.create({
+            ItemID: itemId, // 帶入正確的 ItemID
+            ImageDescription: data.SignatureName,
+            ImageName: data.SignatureFile,
+            WebControlID: data.WebControlID,
+            CreateDate: new Date(),
+            Sort: 0
+          });
+          await this.moduleImageRepository.save(imageRecord);
+        }
       }
     }
-
-    // 寫回檔案
-    fs.writeFileSync(this.filePath, JSON.stringify(caseList, null, 2), 'utf8');
 
     return '更新成功';
   }
 
-  async checkCaseReceived(searchParams: {
-    noChildIdno: boolean;
-    childIdno: string;
-    birthDay: string
-  }): Promise<boolean> {
-    // 使用 this.filePath，而不是硬編碼路徑
-    if (!fs.existsSync(this.filePath)) {
+  async deleteCaseData(CaseID: string): Promise<boolean> {
+    try {
+      const deleteByCaseID = (filePath: string): void => {
+        if (!fs.existsSync(filePath)) return;
+
+        const content = fs.readFileSync(filePath, 'utf8');
+        if (!content.trim()) return;
+
+        const list = JSON.parse(content);
+        const newList = list.filter((item: any) => item.CaseID !== CaseID);
+        fs.writeFileSync(filePath, JSON.stringify(newList, null, 2), 'utf8');
+      };
+
+      // 刪除三個檔案中對應 CaseID 的資料
+      deleteByCaseID(this.filePath);
+      deleteByCaseID(this.visitformPath);
+      deleteByCaseID(this.referralFormPath);
+
+      return true;
+    } catch (err) {
+      console.error('❌ 刪除資料失敗:', err);
       return false;
     }
-
-    const fileData = fs.readFileSync(this.filePath, 'utf8');
-    const caseList = JSON.parse(fileData);
-    const inputBirthDay = dayjs(searchParams.birthDay).format('YYYY-MM-DD');
-
-    const found = caseList.some((caseItem: any) => {
-      const caseBirthDay = dayjs(caseItem.BirthDay).format('YYYY-MM-DD');
-
-      return (
-        caseItem.noChildIdno === searchParams.noChildIdno &&
-        caseItem.ChildIdno === searchParams.childIdno &&
-        caseBirthDay === inputBirthDay
-      );
-    });
-
-    return found;
   }
+
+  // async updateCaseInfo(dataList: any[]): Promise<string> {
+  //   let caseList: any[] = [];
+
+  //   // 讀取現有資料
+  //   if (fs.existsSync(this.filePath)) {
+  //     const fileData = fs.readFileSync(this.filePath, 'utf8');
+
+  //     if (fileData.trim().length > 0) {
+  //       caseList = JSON.parse(fileData);
+  //     } else {
+  //       caseList = []; // 空檔案初始化為空陣列
+  //     }
+  //   }
+
+
+  //   // 🔍 先取得目前所有已存在的 CaseID 最大值
+  //   const existingIds = caseList
+  //     .map(item => parseInt(item.CaseID)) // 轉成數字
+  //     .filter(id => !isNaN(id));          // 過濾非數字
+
+  //   let maxCaseId = existingIds.length > 0 ? Math.max(...existingIds) : 0;
+
+  //   for (const data of dataList) {
+  //     let caseIndex: number;
+
+  //     // 有 CaseID 才比對覆蓋，否則一律新增
+  //     if (data.CaseID && data.CaseID !== '') {
+  //       caseIndex = caseList.findIndex(item => item.CaseID === data.CaseID);
+  //     } else {
+  //       // 無 CaseID 視為新個案
+  //       caseIndex = -1;
+  //     }
+
+  //     if (caseIndex !== -1) {
+  //       // 覆蓋
+  //       caseList[caseIndex] = { ...caseList[caseIndex], ...data };
+  //     } else {
+  //       // 新增
+  //       maxCaseId++;
+  //       const newData = { ...data, CaseID: String(maxCaseId) };
+  //       caseList.push(newData);
+  //     }
+  //   }
+
+  //   // 寫回檔案
+  //   fs.writeFileSync(this.filePath, JSON.stringify(caseList, null, 2), 'utf8');
+
+  //   return '更新成功';
+  // }
 
   async searchCaseData(searchParams: any): Promise<any> {
     if (!fs.existsSync(this.filePath)) {
@@ -451,30 +509,34 @@ export class KidsCaseBaseService {
     return matchedCases;
   }
 
-  async deleteCaseData(CaseID: string): Promise<boolean> {
-    try {
-      const deleteByCaseID = (filePath: string): void => {
-        if (!fs.existsSync(filePath)) return;
-
-        const content = fs.readFileSync(filePath, 'utf8');
-        if (!content.trim()) return;
-
-        const list = JSON.parse(content);
-        const newList = list.filter((item: any) => item.CaseID !== CaseID);
-        fs.writeFileSync(filePath, JSON.stringify(newList, null, 2), 'utf8');
-      };
-
-      // 刪除三個檔案中對應 CaseID 的資料
-      deleteByCaseID(this.filePath);
-      deleteByCaseID(this.visitformPath);
-      deleteByCaseID(this.referralFormPath);
-
-      return true;
-    } catch (err) {
-      console.error('❌ 刪除資料失敗:', err);
+  async checkCaseReceived(searchParams: {
+    noChildIdno: boolean;
+    childIdno: string;
+    birthDay: string
+  }): Promise<boolean> {
+    // 使用 this.filePath，而不是硬編碼路徑
+    if (!fs.existsSync(this.filePath)) {
       return false;
     }
+
+    const fileData = fs.readFileSync(this.filePath, 'utf8');
+    const caseList = JSON.parse(fileData);
+    const inputBirthDay = dayjs(searchParams.birthDay).format('YYYY-MM-DD');
+
+    const found = caseList.some((caseItem: any) => {
+      const caseBirthDay = dayjs(caseItem.BirthDay).format('YYYY-MM-DD');
+
+      return (
+        caseItem.noChildIdno === searchParams.noChildIdno &&
+        caseItem.ChildIdno === searchParams.childIdno &&
+        caseBirthDay === inputBirthDay
+      );
+    });
+
+    return found;
   }
+
+
 
   async getDocjobList(birthDay: string): Promise<any[]> {
     const rules = await this.doctorJobRulesRepository.find();

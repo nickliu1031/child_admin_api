@@ -12,15 +12,15 @@ export class KidsCaseBaseController {
     return result;
   }
 
+  @Post('searchCaseData')
+  async searchCaseData(@Body() searchParams: any): Promise<boolean> {
+    return this.kidsCaseBaseService.searchCaseData(searchParams);
+  }
+
   @Post('updateCaseInfo')
   async updateCaseInfo(@Body() dataList: any[]): Promise<{ message: string }> {
     const result = await this.kidsCaseBaseService.updateCaseInfo(dataList);
     return { message: result };
-  }
-
-  @Post('searchCaseData')
-  async searchCaseData(@Body() searchParams: any): Promise<boolean> {
-    return this.kidsCaseBaseService.searchCaseData(searchParams);
   }
 
   @Post('deleteCaseData')
