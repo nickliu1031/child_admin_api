@@ -47,6 +47,7 @@
     "apiUrl": "https://imsp.cht.com.tw:4443/imsp/sms/servlet/SubmitSM"
   },
   "elearning": {
+    "syncTime": "0 * * * *",
     "api_url": "https://hpdcs.elearning.hpa.gov.tw/api",
     "api_key": "zLo4uq5OdDpBj3Ct86dhymMi",
     "getCourseList": true,
@@ -59,6 +60,7 @@
     "practice": 5
   },
   "sftp": {
+    "syncTime": "0 22 * * *",
     "LBWInfant": {
       "start": false,
       "host": "203.65.96.135",
