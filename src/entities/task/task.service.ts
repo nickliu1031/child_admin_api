@@ -1635,10 +1635,14 @@ export class TaskService {
       const startTimestamp = today.getTime() / 1000; // 秒
       const endTimestamp = startTimestamp + 86400;   // 秒
 
+      console.log('fetchLBWInfant startTimestamp:' + startTimestamp)
+      console.log('fetchLBWInfant endTimestamp:' + endTimestamp)
+
       const downloadedFiles: string[] = [];
 
       for (const file of fileList) {
         // file.modifyTime 單位為秒
+        console.log(file.name + ' > modifyTime:' + file.modifyTime)
         if (file.modifyTime >= startTimestamp && file.modifyTime < endTimestamp) {
           const remotePath = `${remoteDir}/${file.name}`;
           const localPath = `${localDir}/${file.name}`;
@@ -1696,6 +1700,7 @@ export class TaskService {
             CreateDT: parseDate(row['CreateDT']),
           });
         }
+        console.log(file + ': 寫入DB成功');
       }
 
     } catch (err) {
@@ -1742,10 +1747,14 @@ export class TaskService {
       const startTimestamp = today.getTime() / 1000; // 秒
       const endTimestamp = startTimestamp + 86400;   // 秒
 
+      console.log('fetchBirthNotification startTimestamp:' + startTimestamp)
+      console.log('fetchBirthNotification endTimestamp:' + endTimestamp)
+
       const downloadedFiles: string[] = [];
 
       for (const file of fileList) {
         // file.modifyTime 單位為秒
+        console.log(file.name + ' > modifyTime:' + file.modifyTime)
         if (file.modifyTime >= startTimestamp && file.modifyTime < endTimestamp) {
           const remotePath = `${remoteDir}/${file.name}`;
           const localPath = `${localDir}/${file.name}`;
@@ -1797,6 +1806,8 @@ export class TaskService {
             NBTI_SU: row['NBTI_SU'],
           });
         }
+
+        console.log(file + ': 寫入DB成功');
       }
 
     } catch (err) {
