@@ -1,7 +1,9 @@
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { TaskService } from './task.service';
 import { CommonService } from '../../common/common.service';
-import { Cron } from '@nestjs/schedule';
+import { Cron, SchedulerRegistry } from '@nestjs/schedule';
+import { CronJob } from 'cron';
+import { } from '@nestjs/schedule';
 import * as os from 'os';
 
 @Injectable()
@@ -11,6 +13,7 @@ export class SchedulerService implements OnModuleInit {
   constructor(
     private readonly TaskService: TaskService,
     private readonly commonService: CommonService,
+    private schedulerRegistry: SchedulerRegistry
   ) { }
 
   async onModuleInit() {
@@ -22,6 +25,22 @@ export class SchedulerService implements OnModuleInit {
     // } catch (error) {
     //   this.logger.error('Error executing task on startup', error);
     // }
+
+    //#region 建立排程
+    const elearning = this.commonService.get('elearning');
+    const elearningSync = new CronJob(elearning.syncTime, () => {
+      this.eleaningTask()
+    });
+    this.schedulerRegistry.addCronJob('eleaningTask', elearningSync);
+    elearningSync.start();
+
+    const sftp = this.commonService.get('sftp');
+    const sftpSync = new CronJob(sftp.syncTime, () => {
+      this.FetchSftpFiles()
+    });
+    this.schedulerRegistry.addCronJob('FetchSftpFiles', sftpSync);
+    sftpSync.start();
+    //#endregion
   }
 
   // 每天早上 7 點執行排程任務（等同原本 scheduleJob('0 7 * * *')）
@@ -40,9 +59,7 @@ export class SchedulerService implements OnModuleInit {
     }
   }
 
-  @Cron('0 * * * *', {
-    name: 'hour-task', // 可選，方便除錯或停用
-  }) // 每個小時執行一次 0 * * * *
+  // 教育訓練
   async eleaningTask() {
     const elearning_config = this.commonService.get('elearning');
     const config = {
@@ -74,7 +91,6 @@ export class SchedulerService implements OnModuleInit {
   }
 
   // sftp資料同步
-  @Cron('10 * * * * *', { name: 'sftp-task' }) // 每天23點執行同步
   async FetchSftpFiles() {
     await this.TaskService.fetchLBWInfant();
     await this.TaskService.fetchBirthNotification();
