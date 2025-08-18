@@ -4,9 +4,14 @@ import { Repository } from 'typeorm';
 import { KidsCaseBase } from './kids-case-base.entity';
 import { DoctorJobRules } from './doctorJobRules.entity';
 import { FormsHead } from '../old_db/entity/formshead.entity';
+import { ModuleFile } from '../Module_File/Module_File.entiry';
+import { ModuleImage } from '../Module_Image/Module_Image.entity';
+import { Childs } from '../childs/childs.entity'
+import { extname } from 'path';
 import * as dayjs from 'dayjs';
 import * as fs from 'fs';
 import * as path from 'path';
+
 
 
 @Injectable()
@@ -27,7 +32,13 @@ export class KidsCaseBaseService {
     @InjectRepository(DoctorJobRules)
     private doctorJobRulesRepository: Repository<DoctorJobRules>,
     @InjectRepository(FormsHead)
-    private formsHeadRepository: Repository<FormsHead>
+    private formsHeadRepository: Repository<FormsHead>,
+    @InjectRepository(ModuleFile)
+    private moduleFileRepository: Repository<ModuleFile>,
+    @InjectRepository(ModuleImage)
+    private moduleImageRepository: Repository<ModuleImage>,
+    @InjectRepository(Childs)
+    private childsRepository: Repository<Childs>
   ) {
     this.filePath = path.join(__dirname, '../../testdata/cases.json');
     this.visitTemplatePath = path.join(__dirname, '../../testdata/visit_template.json');
@@ -40,88 +51,733 @@ export class KidsCaseBaseService {
   }
 
   //#region 幼兒個案
-  // async updateCaseInfo(dataList: any[]): Promise<string> {
-  //   console.log(dataList);
-
-  //   // 使用批次操作來處理多筆資料
-  //   for (const data of dataList) {
-  //     // 確保每筆資料的完整性
-      
-
-  //     // 檢查是否已有此記錄
-  //     let existingRecord: any;
-
-  //     if (data.ID) {
-  //       existingRecord = await this.formsHeadRepository.findOne({
-  //         where: {
-  //           ID: data.ID,
-  //         },
-  //       });
-  //     } else {
-  //       existingRecord = '';
-  //     }
-        
-
-  //     if (existingRecord) {
-  //       // 資料[變更]
-  //       await this.formsHeadRepository.update(existingRecord.ID, data);
-  //     } else {
-  //       // 資料[新增]
-  //       await this.formsHeadRepository.save(data);
-  //     }
-  //   }
-
-  //   return '更新成功';
-  // }
-
   async updateCaseInfo(dataList: any[]): Promise<string> {
-    let caseList: any[] = [];
 
-    // 讀取現有資料
-    if (fs.existsSync(this.filePath)) {
-      const fileData = fs.readFileSync(this.filePath, 'utf8');
-
-      if (fileData.trim().length > 0) {
-        caseList = JSON.parse(fileData);
-      } else {
-        caseList = []; // 空檔案初始化為空陣列
-      }
-    }
-
-
-    // 🔍 先取得目前所有已存在的 CaseID 最大值
-    const existingIds = caseList
-      .map(item => parseInt(item.CaseID)) // 轉成數字
-      .filter(id => !isNaN(id));          // 過濾非數字
-
-    let maxCaseId = existingIds.length > 0 ? Math.max(...existingIds) : 0;
-
+    // 使用批次操作來處理多筆資料
     for (const data of dataList) {
-      let caseIndex: number;
-
-      // 有 CaseID 才比對覆蓋，否則一律新增
-      if (data.CaseID && data.CaseID !== '') {
-        caseIndex = caseList.findIndex(item => item.CaseID === data.CaseID);
-      } else {
-        // 無 CaseID 視為新個案
-        caseIndex = -1;
+      // 確保每筆資料的完整性
+      if (Array.isArray(data.Types_Sub)) {
+        data.Types_Sub = data.Types_Sub.join(',');
       }
 
-      if (caseIndex !== -1) {
-        // 覆蓋
-        caseList[caseIndex] = { ...caseList[caseIndex], ...data };
+      // 檢查是否已有此記錄
+      let existingRecord: any;
+      let itemId: string;
+
+      // 過濾掉不存在的欄位
+      const entitykids = this.kidsCaseBaseRepository.metadata.columns.map(col => col.propertyName);
+      const cleanCaseData = Object.keys(data)
+        .filter(key => entitykids.includes(key))
+        .reduce((obj, key) => {
+          obj[key] = data[key];
+          return obj;
+        }, {});
+
+      if (data.CaseID) {
+        existingRecord = await this.kidsCaseBaseRepository.findOne({
+          where: {
+            ID: data.CaseID,
+          },
+        });
       } else {
-        // 新增
-        maxCaseId++;
-        const newData = { ...data, CaseID: String(maxCaseId) };
-        caseList.push(newData);
+        existingRecord = '';
       }
+
+      if (existingRecord) {
+        // 資料[變更]
+        await this.kidsCaseBaseRepository.update(existingRecord.ID, cleanCaseData);
+        itemId = existingRecord.ID; // 使用已存在的記錄 ID 作為 ItemID
+      } else {
+        // 資料[新增]
+        const newRecord = await this.kidsCaseBaseRepository.save(data);
+        itemId = newRecord.ID; // 新增後的記錄 ID 作為 ItemID
+      }
+
+      // 更新 Child 資料
+      if (existingRecord.ID) {
+        // 過濾掉不存在的欄位
+        const entityChild = this.childsRepository.metadata.columns.map(col => col.propertyName);
+        const cleanChildData: any = Object.keys(data)
+          .filter(key => entityChild.includes(key))
+          .reduce((obj, key) => {
+            obj[key] = data[key];
+            return obj;
+          }, {});
+
+
+        const childsinfo = await this.childsRepository.findOne({ where: { PrincipalID: existingRecord.ID }, });
+
+        if (childsinfo) {
+          // 資料[變更]
+          await this.childsRepository.update(childsinfo.ID, cleanChildData);
+
+        } else {
+          // 資料[新增]
+          cleanChildData.PrincipalID = existingRecord.ID;
+          cleanChildData.CreateDate = new Date();
+          await this.childsRepository.save(cleanChildData);
+        }
+      }
+
+
+      // 舊通知函刪除
+      if (data.oldRefFileID) {
+        const ResponseImage = await this.moduleImageRepository.findOneBy({ ID: data.oldRefFileID });
+        if (ResponseImage) {
+          await this.moduleImageRepository.delete({ ID: data.oldRefFileID });
+        }
+
+        const ResponseFile = await this.moduleFileRepository.findOneBy({ ID: data.oldRefFileID });
+        if (ResponseFile) {
+          await this.moduleFileRepository.delete({ ID: data.oldRefFileID });
+        }
+      }
+
+      // 舊簽名檔刪除
+      if (data.oldSigFileID) {
+        const Response = await this.moduleImageRepository.findOneBy({ ID: data.oldSigFileID });
+        if (Response) {
+          await this.moduleImageRepository.delete({ ID: data.oldSigFileID });
+        }
+      }
+
+      // 判斷是否有 ReferralFile，並根據副檔名存入 Module_File 或 Module_Image
+      if (data.RefFileName) {
+        const fileExtension = extname(data.RefFileName).toLowerCase();
+
+        if (['.png', '.jpg', '.jpeg', '.gif', '.bmp'].includes(fileExtension)) {
+          // 圖片檔案存入 Module_Image
+          const imageRecord = this.moduleImageRepository.create({
+            ItemID: itemId, // 帶入正確的 ItemID
+            ImageDescription: data.RefDescription,
+            ImageName: data.RefFileName,
+            WebControlID: data.WebControlID,
+            CreateDate: new Date(),
+            Sort: data.RefSort
+          });
+          await this.moduleImageRepository.save(imageRecord);
+        }
+
+        if (['.pdf'].includes(fileExtension)) {
+          // PDF 檔案存入 Module_File
+          const fileRecord = this.moduleFileRepository.create({
+            ItemID: itemId, // 帶入正確的 ItemID
+            FileDescription: data.RefDescription,
+            FileName: data.RefFileName,
+            WebControlID: data.WebControlID,
+            CreateDate: new Date(),
+            Sort: data.RefSort
+          });
+          await this.moduleFileRepository.save(fileRecord);
+        }
+      }
+
+      if (data.SigFileName) {
+        const fileExtension = extname(data.SigFileName).toLowerCase();
+
+        if (['.png'].includes(fileExtension)) {
+          // 圖片檔案存入 Module_Image
+          const imageRecord = this.moduleImageRepository.create({
+            ItemID: itemId,
+            ImageDescription: data.SigDescription,
+            ImageName: data.SigFileName,
+            WebControlID: data.WebControlID,
+            CreateDate: new Date(),
+            Sort: data.SigSort
+          });
+          await this.moduleImageRepository.save(imageRecord);
+        }
+      }
+
     }
-
-    // 寫回檔案
-    fs.writeFileSync(this.filePath, JSON.stringify(caseList, null, 2), 'utf8');
 
     return '更新成功';
+  }
+
+  async updateChildInfo(dataList: any[]): Promise<string> {
+    // 使用批次操作來處理多筆資料
+    for (const data of dataList) {
+
+      const childsinfo = await this.childsRepository.findOne({ where: { ID: data.ChildID }, });
+
+      // 過濾掉不存在的欄位
+      const entitychild = this.childsRepository.metadata.columns.map(col => col.propertyName);
+      const cleanChildData = Object.keys(data)
+        .filter(key => entitychild.includes(key))
+        .reduce((obj, key) => {
+          obj[key] = data[key];
+          return obj;
+        }, {});
+
+      if (childsinfo) {
+        // 資料[變更]
+        await this.childsRepository.update(childsinfo.ID, cleanChildData);
+      }
+    }
+    return '更新成功';
+  }
+
+  async deleteCaseData(CaseID: string): Promise<boolean> {
+    try {
+      const deleteByCaseID = (filePath: string): void => {
+        if (!fs.existsSync(filePath)) return;
+
+        const content = fs.readFileSync(filePath, 'utf8');
+        if (!content.trim()) return;
+
+        const list = JSON.parse(content);
+        const newList = list.filter((item: any) => item.CaseID !== CaseID);
+        fs.writeFileSync(filePath, JSON.stringify(newList, null, 2), 'utf8');
+      };
+
+      // 刪除三個檔案中對應 CaseID 的資料
+      deleteByCaseID(this.filePath);
+      deleteByCaseID(this.visitformPath);
+      deleteByCaseID(this.referralFormPath);
+
+      return true;
+    } catch (err) {
+      console.error('❌ 刪除資料失敗:', err);
+      return false;
+    }
+  }
+
+  // async searchCaseData(searchParams: any): Promise<any> {
+  //   if (!fs.existsSync(this.filePath)) {
+  //     return false;
+  //   }
+
+  //   const fileData = fs.readFileSync(this.filePath, 'utf8');
+  //   const caseList = JSON.parse(fileData);
+
+  //   // 前端傳入資料
+  //   const inputBirthDay = searchParams.BirthDay ? dayjs(searchParams.BirthDay).format('YYYY-MM-DD') : null;
+  //   const getCaseStart = searchParams.getCase_sdate ? dayjs(searchParams.getCase_sdate).startOf('day') : null;
+  //   const getCaseEnd = searchParams.getCase_edate ? dayjs(searchParams.getCase_edate).endOf('day') : null;
+  //   const inputIdno = searchParams.ChildIdno ?? null;
+  //   const inputCaseID = searchParams.CaseID ?? null;
+  //   const inputAccount = searchParams.AcceptDocAccount ?? null;
+  //   const inputHospCode = searchParams.AcceptHostpCityCode ?? null;
+  //   const inputHospCity = searchParams.AcceptHospCode ?? null;
+  //   const inputcaseTracking = searchParams.caseTracking ?? null;
+  //   const inputreviewStatus = searchParams.reviewStatus ?? null;
+  //   // 前端已改為單選，保證不是陣列
+  //   const inputCaseType = searchParams.CaseType ?? null;
+
+  //   // ✅ 全部條件都空值時，直接回傳所有資料
+  //   const isEmptySearch = Object.values(searchParams).every(value => {
+  //     if (Array.isArray(value)) {
+  //       return value.length === 0;
+  //     }
+  //     return value === null || value === undefined || value === '';
+  //   });
+
+  //   if (isEmptySearch) {
+  //     return caseList;
+  //   }
+
+  //   // ✅ 否則進行篩選比對
+  //   const matchedCases = caseList.filter((caseItem: any) => {
+  //     // AcceptDocAccount 比對
+  //     if (inputAccount && caseItem.AcceptDocAccount !== inputAccount) {
+  //       return false;
+  //     }
+
+  //     // AcceptHostpCityCode 比對
+  //     if (inputHospCode && caseItem.AcceptHostpCityCode !== inputHospCode) {
+  //       return false;
+  //     }
+
+  //     // AcceptHospCode 比對
+  //     if (inputHospCity && caseItem.AcceptHospCode !== inputHospCity) {
+  //       return false;
+  //     }
+
+  //     // CaseID比對
+  //     if (inputCaseID && caseItem.CaseID !== inputCaseID) {
+  //       return false;
+  //     }
+
+  //     // 身分證查詢
+  //     if (inputIdno) {
+  //       const idMatch =
+  //         caseItem.ChildIdno === inputIdno ||
+  //         caseItem.ContactIdno === inputIdno ||
+  //         caseItem.MotherIdno === inputIdno ||
+  //         caseItem.FatherIdno === inputIdno;
+
+  //       if (!idMatch) {
+  //         return false;
+  //       }
+  //     }
+
+  //     // 個案狀態（結案狀態）
+  //     if (inputreviewStatus) {
+  //       if (inputreviewStatus === '1') {
+  //         if (caseItem.CaseEndDate) {
+  //           return false;
+  //         }
+  //       } else if (inputreviewStatus === '2') {
+  //         if (!caseItem.CaseEndDate) {
+  //           return false;
+  //         }
+  //       }
+  //     }
+
+
+  //     // 收案類型（單選，直接比對）
+  //     if (inputCaseType && caseItem.CaseType !== inputCaseType) {
+  //       return false;
+  //     }
+
+  //     // 出生日期比對
+  //     if (inputBirthDay) {
+  //       const caseBirthDay = dayjs(caseItem.BirthDay).format('YYYY-MM-DD');
+  //       if (caseBirthDay !== inputBirthDay) {
+  //         return false;
+  //       }
+  //     }
+
+  //     // 收案日期區間比對
+  //     const caseDate = dayjs(caseItem.getCaseDate);
+  //     if (getCaseStart && getCaseEnd) {
+  //       if (
+  //         !caseDate.isValid() ||
+  //         caseDate.isBefore(getCaseStart) ||
+  //         caseDate.isAfter(getCaseEnd)
+  //       ) {
+  //         return false;
+  //       }
+  //     } else if (getCaseStart) {
+  //       if (!caseDate.isValid() || caseDate.isBefore(getCaseStart)) {
+  //         return false;
+  //       }
+  //     } else if (getCaseEnd) {
+  //       if (!caseDate.isValid() || caseDate.isAfter(getCaseEnd)) {
+  //         return false;
+  //       }
+  //     }
+
+  //     // 追蹤管理事項（單選，直接比對）
+  //     if (inputcaseTracking) {
+  //       switch (inputcaseTracking) {
+  //         case '1': {
+  //           // 查詢幼兒超過三歲未結案
+  //           const birthDay = caseItem.BirthDay ? dayjs(caseItem.BirthDay) : null;
+  //           const now = dayjs();
+  //           const age = birthDay ? now.diff(birthDay, 'year', true) : null;
+  //           if (!(age !== null && age >= 3 && (!caseItem.CaseEndDate || caseItem.CaseEndDate === ''))) {
+  //             return false;
+  //           }
+  //           break;
+  //         }
+  //         case '2': {
+  //           // 收案滿月幼兒身分證仍為空白
+  //           const birthDay = caseItem.BirthDay ? dayjs(caseItem.BirthDay) : null;
+  //           const now = dayjs();
+  //           const ageInMonths = birthDay ? now.diff(birthDay, 'month', true) : null;
+  //           if (!(ageInMonths !== null && ageInMonths >= 1 && (!caseItem.ChildIdno || caseItem.ChildIdno === ''))) {
+  //             return false;
+  //           }
+  //           break;
+  //         }
+  //         case '3': {
+  //           // 收案滿3個月尚未新增紀錄(個案管理紀錄)
+  //           const mgmtFormList: any[] = fs.existsSync(this.mgmtFormPath)
+  //             ? JSON.parse(fs.readFileSync(this.mgmtFormPath, 'utf8'))
+  //             : [];
+  //           const hasMgmtRecord = mgmtFormList.some((mgmtItem: any) => mgmtItem.CaseID === caseItem.CaseID);
+  //           const getCaseDate = caseItem.getCaseDate ? dayjs(caseItem.getCaseDate) : null;
+  //           const now = dayjs();
+  //           const isOver3Months = getCaseDate && now.diff(getCaseDate, 'month', true) >= 3;
+  //           if (!(isOver3Months && !hasMgmtRecord)) {
+  //             return false;
+  //           }
+  //           break;
+  //         }
+  //         case '4': {
+  //           // 距離上次紀錄已超過3個月(個案管理紀錄)
+  //           const mgmtFormList: any[] = fs.existsSync(this.mgmtFormPath)
+  //             ? JSON.parse(fs.readFileSync(this.mgmtFormPath, 'utf8'))
+  //             : [];
+  //           const mgmtCase = mgmtFormList.find((mgmtItem: any) => mgmtItem.CaseID === caseItem.CaseID);
+  //           if (mgmtCase && Array.isArray(mgmtCase.mgmt_form) && mgmtCase.mgmt_form.length > 0) {
+  //             // 找出所有管理日期
+  //             const mgmtDates = mgmtCase.mgmt_form
+  //               .map((form: any) => {
+  //                 if (Array.isArray(form.mgmt_items)) {
+  //                   const dateItem = form.mgmt_items.find((item: any) => item.title === '管理日期');
+  //                   if (dateItem && Array.isArray(dateItem.contain) && dateItem.contain.length > 0) {
+  //                     const dateStr = dateItem.contain[0].date;
+  //                     return dateStr ? dayjs(dateStr) : null;
+  //                   }
+  //                 }
+  //                 return null;
+  //               })
+  //               .filter((d: any) => d && d.isValid());
+  //             if (mgmtDates.length > 0) {
+  //               const latestMgmtDate = mgmtDates.reduce((a: any, b: any) => (a.isAfter(b) ? a : b));
+  //               const now = dayjs();
+  //               if (now.diff(latestMgmtDate, 'month', true) <= 3) {
+  //                 return false;
+  //               }
+  //             } else {
+  //               // 沒有管理日期視為沒有紀錄，不算超過3個月
+  //               return false;
+  //             }
+  //           } else {
+  //             // 沒有任何管理紀錄，不算超過3個月
+  //             return false;
+  //           }
+  //           break;
+  //         }
+  //         case '5': {
+  //           // 年齡已滿6個月尚未轉介(牙齒塗氟)
+  //           const birthDay = caseItem.BirthDay ? dayjs(caseItem.BirthDay) : null;
+  //           const now = dayjs();
+  //           const ageInMonths = birthDay ? now.diff(birthDay, 'month', true) : null;
+
+  //           // 取得該個案的轉介紀錄
+  //           let hasFluorideReferral = false;
+  //           if (fs.existsSync(this.referralFormPath)) {
+  //             const referralList: any[] = JSON.parse(fs.readFileSync(this.referralFormPath, 'utf8'));
+  //             // 找出該個案的所有轉介單
+  //             const caseReferrals = referralList.filter((r: any) => r.CaseID === caseItem.CaseID);
+  //             // 檢查是否有牙齒塗氟的轉介紀錄
+  //             hasFluorideReferral = caseReferrals.some((ref: any) => {
+  //               if (Array.isArray(ref.referralForm)) {
+  //                 return ref.referralForm.some((form: any) => {
+  //                   if (Array.isArray(form.referral_items)) {
+  //                     return form.referral_items.some((item: any) => {
+  //                       // 判斷 title 陣列裡有 "牙齒塗氟"
+  //                       const hasTitle = Array.isArray(item.title) && item.title.some((t: any) => t.text === '牙齒塗氟');
+  //                       // 判斷 date 欄位有值
+  //                       const hasDate = Array.isArray(item.date) && item.date.some((d: any) => d && d !== '');
+  //                       return hasTitle && hasDate;
+  //                     });
+  //                   }
+  //                   return false;
+  //                 });
+  //               }
+  //               return false;
+  //             });
+  //           }
+
+  //           if (!(ageInMonths !== null && ageInMonths >= 6 && !hasFluorideReferral)) {
+  //             return false;
+  //           }
+  //           break;
+  //         }
+  //         case '6': {
+  //           // 距離上次轉介已滿6個月(牙齒塗氟)
+  //           let latestFluorideDate: dayjs.Dayjs | null = null;
+
+  //           if (fs.existsSync(this.referralFormPath)) {
+  //             const referralList: any[] = JSON.parse(fs.readFileSync(this.referralFormPath, 'utf8'));
+  //             const caseReferrals = referralList.filter((r: any) => r.CaseID === caseItem.CaseID);
+
+  //             // 收集所有牙齒塗氟的日期
+  //             const fluorideDates: dayjs.Dayjs[] = [];
+  //             caseReferrals.forEach((ref: any) => {
+  //               if (Array.isArray(ref.referralForm)) {
+  //                 ref.referralForm.forEach((form: any) => {
+  //                   if (Array.isArray(form.referral_items)) {
+  //                     form.referral_items.forEach((item: any) => {
+  //                       const hasTitle = Array.isArray(item.title) && item.title.some((t: any) => t.text === '牙齒塗氟');
+  //                       if (hasTitle && Array.isArray(item.date)) {
+  //                         item.date.forEach((d: any) => {
+  //                           if (d && d !== '') {
+  //                             const dateObj = dayjs(d);
+  //                             if (dateObj.isValid()) {
+  //                               fluorideDates.push(dateObj);
+  //                             }
+  //                           }
+  //                         });
+  //                       }
+  //                     });
+  //                   }
+  //                 });
+  //               }
+  //             });
+
+  //             if (fluorideDates.length > 0) {
+  //               // 取最新一筆
+  //               latestFluorideDate = fluorideDates.reduce((a, b) => (a.isAfter(b) ? a : b));
+  //             }
+  //           }
+
+  //           if (!latestFluorideDate) {
+  //             // 沒有任何牙齒塗氟轉介紀錄，不算超過6個月
+  //             return false;
+  //           }
+
+  //           const now = dayjs();
+  //           const monthsSinceLast = now.diff(latestFluorideDate, 'month', true);
+
+  //           if (monthsSinceLast < 6) {
+  //             // 未滿6個月
+  //             return false;
+  //           }
+  //           break;
+  //         }
+  //         case '7': {
+  //           // 預防保健於兩周後將逾期個案
+  //           break;
+  //         }
+  //         case '8': {
+  //           // 審查不通過
+  //           break;
+  //         }
+  //         default: {
+  //           if (caseItem.caseTracking !== inputcaseTracking) {
+  //             return false;
+  //           }
+  //         }
+  //       }
+  //     }
+
+  //     return true;
+  //   });
+
+  //   return matchedCases;
+  // }
+
+  async searchCaseData(searchParams: any) {
+    const query = this.formsHeadRepository
+      .createQueryBuilder('formshead')
+      .leftJoin(
+        'HospitalOrgan',
+        'hosporgan',
+        'hosporgan.OrganSno = formshead.MID',
+      )
+      .leftJoin(
+        'ACCOUNT',
+        'account',
+        'account.ACCOUNT_ID = formshead.OwnerID',
+      )
+      .leftJoin(
+        'Childs',
+        'child',
+        'child.PrincipalID = formshead.ID',
+      )
+      .select([
+        'formshead.ID AS CaseID ',
+        'formshead.Types AS CaseType ',
+        'formshead.Name AS KidsName ',
+        'formshead.BirthDay AS BirthDay ',
+        'formshead.NoId AS noChildIdno ',
+        'formshead.ScCode AS ChildIdno ',
+        'formshead.MID AS MID ',
+        
+        'hosporgan.OrganName AS AcceptHospsName ',
+        'formshead.OwnerID AS OwnerID ',
+        'account.C_NAME AS AcceptDocName ',
+        'formshead.Review AS Review ',
+
+        'child.ID AS ChildID',
+        'child.CaseEndDate AS CaseEndDate',
+      ]);
+
+    // 幼兒出生日期
+    if (searchParams.BirthDay) {
+      const birthDateOnly = dayjs(searchParams.BirthDay).format('YYYY-MM-DD');
+
+      query.andWhere('CAST(formshead.BirthDay AS DATE) = :BirthDay', {
+        BirthDay: birthDateOnly,
+      });
+    }
+
+    // 搜尋父母親、監護人或幼兒的身分證字號
+    if (searchParams.ChildIdno) {
+      query.andWhere(
+        '(formshead.MotherScCode = :ChildIdno OR ' +
+        'formshead.FatherScCode = :ChildIdno OR ' +
+        'formshead.GuardianScCode = :ChildIdno OR ' +
+        'formshead.ScCode = :ChildIdno)',
+        {
+          ChildIdno: searchParams.ChildIdno,
+        }
+      );
+    }
+
+    // 收案類型
+    if (searchParams.CaseType) {
+      query.andWhere('formshead.Types = :CaseType', {
+        CaseType: searchParams.CaseType,
+      });
+    }
+
+    // 收案日期區間查詢
+    if (searchParams.getCase_sdate && searchParams.getCase_edate) {
+      query.andWhere(`
+        CAST(formshead.GetCaseDate AS DATE) >= CAST(DATEADD(HOUR, 8, :getCase_sdate) AS DATE) AND 
+        CAST(formshead.GetCaseDate AS DATE) <= CAST(DATEADD(HOUR, 8, :getCase_edate) AS DATE)`,
+        {
+          getCase_sdate: searchParams.getCase_sdate,
+          getCase_edate: searchParams.getCase_edate
+        }
+      );
+    }
+
+    // 醫療院所的縣市
+    if (searchParams.City) {
+      query.andWhere('formshead.City = :City', {
+        City: searchParams.City,
+      });
+    }
+
+    // 醫療院所
+    if (searchParams.MID) {
+      query.andWhere('formshead.MID = :MID', {
+        MID: searchParams.MID,
+      });
+    }
+
+    // 醫師
+    if (searchParams.OwnerID) {
+      query.andWhere('formshead.OwnerID = :OwnerID', {
+        OwnerID: searchParams.OwnerID,
+      });
+    }
+
+    const result = await query.getRawMany();
+    return result;
+  }
+
+  async getCaseInfo(CaseID: string) {
+    const casedata = await this.kidsCaseBaseRepository
+      .createQueryBuilder('formshead')
+      .leftJoin(
+        'HospitalOrgan',
+        'hosporgan',
+        'hosporgan.OrganSno = formshead.MID',
+      )
+      .leftJoin(
+        'ACCOUNT',
+        'account',
+        'account.ACCOUNT_ID = formshead.OwnerID',
+      )
+      .leftJoin(
+        'Childs',
+        'childs',
+        'childs.PrincipalID = formshead.ID',
+      )
+      .select([
+        'formshead.ID AS CaseID',
+        'formshead.Name AS KidsName',
+        'formshead.BirthDay AS BirthDay',
+        'formshead.NoId AS noChildIdno',
+        'formshead.ScCode AS ChildIdno',
+        'formshead.Sex AS ChildSex',
+        'formshead.MultipleBirths AS parity',
+        'formshead.Fetus AS parity_num',
+        'formshead.GetCaseDate AS getCaseDate',
+        'formshead.ContactName AS ContactName',
+        'formshead.GuardianScCode AS ContactIdno',
+        'formshead.ContactTypes AS Relation',
+        'formshead.ContactDirections AS RelationOther',
+        'formshead.ContactTel AS ContactTel',
+        'formshead.City AS LivingCityCode',
+        'formshead.Country AS LivingAreaCode',
+        'formshead.ZipCode AS LivingAdressZip',
+        'formshead.Address AS LivingAdress',
+        'formshead.isFDataSource AS isFDataSource',
+        'formshead.noFatherIdno AS noFatherIdno',
+        'formshead.FatherName AS FatherName',
+        'formshead.FatherScCode AS FatherIdno',
+        'formshead.FDirections AS FDirections',
+        'formshead.isMDataSource AS isMDataSource',
+        'formshead.noMotherIdno AS noMotherIdno',
+        'formshead.MotherName AS MotherName',
+        'formshead.MotherScCode AS MotherIdno',
+        'formshead.MDirections AS MDirections',
+        'formshead.TransMedicalInstitutionCode AS TransMedicalInstitutionCode',
+        'formshead.TransDoctorName AS TransDoctorName',
+        'formshead.Types AS CaseType',
+        'formshead.Types_Sub AS CaseTypeRadio',
+        'formshead.TypeSub6Group AS CaseSouce6Type',
+        'formshead.Review AS Review',
+        'formshead.ReviewChk1 AS ReviewChk1',
+        'formshead.ReviewChk2 AS ReviewChk2',
+        'formshead.ReviewChk2OtherText AS ReviewChk2OtherText',
+        'formshead.ReviewChkOther AS ReviewChkOther',
+        'formshead.ReviewChkOtherText AS ReviewChkOtherText',
+        'formshead.CreateUserName AS CreateUserName',
+        'formshead.CreateUserID AS CreateUserID',
+        'formshead.CreateDate AS CreateDT',
+        'formshead.ModifyUserName AS ModifyUserName',
+        'formshead.ModifyUserID AS ModifyUserID',
+        'formshead.ModifyDate AS ModifyDT',
+
+        'childs.ID AS ChildID',
+        'childs.CaseEndDate AS CaseEndDate',
+        'childs.CaseEndReason AS CaseEndReason',
+        'childs.CaseEndSummary AS CaseEndSummary',
+        'childs.CaseSourceText3 AS CaseSourceText3',
+        'childs.CaseSourceText4 AS CaseSourceText4',
+        'childs.CaseSourceText6 AS CaseSourceText6',
+        'childs.Summary AS Summary',
+
+        'formshead.MID AS MID',
+        'hosporgan.OrganName AS AcceptHospsName',
+
+        'formshead.OwnerID AS OwnerID',
+        'account.C_NAME AS AcceptDocName',
+      ])
+      .where('formshead.ID = :CaseID', { CaseID: CaseID });
+
+    const filedata = await this.moduleFileRepository
+      .createQueryBuilder('moduleF')
+      .select([
+        'moduleF.ID AS FileID',
+        'moduleF.FileDescription AS FileDescription',
+        'moduleF.FileName AS FileName'
+      ])
+      .where('moduleF.ItemID = :CaseID', { CaseID: CaseID });
+
+    const imagedata = await this.moduleImageRepository
+      .createQueryBuilder('moduleI')
+      .select([
+        'moduleI.ID AS ImageID',
+        'moduleI.ImageDescription AS ImageDescription',
+        'moduleI.ImageName AS ImageName'
+      ])
+      .where('moduleI.ItemID = :CaseID', { CaseID: CaseID });
+
+    const CaseResult = await casedata.getRawMany();
+    const FileResult = await filedata.getRawMany();
+    const ImageResult = await imagedata.getRawMany();
+
+    const CaseInfo = { ...CaseResult[0] };
+
+    if (CaseInfo.CaseTypeRadio) {
+      CaseInfo.CaseTypeRadio = CaseInfo.CaseTypeRadio.split(',').map(String);
+    }
+
+    if (ImageResult && ImageResult.length > 0) {
+      for (const item of ImageResult) {
+        if (item.ImageDescription === '線上簽名') {
+          CaseInfo.SignatureFileName = item.ImageName;
+          CaseInfo.SignatureFileID = item.ImageID;
+        } else if (item.ImageDescription === '通知函(新生兒轉介卡)') {
+          CaseInfo.ReferralFileName = item.ImageName;
+          CaseInfo.ReferralFileID = item.ImageID;
+        }
+      }
+    }
+
+    if (FileResult && FileResult.length > 0) {
+      for (const item of FileResult) {
+        if (item.FileDescription === '通知函(新生兒轉介卡)') {
+          CaseInfo.ReferralFileName = item.FileName;
+          CaseInfo.ReferralFileID = item.FileID;
+        }
+      }
+    }
+
+    // console.log(CaseInfo)
+
+    return CaseInfo;
   }
 
   async checkCaseReceived(searchParams: {
@@ -149,331 +805,6 @@ export class KidsCaseBaseService {
     });
 
     return found;
-  }
-
-  async searchCaseData(searchParams: any): Promise<any> {
-    if (!fs.existsSync(this.filePath)) {
-      return false;
-    }
-
-    const fileData = fs.readFileSync(this.filePath, 'utf8');
-    const caseList = JSON.parse(fileData);
-
-    // 前端傳入資料
-    const inputBirthDay = searchParams.BirthDay ? dayjs(searchParams.BirthDay).format('YYYY-MM-DD') : null;
-    const getCaseStart = searchParams.getCase_sdate ? dayjs(searchParams.getCase_sdate).startOf('day') : null;
-    const getCaseEnd = searchParams.getCase_edate ? dayjs(searchParams.getCase_edate).endOf('day') : null;
-    const inputIdno = searchParams.ChildIdno ?? null;
-    const inputCaseID = searchParams.CaseID ?? null;
-    const inputAccount = searchParams.AcceptDocAccount ?? null;
-    const inputHospCode = searchParams.AcceptHostpCityCode ?? null;
-    const inputHospCity = searchParams.AcceptHospCode ?? null;
-    const inputcaseTracking = searchParams.caseTracking ?? null;
-    const inputreviewStatus = searchParams.reviewStatus ?? null;
-    // 前端已改為單選，保證不是陣列
-    const inputCaseType = searchParams.CaseType ?? null;
-
-    // ✅ 全部條件都空值時，直接回傳所有資料
-    const isEmptySearch = Object.values(searchParams).every(value => {
-      if (Array.isArray(value)) {
-        return value.length === 0;
-      }
-      return value === null || value === undefined || value === '';
-    });
-
-    if (isEmptySearch) {
-      return caseList;
-    }
-
-    // ✅ 否則進行篩選比對
-    const matchedCases = caseList.filter((caseItem: any) => {
-      // AcceptDocAccount 比對
-      if (inputAccount && caseItem.AcceptDocAccount !== inputAccount) {
-        return false;
-      }
-
-      // AcceptHostpCityCode 比對
-      if (inputHospCode && caseItem.AcceptHostpCityCode !== inputHospCode) {
-        return false;
-      }
-
-      // AcceptHospCode 比對
-      if (inputHospCity && caseItem.AcceptHospCode !== inputHospCity) {
-        return false;
-      }
-
-      // CaseID比對
-      if (inputCaseID && caseItem.CaseID !== inputCaseID) {
-        return false;
-      }
-
-      // 身分證查詢
-      if (inputIdno) {
-        const idMatch =
-          caseItem.ChildIdno === inputIdno ||
-          caseItem.ContactIdno === inputIdno ||
-          caseItem.MotherIdno === inputIdno ||
-          caseItem.FatherIdno === inputIdno;
-
-        if (!idMatch) {
-          return false;
-        }
-      }
-
-      // 個案狀態（結案狀態）
-      if (inputreviewStatus) {
-        if (inputreviewStatus === '1') {
-          if (caseItem.CaseEndDate) {
-            return false;
-          }
-        } else if (inputreviewStatus === '2') {
-          if (!caseItem.CaseEndDate) {
-            return false;
-          }
-        }
-      }
-
-
-      // 收案類型（單選，直接比對）
-      if (inputCaseType && caseItem.CaseType !== inputCaseType) {
-        return false;
-      }
-
-      // 出生日期比對
-      if (inputBirthDay) {
-        const caseBirthDay = dayjs(caseItem.BirthDay).format('YYYY-MM-DD');
-        if (caseBirthDay !== inputBirthDay) {
-          return false;
-        }
-      }
-
-      // 收案日期區間比對
-      const caseDate = dayjs(caseItem.getCaseDate);
-      if (getCaseStart && getCaseEnd) {
-        if (
-          !caseDate.isValid() ||
-          caseDate.isBefore(getCaseStart) ||
-          caseDate.isAfter(getCaseEnd)
-        ) {
-          return false;
-        }
-      } else if (getCaseStart) {
-        if (!caseDate.isValid() || caseDate.isBefore(getCaseStart)) {
-          return false;
-        }
-      } else if (getCaseEnd) {
-        if (!caseDate.isValid() || caseDate.isAfter(getCaseEnd)) {
-          return false;
-        }
-      }
-
-      // 追蹤管理事項（單選，直接比對）
-      if (inputcaseTracking) {
-        switch (inputcaseTracking) {
-          case '1': {
-            // 查詢幼兒超過三歲未結案
-            const birthDay = caseItem.BirthDay ? dayjs(caseItem.BirthDay) : null;
-            const now = dayjs();
-            const age = birthDay ? now.diff(birthDay, 'year', true) : null;
-            if (!(age !== null && age >= 3 && (!caseItem.CaseEndDate || caseItem.CaseEndDate === ''))) {
-              return false;
-            }
-            break;
-          }
-          case '2': {
-            // 收案滿月幼兒身分證仍為空白
-            const birthDay = caseItem.BirthDay ? dayjs(caseItem.BirthDay) : null;
-            const now = dayjs();
-            const ageInMonths = birthDay ? now.diff(birthDay, 'month', true) : null;
-            if (!(ageInMonths !== null && ageInMonths >= 1 && (!caseItem.ChildIdno || caseItem.ChildIdno === ''))) {
-              return false;
-            }
-            break;
-          }
-          case '3': {
-            // 收案滿3個月尚未新增紀錄(個案管理紀錄)
-            const mgmtFormList: any[] = fs.existsSync(this.mgmtFormPath)
-              ? JSON.parse(fs.readFileSync(this.mgmtFormPath, 'utf8'))
-              : [];
-            const hasMgmtRecord = mgmtFormList.some((mgmtItem: any) => mgmtItem.CaseID === caseItem.CaseID);
-            const getCaseDate = caseItem.getCaseDate ? dayjs(caseItem.getCaseDate) : null;
-            const now = dayjs();
-            const isOver3Months = getCaseDate && now.diff(getCaseDate, 'month', true) >= 3;
-            if (!(isOver3Months && !hasMgmtRecord)) {
-              return false;
-            }
-            break;
-          }
-          case '4': {
-            // 距離上次紀錄已超過3個月(個案管理紀錄)
-            const mgmtFormList: any[] = fs.existsSync(this.mgmtFormPath)
-              ? JSON.parse(fs.readFileSync(this.mgmtFormPath, 'utf8'))
-              : [];
-            const mgmtCase = mgmtFormList.find((mgmtItem: any) => mgmtItem.CaseID === caseItem.CaseID);
-            if (mgmtCase && Array.isArray(mgmtCase.mgmt_form) && mgmtCase.mgmt_form.length > 0) {
-              // 找出所有管理日期
-              const mgmtDates = mgmtCase.mgmt_form
-                .map((form: any) => {
-                  if (Array.isArray(form.mgmt_items)) {
-                    const dateItem = form.mgmt_items.find((item: any) => item.title === '管理日期');
-                    if (dateItem && Array.isArray(dateItem.contain) && dateItem.contain.length > 0) {
-                      const dateStr = dateItem.contain[0].date;
-                      return dateStr ? dayjs(dateStr) : null;
-                    }
-                  }
-                  return null;
-                })
-                .filter((d: any) => d && d.isValid());
-              if (mgmtDates.length > 0) {
-                const latestMgmtDate = mgmtDates.reduce((a: any, b: any) => (a.isAfter(b) ? a : b));
-                const now = dayjs();
-                if (now.diff(latestMgmtDate, 'month', true) <= 3) {
-                  return false;
-                }
-              } else {
-                // 沒有管理日期視為沒有紀錄，不算超過3個月
-                return false;
-              }
-            } else {
-              // 沒有任何管理紀錄，不算超過3個月
-              return false;
-            }
-            break;
-          }
-          case '5': {
-            // 年齡已滿6個月尚未轉介(牙齒塗氟)
-            const birthDay = caseItem.BirthDay ? dayjs(caseItem.BirthDay) : null;
-            const now = dayjs();
-            const ageInMonths = birthDay ? now.diff(birthDay, 'month', true) : null;
-
-            // 取得該個案的轉介紀錄
-            let hasFluorideReferral = false;
-            if (fs.existsSync(this.referralFormPath)) {
-              const referralList: any[] = JSON.parse(fs.readFileSync(this.referralFormPath, 'utf8'));
-              // 找出該個案的所有轉介單
-              const caseReferrals = referralList.filter((r: any) => r.CaseID === caseItem.CaseID);
-              // 檢查是否有牙齒塗氟的轉介紀錄
-              hasFluorideReferral = caseReferrals.some((ref: any) => {
-                if (Array.isArray(ref.referralForm)) {
-                  return ref.referralForm.some((form: any) => {
-                    if (Array.isArray(form.referral_items)) {
-                      return form.referral_items.some((item: any) => {
-                        // 判斷 title 陣列裡有 "牙齒塗氟"
-                        const hasTitle = Array.isArray(item.title) && item.title.some((t: any) => t.text === '牙齒塗氟');
-                        // 判斷 date 欄位有值
-                        const hasDate = Array.isArray(item.date) && item.date.some((d: any) => d && d !== '');
-                        return hasTitle && hasDate;
-                      });
-                    }
-                    return false;
-                  });
-                }
-                return false;
-              });
-            }
-
-            if (!(ageInMonths !== null && ageInMonths >= 6 && !hasFluorideReferral)) {
-              return false;
-            }
-            break;
-          }
-          case '6': {
-            // 距離上次轉介已滿6個月(牙齒塗氟)
-            let latestFluorideDate: dayjs.Dayjs | null = null;
-
-            if (fs.existsSync(this.referralFormPath)) {
-              const referralList: any[] = JSON.parse(fs.readFileSync(this.referralFormPath, 'utf8'));
-              const caseReferrals = referralList.filter((r: any) => r.CaseID === caseItem.CaseID);
-
-              // 收集所有牙齒塗氟的日期
-              const fluorideDates: dayjs.Dayjs[] = [];
-              caseReferrals.forEach((ref: any) => {
-                if (Array.isArray(ref.referralForm)) {
-                  ref.referralForm.forEach((form: any) => {
-                    if (Array.isArray(form.referral_items)) {
-                      form.referral_items.forEach((item: any) => {
-                        const hasTitle = Array.isArray(item.title) && item.title.some((t: any) => t.text === '牙齒塗氟');
-                        if (hasTitle && Array.isArray(item.date)) {
-                          item.date.forEach((d: any) => {
-                            if (d && d !== '') {
-                              const dateObj = dayjs(d);
-                              if (dateObj.isValid()) {
-                                fluorideDates.push(dateObj);
-                              }
-                            }
-                          });
-                        }
-                      });
-                    }
-                  });
-                }
-              });
-
-              if (fluorideDates.length > 0) {
-                // 取最新一筆
-                latestFluorideDate = fluorideDates.reduce((a, b) => (a.isAfter(b) ? a : b));
-              }
-            }
-
-            if (!latestFluorideDate) {
-              // 沒有任何牙齒塗氟轉介紀錄，不算超過6個月
-              return false;
-            }
-
-            const now = dayjs();
-            const monthsSinceLast = now.diff(latestFluorideDate, 'month', true);
-
-            if (monthsSinceLast < 6) {
-              // 未滿6個月
-              return false;
-            }
-            break;
-          }
-          case '7': {
-            // 預防保健於兩周後將逾期個案
-            break;
-          }
-          case '8': {
-            // 審查不通過
-            break;
-          }
-          default: {
-            if (caseItem.caseTracking !== inputcaseTracking) {
-              return false;
-            }
-          }
-        }
-      }
-
-      return true;
-    });
-
-    return matchedCases;
-  }
-
-  async deleteCaseData(CaseID: string): Promise<boolean> {
-    try {
-      const deleteByCaseID = (filePath: string): void => {
-        if (!fs.existsSync(filePath)) return;
-
-        const content = fs.readFileSync(filePath, 'utf8');
-        if (!content.trim()) return;
-
-        const list = JSON.parse(content);
-        const newList = list.filter((item: any) => item.CaseID !== CaseID);
-        fs.writeFileSync(filePath, JSON.stringify(newList, null, 2), 'utf8');
-      };
-
-      // 刪除三個檔案中對應 CaseID 的資料
-      deleteByCaseID(this.filePath);
-      deleteByCaseID(this.visitformPath);
-      deleteByCaseID(this.referralFormPath);
-
-      return true;
-    } catch (err) {
-      console.error('❌ 刪除資料失敗:', err);
-      return false;
-    }
   }
 
   async getDocjobList(birthDay: string): Promise<any[]> {

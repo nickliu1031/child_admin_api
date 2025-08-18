@@ -1,6 +1,6 @@
 [
   {
-    "CaseID": "2",
+    "CaseID": "560D31DD-0C18-4FB0-B2F7-0DB39ECFB25A",
     "ChildIdno": "A122004245",
     "KidsName": "謝小弟",
     "BirthDay": "2024-01-02",
@@ -296,7 +296,7 @@
     ]
   },
   {
-    "CaseID": "3",
+    "CaseID": "090F8B4C-C577-4253-A9F0-65E2873C7927",
     "ChildIdno": "A191052239",
     "KidsName": "王小李",
     "BirthDay": "2025/01/01",
@@ -448,7 +448,7 @@
     ]
   },
   {
-    "CaseID": "4",
+    "CaseID": "40005BF3-087E-4371-8689-87FF063B071E",
     "ChildIdno": "F127409683",
     "KidsName": "田小妹",
     "BirthDay": "2024/07/03",
@@ -607,6 +607,171 @@
             "label": "環境安全",
             "checked": false,
             "remarks": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "CaseID": "CFBF8B1D-BD82-44B9-B019-E4DA927F731A",
+    "ChildIdno": "F127409683",
+    "KidsName": "劉小明",
+    "BirthDay": "2025/06/03",
+    "visitForm": [
+      {
+        "VisitID": "11",
+        "VisitTitle": "新增幼兒安全健康諮詢/訪視表(第1次:0~4個月)",
+        "VisitDate": "2025-07-17",
+        "VisitDistance": "2",
+        "note": "test",
+        "templateId": "child_visit_form",
+        "title": "幼兒安全健康訪視表",
+        "questions": [
+          {
+            "number": "1",
+            "category": "食",
+            "question": "提供副食品時，都會以小匙小口餵食，且注意食物溫度",
+            "answer": "yes",
+            "images": [],
+            "required": true
+          },
+          {
+            "number": "2",
+            "category": "食",
+            "question": "給嬰兒吃八寶粉，珍珠粉，紅嬰水等補充品",
+            "answer": "yes",
+            "images": [],
+            "required": true
+          },
+          {
+            "number": "3",
+            "category": "衣",
+            "question": "嬰兒穿的服裝上面有繫繩或身上/頸部有掛項鍊，平安符，奶嘴等物品",
+            "answer": "no",
+            "images": [],
+            "required": true
+          },
+          {
+            "number": "4",
+            "category": "衣",
+            "question": "給幼兒穿的鞋襪沒有止滑效果，幼兒服裝過於寬大或過長",
+            "answer": "no",
+            "images": [],
+            "required": true
+          },
+          {
+            "number": "5",
+            "category": "住",
+            "question": "嬰兒床/遊戲床護欄高度超過孩子的身高，若睡一般床鋪有加護欄",
+            "answer": "yes",
+            "images": [],
+            "required": true
+          },
+          {
+            "number": "6",
+            "category": "住",
+            "question": "家中餐桌、茶几或矮櫃上有鋪設桌巾，家具邊緣有突出的硬角或邊，窗簾拉繩垂落在嬰幼兒可接觸到的地方，活動空間的地面未鋪設軟性材質地墊，地面電線、玩具等雜物散置，浴廁地面無防滑裝置",
+            "answer": "yes",
+            "images": [],
+            "required": true
+          },
+          {
+            "number": "7",
+            "category": "住",
+            "question": "家中的細小物品(如彈珠、硬幣等)、藥品及美工刀、剪刀等尖銳工具以及清潔劑、殺蟲劑等置於幼兒無法拿取之處",
+            "answer": "tbd",
+            "images": [],
+            "required": true
+          },
+          {
+            "number": "8",
+            "category": "行",
+            "question": "以汽車搭載嬰兒時，都會將嬰兒放置於後座嬰兒安全座椅且繫妥安全帶",
+            "answer": "na",
+            "images": [],
+            "required": true
+          },
+          {
+            "number": "9",
+            "category": "行",
+            "question": "會背或抱著嬰兒騎乘機車或自行車",
+            "answer": "tbd",
+            "images": [],
+            "required": true
+          },
+          {
+            "number": "10",
+            "category": "育",
+            "question": "嬰兒有使用學步車",
+            "answer": "no",
+            "images": [],
+            "required": true
+          },
+          {
+            "number": "11",
+            "category": "育",
+            "question": "幫嬰兒洗澡之前都會準備好所有的用品及調好水溫，過程中不會離開浴室",
+            "answer": "yes",
+            "images": [],
+            "required": true
+          },
+          {
+            "number": "12",
+            "category": "樂",
+            "question": "購買玩具及嬰幼兒用品時會選擇適齡並有檢驗合格的安全標誌的玩具與用品",
+            "answer": "no",
+            "images": [
+              "./assets/images/QualifiedMark/1052790.jpg",
+              "./assets/images/QualifiedMark/SaveToy.jpg",
+              "./assets/images/QualifiedMark/ST.jpg",
+              "./assets/images/QualifiedMark/CE.jpg",
+              "./assets/images/QualifiedMark/INTER.jpg"
+            ],
+            "required": true
+          },
+          {
+            "number": "13",
+            "category": "通則",
+            "question": "會將嬰兒單獨放在沒有大人在場的空間(房間、車內等)",
+            "answer": "yes",
+            "images": [],
+            "required": true
+          }
+        ],
+        "remarkInfo": {
+          "title": "請填寫勾選不適用題項的原因",
+          "answer": "test"
+        },
+        "check_items": [
+          {
+            "key": "height",
+            "label": "身高發育",
+            "checked": true,
+            "remarks": "good"
+          },
+          {
+            "key": "nutrition",
+            "label": "攝食營養",
+            "checked": true,
+            "remarks": "good"
+          },
+          {
+            "key": "behavior",
+            "label": "行為發展",
+            "checked": true,
+            "remarks": "good"
+          },
+          {
+            "key": "parenting",
+            "label": "親子關係",
+            "checked": true,
+            "remarks": "good"
+          },
+          {
+            "key": "safety",
+            "label": "環境安全",
+            "checked": true,
+            "remarks": "good"
           }
         ]
       }
