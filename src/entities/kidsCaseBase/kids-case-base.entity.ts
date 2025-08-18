@@ -107,6 +107,9 @@ export class KidsCaseBase {
   @Column({ type: 'bit', nullable: true })
   ReviewChk2: boolean | null;
 
+  @Column({ type: 'bit', nullable: true })
+  ReviewChkOther: boolean | null;
+
   @Column({ type: 'text', nullable: true })
   ReviewChkOtherText: string | null;
 
@@ -216,7 +219,7 @@ export class KidsCaseBase {
   TypeSub6Group: string | null;
 
   @Column({ type: 'nvarchar', length: 2, nullable: true })
-  contactTypes: string | null;
+  ContactTypes: string | null;
 
   @Column({ type: 'bit', nullable: true })
   NoId: boolean | null;

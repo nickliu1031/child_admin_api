@@ -12,14 +12,44 @@ export class KidsCaseBaseController {
     return result;
   }
 
+  // @Post('searchCaseData')
+  // async searchCaseData(@Body() searchParams: any): Promise<boolean> {
+  //   return this.kidsCaseBaseService.searchCaseData(searchParams);
+  // }
   @Post('searchCaseData')
-  async searchCaseData(@Body() searchParams: any): Promise<boolean> {
-    return this.kidsCaseBaseService.searchCaseData(searchParams);
+  async searchCaseData(@Body() searchParams: any) {
+    try {
+      const result = await this.kidsCaseBaseService.searchCaseData(searchParams);
+      return result || [];
+
+    } catch (error) {
+      console.error('查詢案件資料失敗:', error);
+      return [];  // 發生錯誤時回傳空陣列
+    }
+  }
+
+  @Post('getCaseInfo')
+  async getCaseInfo(@Body() body: { CaseID: string }) {
+    const { CaseID } = body;
+    try {
+      const result = await this.kidsCaseBaseService.getCaseInfo(CaseID);
+      return result;
+
+    } catch (error) {
+      console.error('查詢案件資料失敗:', error);
+      return '';  // 發生錯誤時回傳空陣列
+    }
   }
 
   @Post('updateCaseInfo')
   async updateCaseInfo(@Body() dataList: any[]): Promise<{ message: string }> {
     const result = await this.kidsCaseBaseService.updateCaseInfo(dataList);
+    return { message: result };
+  }
+
+  @Post('updateChildInfo')
+  async updateChildInfo(@Body() dataList: any[]): Promise<{ message: string }> {
+    const result = await this.kidsCaseBaseService.updateChildInfo(dataList);
     return { message: result };
   }
 

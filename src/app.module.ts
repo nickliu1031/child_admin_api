@@ -76,6 +76,7 @@ import { ApiAccess } from './entities/ApiAccess/ApiAccess.entity';
 import { DoctorJobRules } from './entities/kidsCaseBase/doctorJobRules.entity'
 import { ModuleImage } from './entities/Module_Image/Module_Image.entity'
 import { ModuleFile } from './entities/Module_File/Module_File.entiry'
+import { Childs } from './entities/childs/childs.entity'
 
 import { QSCourseELearning } from './entities/credit/QS_CourseELearning.entity';
 import { QSCourseELearningSection } from './entities/credit/QS_CourseELearningSection.entity';
@@ -179,7 +180,8 @@ export class AppModule {
                 DoctorJobRules,
                 FormsHead,
                 ModuleImage,
-                ModuleFile
+                ModuleFile,
+                Childs
               ],
               synchronize: false, // 請根據需求設定為 true 或 false
               logging: (process.env.NODE_ENV === 'debug') ? true : false, //除錯時 可以轉出sql
