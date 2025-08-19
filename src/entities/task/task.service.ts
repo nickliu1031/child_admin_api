@@ -1632,8 +1632,8 @@ export class TaskService {
       // 取得今天的起訖時間
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      const startTimestamp = today.getTime() / 1000; // 秒
-      const endTimestamp = startTimestamp + 86400;   // 秒
+      const startTimestamp = today.getTime(); // 秒
+      const endTimestamp = startTimestamp + 86400000;   // 毫秒
 
       console.log('fetchLBWInfant startTimestamp:' + startTimestamp)
       console.log('fetchLBWInfant endTimestamp:' + endTimestamp)
@@ -1641,7 +1641,7 @@ export class TaskService {
       const downloadedFiles: string[] = [];
 
       for (const file of fileList) {
-        // file.modifyTime 單位為秒
+        // file.modifyTime 單位為毫秒
         console.log(file.name + ' > modifyTime:' + file.modifyTime)
         if (file.modifyTime >= startTimestamp && file.modifyTime < endTimestamp) {
           const remotePath = `${remoteDir}/${file.name}`;

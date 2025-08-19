@@ -28,6 +28,7 @@ export class SchedulerService implements OnModuleInit {
 
     //#region 建立排程
     const elearning = this.commonService.get('elearning');
+    console.log(elearning.syncTime)
     const elearningSync = new CronJob(elearning.syncTime, () => {
       this.eleaningTask()
     });
@@ -35,6 +36,7 @@ export class SchedulerService implements OnModuleInit {
     elearningSync.start();
 
     const sftp = this.commonService.get('sftp');
+    console.log(sftp.syncTime)
     const sftpSync = new CronJob(sftp.syncTime, () => {
       this.FetchSftpFiles()
     });
