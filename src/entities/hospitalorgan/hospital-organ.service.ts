@@ -115,9 +115,11 @@ export class HospitalOrganService {
         'organ.ModifyDT AS ModifyDT',
         'organ.CreateUser AS CreateUser',
         'organ.CreateDT AS CreateDT',
+        'organ.UserName AS UserName',
         'account.C_NAME AS ModifyUserName',
         'account2.C_NAME AS CreateUserName',
         // 'account3.USERNAME AS UserName',
+
       ]);
 
     // 單位種類
@@ -214,8 +216,9 @@ export class HospitalOrganService {
 
     const existingRecord = await this.hospitalOrganRepository.findOne({
       where: {
-        OrganCode: completeData.OrganCode,
-        OrganName: completeData.OrganName,
+        OrganSno: completeData.OrganSno,
+        // OrganCode: completeData.OrganCode,
+        // OrganName: completeData.OrganName,
       },
     });
 
@@ -226,8 +229,11 @@ export class HospitalOrganService {
         completeData.CreateUser = data.ModifyUser;
         completeData.CreateDT = new Date();
       }
-      await this.hospitalOrganRepository.update(existingRecord.OrganSno, completeData);
-      // 資料[新增]
+
+      // 移除 OrganSno 欄位
+      const { OrganSno, ...updateData } = completeData;
+
+      await this.hospitalOrganRepository.update(OrganSno, updateData);
     } else {
       completeData.CreateDT = new Date();
       completeData.ModifyDT = new Date();

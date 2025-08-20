@@ -1,9 +1,13 @@
 import { Controller, Post, Body } from '@nestjs/common';
 import { KidsCaseBaseService } from './kids-case-base.service';
+import { AccountService } from '../account/account.service';
 
 @Controller('kids-case-base')
 export class KidsCaseBaseController {
-  constructor(private readonly kidsCaseBaseService: KidsCaseBaseService) { }
+  constructor(
+    private readonly kidsCaseBaseService: KidsCaseBaseService,
+    private readonly accountService: AccountService
+  ) { }
 
   //#region 幼兒個案
   @Post('checkCaseReceived')
@@ -12,13 +16,22 @@ export class KidsCaseBaseController {
     return result;
   }
 
-  // @Post('searchCaseData')
-  // async searchCaseData(@Body() searchParams: any): Promise<boolean> {
-  //   return this.kidsCaseBaseService.searchCaseData(searchParams);
-  // }
   @Post('searchCaseData')
   async searchCaseData(@Body() searchParams: any) {
     try {
+      if (searchParams.doctorname) {
+        let searchResult: any = await this.accountService.searchby({ c_name: searchParams.doctorname });
+        if (!Array.isArray(searchResult) || searchResult.length === 0) {
+          searchResult = await this.accountService.searchby({ username: searchParams.doctorname });
+        }
+        if (Array.isArray(searchResult) && searchResult.length > 0) {
+          searchParams.OwnerID = searchResult.map((item: any) => item.account_id);
+        } else {
+          // 查不到 doctorname，直接回傳空陣列
+          return [];
+        }
+      }
+
       const result = await this.kidsCaseBaseService.searchCaseData(searchParams);
       return result || [];
 

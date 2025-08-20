@@ -132,6 +132,9 @@ export class KidsCaseBase {
   Sex: string | null;
 
   @Column({ type: 'bit', nullable: true })
+  noFatherIdno: boolean | null;
+
+  @Column({ type: 'bit', nullable: true })
   isFDataSource: boolean | null;
 
   @Column({ type: 'nvarchar', length: 2, nullable: true })
@@ -145,6 +148,9 @@ export class KidsCaseBase {
 
   @Column({ type: 'nvarchar', length: 300, nullable: true })
   FDirections: string | null;
+
+  @Column({ type: 'bit', nullable: true })
+  noMotherIdno: boolean | null;
 
   @Column({ type: 'bit', nullable: true })
   isMDataSource: boolean | null;

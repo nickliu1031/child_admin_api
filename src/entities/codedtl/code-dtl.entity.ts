@@ -14,6 +14,9 @@ export class CodeDtl {
   @Column({ name: 'CODE_VALUE', type: 'nvarchar', length: 1024 })
   codeValue: string;
 
+  @Column({ type: 'int', nullable: false })
+  ORDER_BY: number;
+
   @Column({ name: 'CREATED_BY', type: 'numeric', precision: 10, scale: 0 })
   createdBy: number;
 
