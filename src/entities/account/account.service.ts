@@ -316,6 +316,7 @@ export class AccountService {
         'account.ACCOUNT_ID AS account_id',
         'account.USERNAME AS useraccount',
         'account.C_NAME AS username',
+        'account.EMAIL AS email',
         'account.UNIT_ID AS unit_id',
         'account.ROLE_TYPE AS role_type',
         'account.PASSWORD_HASH AS password_hash',
