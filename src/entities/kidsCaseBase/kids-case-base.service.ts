@@ -650,9 +650,9 @@ export class KidsCaseBaseService {
     // 個案狀態
     if (searchParams.closedStatus) {
       if (searchParams.closedStatus === '1') {
-        query.andWhere('child.CaseEndDate IS NULL OR child.CaseEndDate = \'\'');
+        query.andWhere('(child.CaseEndDate IS NULL OR child.CaseEndDate = \'\')');
       } else if (searchParams.closedStatus === '2') {
-        query.andWhere('child.CaseEndDate IS NOT NULL AND child.CaseEndDate != \'\'');
+        query.andWhere('(child.CaseEndDate IS NOT NULL AND child.CaseEndDate != \'\')');
       }
     }
 
@@ -716,7 +716,7 @@ export class KidsCaseBaseService {
     }
 
     // GetCaseDate 區間查詢
-    if (searchParams)
+    // if (searchParams)
 
     // 1.追蹤管理事項(幼兒超過三歲未結案)
     if (searchParams.caseTracking === '1' || searchParams.caseTracking_b === '1') {
