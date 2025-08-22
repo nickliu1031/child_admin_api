@@ -214,13 +214,13 @@ export class HospitalOrganService {
       ...(QualEndDate && { QualEndDate }),
     };
 
-    const existingRecord = await this.hospitalOrganRepository.findOne({
-      where: {
-        OrganSno: completeData.OrganSno,
-        // OrganCode: completeData.OrganCode,
-        // OrganName: completeData.OrganName,
-      },
-    });
+    let existingRecord: any = null;
+    if (completeData.OrganSno) {
+      existingRecord = await this.hospitalOrganRepository.findOne({
+        where: { OrganSno: completeData.OrganSno },
+      });
+    }
+
 
     // 資料[變更]
     if (existingRecord) {
