@@ -1,12 +1,14 @@
 import { Controller, Post, Body } from '@nestjs/common';
 import { KidsCaseBaseService } from './kids-case-base.service';
 import { AccountService } from '../account/account.service';
+import { HospitalOrganService } from '../hospitalorgan/hospital-organ.service'
 
 @Controller('kids-case-base')
 export class KidsCaseBaseController {
   constructor(
     private readonly kidsCaseBaseService: KidsCaseBaseService,
-    private readonly accountService: AccountService
+    private readonly accountService: AccountService,
+    private readonly hospitalOrganService: HospitalOrganService
   ) { }
 
   //#region 幼兒個案
@@ -19,6 +21,7 @@ export class KidsCaseBaseController {
   @Post('searchCaseData')
   async searchCaseData(@Body() searchParams: any) {
     try {
+      // 醫師 OwnerID 查詢
       if (searchParams.doctorname) {
         let searchResult: any = await this.accountService.searchby({ c_name: searchParams.doctorname });
         if (!Array.isArray(searchResult) || searchResult.length === 0) {
@@ -28,6 +31,20 @@ export class KidsCaseBaseController {
           searchParams.OwnerID = searchResult.map((item: any) => item.account_id);
         } else {
           // 查不到 doctorname，直接回傳空陣列
+          return [];
+        }
+      }
+
+      // 院所 MID 查詢
+      if (searchParams.hospname) {
+        let searchResult: any = await this.hospitalOrganService.search_by({ OrganName: searchParams.hospname });
+        if (!Array.isArray(searchResult) || searchResult.length === 0) {
+          searchResult = await this.hospitalOrganService.search_by({ OrganCode: searchParams.hospname });
+        }
+        if (Array.isArray(searchResult) && searchResult.length > 0) {
+          searchParams.MID = searchResult.map((item: any) => item.OrganSno);
+        } else {
+          // 查不到 hospname，直接回傳空陣列
           return [];
         }
       }

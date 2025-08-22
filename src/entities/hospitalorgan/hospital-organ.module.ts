@@ -22,7 +22,8 @@ import { ApiAccessModule } from '../ApiAccess/ApiAccess.module';
   controllers: [HospitalOrganController],
   exports: [
     CityAreaService,
-    TypeOrmModule
+    TypeOrmModule,
+    HospitalOrganService
   ],
 })
 export class HospitalOrganModule { }

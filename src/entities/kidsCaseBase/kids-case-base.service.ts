@@ -612,8 +612,8 @@ export class KidsCaseBaseService {
     }
 
     // 醫療院所
-    if (searchParams.MID) {
-      query.andWhere('formshead.MID = :MID', {
+    if (searchParams.MID && Array.isArray(searchParams.MID) && searchParams.MID.length > 0) {
+      query.andWhere('formshead.MID IN (:...MID)', {
         MID: searchParams.MID,
       });
     }
@@ -624,11 +624,6 @@ export class KidsCaseBaseService {
         OwnerID: searchParams.OwnerID,
       });
     }
-    // if (searchParams.OwnerID) {
-    //   query.andWhere('formshead.OwnerID = :OwnerID', {
-    //     OwnerID: searchParams.OwnerID,
-    //   });
-    // }
 
     // 幼兒出生日期
     if (searchParams.BirthDay) {
@@ -675,46 +670,63 @@ export class KidsCaseBaseService {
       });
     }
 
+    // 年齡
+    if (searchParams.age) {
+      const threeYearsAgo = new Date();
+      threeYearsAgo.setFullYear(threeYearsAgo.getFullYear() - 3);
+
+      if (searchParams.age === '1') {
+        // 查詢未滿3歲
+        query.andWhere('formshead.BirthDay > :threeYearsAgo', { threeYearsAgo });
+      } else if (searchParams.age === '2') {
+        // 查詢已滿3歲
+        query.andWhere('formshead.BirthDay <= :threeYearsAgo', { threeYearsAgo });
+      }
+    }
+
     // 收案日期區間查詢
-    if (searchParams.getCase_sdate && searchParams.getCase_edate) {
+    if (searchParams.GetCaseStart && searchParams.GetCaseEnd) {
       // 兩個都有值
       query.andWhere(`
-        CAST(formshead.GetCaseDate AS DATE) >= CAST(DATEADD(HOUR, 8, :getCase_sdate) AS DATE) AND
-        CAST(formshead.GetCaseDate AS DATE) <= CAST(DATEADD(HOUR, 8, :getCase_edate) AS DATE)`,
+        CAST(formshead.GetCaseDate AS DATE) >= CAST(DATEADD(HOUR, 8, :GetCaseStart) AS DATE) AND
+        CAST(formshead.GetCaseDate AS DATE) <= CAST(DATEADD(HOUR, 8, :GetCaseEnd) AS DATE)`,
         {
-          getCase_sdate: searchParams.getCase_sdate,
-          getCase_edate: searchParams.getCase_edate
+          GetCaseStart: searchParams.GetCaseStart,
+          GetCaseEnd: searchParams.GetCaseEnd
         }
       );
-    } else if (!searchParams.getCase_sdate && searchParams.getCase_edate) {
+    } else if (!searchParams.GetCaseStart && searchParams.GetCaseEnd) {
       // 只有結束日期
       query.andWhere(`
-        CAST(formshead.GetCaseDate AS DATE) <= CAST(DATEADD(HOUR, 8, :getCase_edate) AS DATE)`,
+        CAST(formshead.GetCaseDate AS DATE) <= CAST(DATEADD(HOUR, 8, :GetCaseEnd) AS DATE)`,
         {
-          getCase_edate: searchParams.getCase_edate
+          GetCaseEnd: searchParams.GetCaseEnd
         }
       );
-    } else if (searchParams.getCase_sdate && !searchParams.getCase_edate) {
+    } else if (searchParams.GetCaseStart && !searchParams.GetCaseEnd) {
       // 只有開始日期，結束日期預設今天
       query.andWhere(`
-        CAST(formshead.GetCaseDate AS DATE) >= CAST(DATEADD(HOUR, 8, :getCase_sdate) AS DATE) AND
+        CAST(formshead.GetCaseDate AS DATE) >= CAST(DATEADD(HOUR, 8, :GetCaseStart) AS DATE) AND
         CAST(formshead.GetCaseDate AS DATE) <= CAST(DATEADD(HOUR, 8, :today) AS DATE)`,
         {
-          getCase_sdate: searchParams.getCase_sdate,
+          GetCaseStart: searchParams.GetCaseStart,
           today: today
         }
       );
     }
 
+    // GetCaseDate 區間查詢
+    if (searchParams)
+
     // 1.追蹤管理事項(幼兒超過三歲未結案)
-    if (searchParams.caseTracking === '1') {
+    if (searchParams.caseTracking === '1' || searchParams.caseTracking_b === '1') {
       query.andWhere(`
         DATEADD(YEAR, 3, formshead.BirthDay) < GETDATE() AND (child.CaseEndDate IS NULL OR child.CaseEndDate = '')
       `);
     }
 
     // 2.追蹤管理事項(收案滿月幼兒身分證仍為空白)
-    if (searchParams.caseTracking === '2') {
+    if (searchParams.caseTracking === '2' || searchParams.caseTracking_b === '2') {
       query.andWhere(`
         DATEADD(MONTH, 1, formshead.BirthDay) < GETDATE() AND formshead.NoId = 1
       `);
