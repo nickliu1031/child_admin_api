@@ -182,6 +182,27 @@ export class HospitalOrganService {
     return result;
   }
 
+  async get_organcode_by_organname(searchParams: any) {
+    const query = this.hospitalOrganRepository
+      .createQueryBuilder('organ')
+      .select([
+        'organ.OrganName AS OrganName',
+        'organ.OrganCode AS OrganCode',
+        'organ.OrganSno AS OrganSno',
+        'organ.OrganRole AS OrganRole'
+      ]);
+
+    // 單位名稱
+    if (searchParams.OrganName) {
+      query.andWhere('organ.OrganName = :OrganName', {
+        OrganName: searchParams.OrganName,
+      });
+    }
+
+    const result = await query.getRawMany();
+    return result;
+  }
+
   // 新增醫療機構資料
   async saveHospitalOrganData(
     data: any,

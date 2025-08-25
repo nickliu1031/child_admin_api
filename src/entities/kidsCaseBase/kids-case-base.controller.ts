@@ -13,7 +13,7 @@ export class KidsCaseBaseController {
 
   //#region 幼兒個案
   @Post('checkCaseReceived')
-  async checkCaseReceived(@Body() searchParams: any): Promise<boolean> {
+  async checkCaseReceived(@Body() searchParams: any) {
     const result = await this.kidsCaseBaseService.checkCaseReceived(searchParams);
     return result;
   }

@@ -663,12 +663,7 @@ export class KidsCaseBaseService {
       });
     }
 
-    // 收案類型
-    if (searchParams.CaseType) {
-      query.andWhere('formshead.Types = :CaseType', {
-        CaseType: searchParams.CaseType,
-      });
-    }
+
 
     // 年齡
     if (searchParams.age) {
@@ -715,8 +710,31 @@ export class KidsCaseBaseService {
       );
     }
 
-    // GetCaseDate 區間查詢
-    // if (searchParams)
+    // 收案類型
+    if (searchParams.CaseType) {
+      query.andWhere('formshead.Types = :CaseType', {
+        CaseType: searchParams.CaseType,
+      });
+    }
+
+    // 個案身分別
+    if (searchParams.CaseType) {
+      if (searchParams.CaseType === '1') {
+        query.andWhere('formshead.Types = :CaseType', {
+          CaseType: searchParams.CaseType,
+        });
+      } else {
+        if (searchParams.CaseTypeRadio && searchParams.CaseTypeRadio.length > 0) {
+          const arr = searchParams.CaseTypeRadio;
+          const conditions = arr.map((v: any) => `',' + formshead.Types_Sub + ',' LIKE '%,${v},%'`).join(' OR ');
+          query.andWhere(conditions);
+        } else {
+          query.andWhere('formshead.Types = :CaseType', {
+            CaseType: searchParams.CaseType,
+          });
+        }
+      }
+    }
 
     // 1.追蹤管理事項(幼兒超過三歲未結案)
     if (searchParams.caseTracking === '1' || searchParams.caseTracking_b === '1') {
@@ -728,7 +746,14 @@ export class KidsCaseBaseService {
     // 2.追蹤管理事項(收案滿月幼兒身分證仍為空白)
     if (searchParams.caseTracking === '2' || searchParams.caseTracking_b === '2') {
       query.andWhere(`
-        DATEADD(MONTH, 1, formshead.BirthDay) < GETDATE() AND formshead.NoId = 1
+        DATEADD(MONTH, 1, formshead.GetCaseDate) < GETDATE() AND formshead.NoId = 1
+      `);
+    }
+
+    // 3.追蹤管理事項(指定收案未滿三歲退出計畫)
+    if (searchParams.caseTracking_b === '3') {
+      query.andWhere(`
+        DATEADD(YEAR, 3, formshead.BirthDay) > child.CaseEndDate AND child.CaseEndReason = '2'
       `);
     }
 
@@ -886,32 +911,71 @@ export class KidsCaseBaseService {
     return CaseInfo;
   }
 
-  async checkCaseReceived(searchParams: {
-    noChildIdno: boolean;
-    childIdno: string;
-    birthDay: string
-  }): Promise<boolean> {
-    // 使用 this.filePath，而不是硬編碼路徑
-    if (!fs.existsSync(this.filePath)) {
-      return false;
-    }
-
-    const fileData = fs.readFileSync(this.filePath, 'utf8');
-    const caseList = JSON.parse(fileData);
-    const inputBirthDay = dayjs(searchParams.birthDay).format('YYYY-MM-DD');
-
-    const found = caseList.some((caseItem: any) => {
-      const caseBirthDay = dayjs(caseItem.BirthDay).format('YYYY-MM-DD');
-
-      return (
-        caseItem.noChildIdno === searchParams.noChildIdno &&
-        caseItem.ChildIdno === searchParams.childIdno &&
-        caseBirthDay === inputBirthDay
-      );
+  async checkCaseReceived(searchParams: any) {
+    const Case = await this.formsHeadRepository.findOne({
+      where: {
+        ScCode: searchParams.childIdno,
+        BirthDay: searchParams.birthDay,
+        NoId: searchParams.noChildIdno
+      }
     });
 
-    return found;
+    let result: { message: string, received: boolean };
+    if (Case) {
+      if (Case.OwnerID === searchParams.doctorid) {
+        result = {
+          message: '已被醫師收案',
+          received: true
+        };
+      } else {
+        if (Case.MID === searchParams.unit_id) {
+          result = {
+            message: '被同院醫師收案',
+            received: true
+          };
+        } else {
+          result = {
+            message: '被其他院所醫師收案',
+            received: true
+          };
+        }
+      }
+    } else {
+      result = {
+        message: '尚未被醫師收案',
+        received: false
+      };
+    }
+
+    return result;
   }
+
+  // async checkCaseReceived(searchParams: {
+  //   noChildIdno: boolean;
+  //   childIdno: string;
+  //   birthDay: string
+  // }): Promise<boolean> {
+  //   // 使用 this.filePath，而不是硬編碼路徑
+  //   if (!fs.existsSync(this.filePath)) {
+  //     return false;
+  //   }
+
+  //   const fileData = fs.readFileSync(this.filePath, 'utf8');
+  //   const caseList = JSON.parse(fileData);
+  //   const inputBirthDay = dayjs(searchParams.birthDay).format('YYYY-MM-DD');
+
+  //   const found = caseList.some((caseItem: any) => {
+  //     const caseBirthDay = dayjs(caseItem.BirthDay).format('YYYY-MM-DD');
+
+  //     return (
+  //       caseItem.noChildIdno === searchParams.noChildIdno &&
+  //       caseItem.ChildIdno === searchParams.childIdno &&
+  //       caseBirthDay === inputBirthDay
+  //     );
+  //   });
+
+  //   return found;
+  // }
 
   async getDocjobList(birthDay: string): Promise<any[]> {
     const rules = await this.doctorJobRulesRepository.find();
