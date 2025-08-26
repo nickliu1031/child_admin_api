@@ -103,6 +103,12 @@ export class KidsCaseBaseController {
     return data
   }
 
+  @Post('getVisitQuestion')
+  async getVisitQuestion(@Body() searchParams: any): Promise<any> {
+    const data = await this.kidsCaseBaseService.getVisitQuestion(searchParams);
+    return data
+  }
+
   @Post('getVisitList')
   async getVisitList(@Body() searchParams: any): Promise<any[]> {
     const data = await this.kidsCaseBaseService.getVisitList(searchParams);

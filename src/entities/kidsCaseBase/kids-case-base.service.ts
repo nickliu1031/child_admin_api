@@ -7,6 +7,9 @@ import { FormsHead } from '../old_db/entity/formshead.entity';
 import { ModuleFile } from '../Module_File/Module_File.entiry';
 import { ModuleImage } from '../Module_Image/Module_Image.entity';
 import { Childs } from '../childs/childs.entity'
+import { ChildQuestion } from '../ChildQuestion/ChildQuestion.entity';
+import { HomeCare } from '../HomeCare/HomeCare.entity'
+import { QuestionMatch } from '../QuestionMatch/QuestionMatch.entity'
 import { extname } from 'path';
 import * as dayjs from 'dayjs';
 import * as fs from 'fs';
@@ -38,7 +41,13 @@ export class KidsCaseBaseService {
     @InjectRepository(ModuleImage)
     private moduleImageRepository: Repository<ModuleImage>,
     @InjectRepository(Childs)
-    private childsRepository: Repository<Childs>
+    private childsRepository: Repository<Childs>,
+    @InjectRepository(ChildQuestion)
+    private childQuestionRepository: Repository<ChildQuestion>,
+    @InjectRepository(HomeCare)
+    private homeCareRepository: Repository<HomeCare>,
+    @InjectRepository(QuestionMatch)
+    private questionMatchRepository: Repository<QuestionMatch>
   ) {
     this.filePath = path.join(__dirname, '../../testdata/cases.json');
     this.visitTemplatePath = path.join(__dirname, '../../testdata/visit_template.json');
@@ -1021,6 +1030,21 @@ export class KidsCaseBaseService {
       return Array.isArray(caseList) ? caseList : [caseList];
     }
     return Array.isArray(caseList) ? caseList : [caseList];
+  }
+
+  async getVisitQuestion(searchParams: any): Promise<any> {
+    const childQuestion: any = await this.childQuestionRepository.findOne({
+      where: { 
+        Types: searchParams.Types 
+      }
+    });
+
+    if (childQuestion && childQuestion.Question) {
+      // 解析問題 JSON，並新增到 childQuestion 物件
+      childQuestion.questions = JSON.parse(childQuestion.Question);
+    }
+
+    return childQuestion;
   }
 
   async getVisitList(searchParams: any): Promise<any[]> {
