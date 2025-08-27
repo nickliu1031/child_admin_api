@@ -1,4 +1,4 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, HttpException, HttpStatus } from '@nestjs/common';
 import { KidsCaseBaseService } from './kids-case-base.service';
 import { AccountService } from '../account/account.service';
 import { HospitalOrganService } from '../hospitalorgan/hospital-organ.service'
@@ -97,11 +97,11 @@ export class KidsCaseBaseController {
   //#endregion
 
   //#region 訪視表
-  @Post('getVisitForm')
-  async getVisitForm(@Body() searchParams: any): Promise<any[]> {
-    const data = await this.kidsCaseBaseService.getVisitForm(searchParams);
-    return data
-  }
+  // @Post('getVisitForm')
+  // async getVisitForm(@Body() searchParams: any): Promise<any[]> {
+  //   const data = await this.kidsCaseBaseService.getVisitForm(searchParams);
+  //   return data
+  // }
 
   @Post('getVisitQuestion')
   async getVisitQuestion(@Body() searchParams: any): Promise<any> {
@@ -116,9 +116,12 @@ export class KidsCaseBaseController {
   }
 
   @Post('updateVisitForm')
-  async updateVisitForm(@Body() dataList: any): Promise<boolean> {
-    const result = await this.kidsCaseBaseService.updateVisitForm(dataList);
-    return result
+  async updateVisitForm(@Body() data): Promise<any> {
+    const isSuccess = await this.kidsCaseBaseService.updateVisitForm(data);
+    if (!isSuccess) {
+      throw new HttpException('儲存失敗', HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+    return { success: true };
   }
 
   @Post('deleteVisitForm')

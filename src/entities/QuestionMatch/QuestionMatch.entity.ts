@@ -5,8 +5,8 @@ export class QuestionMatch {
   @PrimaryColumn({ type: 'uniqueidentifier' })
   ID: string; // 主鍵
 
-  @Column({ type: 'numeric', precision: 10, scale: 0 })
-  UserID: number; // 使用者 ID
+  @Column({ type: 'uniqueidentifier', nullable: true })
+  UserID: string; // FormsHead ID
 
   @Column({ type: 'uniqueidentifier', nullable: true })
   QID: string; // 問卷 ID
