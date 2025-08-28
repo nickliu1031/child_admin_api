@@ -752,10 +752,36 @@ export class KidsCaseBaseService {
     return [];
   }
 
+  async getVisitAnswer(searchParams: any): Promise<any> {
+    const QM_Answer = await this.questionMatchRepository.findOne({
+      where: { ID: searchParams.QMID }
+    });
+
+    const HC_Answer = await this.homeCareRepository.findOne({
+      where: { ID: searchParams.HCID }
+    });
+
+    // 處理 QM_Answer.Answer
+    let QM_AnswerArray = [];
+    if (QM_Answer && QM_Answer.Answer) {
+      try {
+        QM_AnswerArray = JSON.parse(QM_Answer.Answer);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      } catch (error) {
+        QM_AnswerArray = [];
+      }
+    }
+
+    return {
+      QM_Answer: { ...QM_Answer, Answer: QM_AnswerArray },
+      HC_Answer
+    };
+  }
+
   async updateVisitForm(data: any): Promise<boolean> {
     const { questionMatch, homeCare } = data;
-    const QMID = questionMatch.QMID;
-    const HCID = homeCare.HCID;
+    const QMID = questionMatch.ID;
+    const HCID = homeCare.ID;
 
     try {
       // 新增資料

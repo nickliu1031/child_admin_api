@@ -97,15 +97,15 @@ export class KidsCaseBaseController {
   //#endregion
 
   //#region 訪視表
-  // @Post('getVisitForm')
-  // async getVisitForm(@Body() searchParams: any): Promise<any[]> {
-  //   const data = await this.kidsCaseBaseService.getVisitForm(searchParams);
-  //   return data
-  // }
-
   @Post('getVisitQuestion')
   async getVisitQuestion(@Body() searchParams: any): Promise<any> {
     const data = await this.kidsCaseBaseService.getVisitQuestion(searchParams);
+    return data
+  }
+
+  @Post('getVisitAnswer')
+  async getVisitAnswer(@Body() searchParams: any): Promise<any> {
+    const data = await this.kidsCaseBaseService.getVisitAnswer(searchParams);
     return data
   }
 
