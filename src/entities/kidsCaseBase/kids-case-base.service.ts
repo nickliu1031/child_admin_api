@@ -461,6 +461,13 @@ export class KidsCaseBaseService {
       }
     }
 
+    // 幼兒無身分證
+    if (searchParams.NoId) {
+      query.andWhere('formshead.NoId = :NoId', {
+        NoId: searchParams.NoId,
+      });
+    }
+
     // 1.追蹤管理事項(幼兒超過三歲未結案)
     if (searchParams.caseTracking === '1' || searchParams.caseTracking_b === '1') {
       query.andWhere(`
