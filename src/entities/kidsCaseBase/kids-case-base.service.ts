@@ -560,6 +560,19 @@ export class KidsCaseBaseService {
         'child',
         'child.PrincipalID = formshead.ID',
       )
+      .leftJoin(
+        'CODE_DTL',
+        'review',
+        'formshead.Review = review.CODE_NO AND review.CODE_ID = :codeId',
+        {
+          codeId: 'REVIEW_STATUS',
+        },
+      )
+      .leftJoin(
+        'CityArea',
+        'city',
+        'city.AreaCode = hosporgan.OrganCityCode',
+      )
       .select([
         'formshead.ID AS CaseID ',
         'formshead.Types AS CaseType ',
@@ -568,15 +581,49 @@ export class KidsCaseBaseService {
         'formshead.NoId AS noChildIdno ',
         'formshead.ScCode AS ChildIdno ',
         'formshead.MID AS MID ',
-        
-        'hosporgan.OrganName AS AcceptHospsName ',
-        'formshead.OwnerID AS OwnerID ',
-        'account.C_NAME AS AcceptDocName ',
         'formshead.Review AS Review ',
+        'formshead.ReviewChk1 AS ReviewChk1 ',
+        'formshead.ReviewChk2 AS ReviewChk2 ',
+        'formshead.ReviewChkOther AS ReviewChkOther ',
+        'formshead.ReviewChkOtherText AS ReviewChkOtherText ',
+        'formshead.ReviewChk2OtherText AS ReviewChk2OtherText ',
+
+        'city.AreaName AS AcceptHospsCity',
+        'hosporgan.OrganName AS AcceptHospsName ',
+        'account.C_NAME AS AcceptDocName ',
+
+        'formshead.OwnerID AS OwnerID ',
 
         'child.ID AS ChildID',
         'child.CaseEndDate AS CaseEndDate',
+
+        'review.CODE_DTL_DESC AS reviewStatusDesc'
+
+
       ]);
+
+    const today = new Date().toISOString().slice(0, 10);
+
+    // 醫療院所的縣市
+    if (searchParams.City) {
+      query.andWhere('formshead.City = :City', {
+        City: searchParams.City,
+      });
+    }
+
+    // 醫療院所
+    if (searchParams.MID && Array.isArray(searchParams.MID) && searchParams.MID.length > 0) {
+      query.andWhere('formshead.MID IN (:...MID)', {
+        MID: searchParams.MID,
+      });
+    }
+
+    // 醫師
+    if (searchParams.OwnerID && Array.isArray(searchParams.OwnerID) && searchParams.OwnerID.length > 0) {
+      query.andWhere('formshead.OwnerID IN (:...OwnerID)', {
+        OwnerID: searchParams.OwnerID,
+      });
+    }
 
     // 幼兒出生日期
     if (searchParams.BirthDay) {
@@ -600,6 +647,69 @@ export class KidsCaseBaseService {
       );
     }
 
+    // 個案狀態
+    if (searchParams.closedStatus) {
+      if (searchParams.closedStatus === '1') {
+        query.andWhere('(child.CaseEndDate IS NULL OR child.CaseEndDate = \'\')');
+      } else if (searchParams.closedStatus === '2') {
+        query.andWhere('(child.CaseEndDate IS NOT NULL AND child.CaseEndDate != \'\')');
+      }
+    }
+
+    // 審查狀態
+    if (searchParams.reviewStatus) {
+      query.andWhere('formshead.Review = :reviewStatus', {
+        reviewStatus: searchParams.reviewStatus,
+      });
+    }
+
+
+
+    // 年齡
+    if (searchParams.age) {
+      const threeYearsAgo = new Date();
+      threeYearsAgo.setFullYear(threeYearsAgo.getFullYear() - 3);
+
+      if (searchParams.age === '1') {
+        // 查詢未滿3歲
+        query.andWhere('formshead.BirthDay > :threeYearsAgo', { threeYearsAgo });
+      } else if (searchParams.age === '2') {
+        // 查詢已滿3歲
+        query.andWhere('formshead.BirthDay <= :threeYearsAgo', { threeYearsAgo });
+      }
+    }
+
+    // 收案日期區間查詢
+    if (searchParams.GetCaseStart && searchParams.GetCaseEnd) {
+      // 兩個都有值
+      query.andWhere(`
+        CAST(formshead.GetCaseDate AS DATE) >= CAST(DATEADD(HOUR, 8, :GetCaseStart) AS DATE) AND
+        CAST(formshead.GetCaseDate AS DATE) <= CAST(DATEADD(HOUR, 8, :GetCaseEnd) AS DATE)`,
+        {
+          GetCaseStart: searchParams.GetCaseStart,
+          GetCaseEnd: searchParams.GetCaseEnd
+        }
+      );
+    } else if (!searchParams.GetCaseStart && searchParams.GetCaseEnd) {
+      // 只有結束日期
+      query.andWhere(`
+        CAST(formshead.GetCaseDate AS DATE) <= CAST(DATEADD(HOUR, 8, :GetCaseEnd) AS DATE)`,
+        {
+          GetCaseEnd: searchParams.GetCaseEnd
+        }
+      );
+    } else if (searchParams.GetCaseStart && !searchParams.GetCaseEnd) {
+      // 只有開始日期，結束日期預設今天
+      query.andWhere(`
+        CAST(formshead.GetCaseDate AS DATE) >= CAST(DATEADD(HOUR, 8, :GetCaseStart) AS DATE) AND
+        CAST(formshead.GetCaseDate AS DATE) <= CAST(DATEADD(HOUR, 8, :today) AS DATE)`,
+        {
+          GetCaseStart: searchParams.GetCaseStart,
+          today: today
+        }
+      );
+    }
+
     // 收案類型
     if (searchParams.CaseType) {
       query.andWhere('formshead.Types = :CaseType', {
@@ -607,37 +717,58 @@ export class KidsCaseBaseService {
       });
     }
 
-    // 收案日期區間查詢
-    if (searchParams.getCase_sdate && searchParams.getCase_edate) {
-      query.andWhere(`
-        CAST(formshead.GetCaseDate AS DATE) >= CAST(DATEADD(HOUR, 8, :getCase_sdate) AS DATE) AND 
-        CAST(formshead.GetCaseDate AS DATE) <= CAST(DATEADD(HOUR, 8, :getCase_edate) AS DATE)`,
-        {
-          getCase_sdate: searchParams.getCase_sdate,
-          getCase_edate: searchParams.getCase_edate
+    // 個案身分別
+    if (searchParams.CaseType) {
+      if (searchParams.CaseType === '1') {
+        query.andWhere('formshead.Types = :CaseType', {
+          CaseType: searchParams.CaseType,
+        });
+      } else {
+        if (searchParams.CaseTypeRadio && searchParams.CaseTypeRadio.length > 0) {
+          const arr = searchParams.CaseTypeRadio;
+          const conditions = arr.map((v: any) => `',' + formshead.Types_Sub + ',' LIKE '%,${v},%'`).join(' OR ');
+          query.andWhere(conditions);
+        } else {
+          query.andWhere('formshead.Types = :CaseType', {
+            CaseType: searchParams.CaseType,
+          });
         }
-      );
+      }
     }
 
-    // 醫療院所的縣市
-    if (searchParams.City) {
-      query.andWhere('formshead.City = :City', {
-        City: searchParams.City,
+    // 1.追蹤管理事項(幼兒超過三歲未結案)
+    if (searchParams.caseTracking === '1' || searchParams.caseTracking_b === '1') {
+      query.andWhere(`
+        DATEADD(YEAR, 3, formshead.BirthDay) < GETDATE() AND (child.CaseEndDate IS NULL OR child.CaseEndDate = '')
+      `);
+    }
+
+    // 2.追蹤管理事項(收案滿月幼兒身分證仍為空白)
+    if (searchParams.caseTracking === '2' || searchParams.caseTracking_b === '2') {
+      query.andWhere(`
+        DATEADD(MONTH, 1, formshead.GetCaseDate) < GETDATE() AND formshead.NoId = 1
+      `);
+    }
+
+    // 3.追蹤管理事項(指定收案未滿三歲退出計畫)
+    if (searchParams.caseTracking_b === '3') {
+      query.andWhere(`
+        DATEADD(YEAR, 3, formshead.BirthDay) > child.CaseEndDate AND child.CaseEndReason = '2'
+      `);
+    }
+
+    // 8.追蹤管理事項(審查不通過)
+    if (searchParams.caseTracking === '8') {
+      query.andWhere('formshead.Review = :reviewStatus', {
+        reviewStatus: '3',
       });
     }
 
-    // 醫療院所
-    if (searchParams.MID) {
-      query.andWhere('formshead.MID = :MID', {
-        MID: searchParams.MID,
-      });
-    }
-
-    // 醫師
-    if (searchParams.OwnerID) {
-      query.andWhere('formshead.OwnerID = :OwnerID', {
-        OwnerID: searchParams.OwnerID,
-      });
+    // 9.追蹤管理事項(父母資料待候補)
+    if (searchParams.caseTracking === '9') {
+      query.andWhere(`
+        formshead.noMotherIdno = 1 OR formshead.noFatherIdno = 1
+      `);
     }
 
     const result = await query.getRawMany();
@@ -780,32 +911,71 @@ export class KidsCaseBaseService {
     return CaseInfo;
   }
 
-  async checkCaseReceived(searchParams: {
-    noChildIdno: boolean;
-    childIdno: string;
-    birthDay: string
-  }): Promise<boolean> {
-    // 使用 this.filePath，而不是硬編碼路徑
-    if (!fs.existsSync(this.filePath)) {
-      return false;
-    }
-
-    const fileData = fs.readFileSync(this.filePath, 'utf8');
-    const caseList = JSON.parse(fileData);
-    const inputBirthDay = dayjs(searchParams.birthDay).format('YYYY-MM-DD');
-
-    const found = caseList.some((caseItem: any) => {
-      const caseBirthDay = dayjs(caseItem.BirthDay).format('YYYY-MM-DD');
-
-      return (
-        caseItem.noChildIdno === searchParams.noChildIdno &&
-        caseItem.ChildIdno === searchParams.childIdno &&
-        caseBirthDay === inputBirthDay
-      );
+  async checkCaseReceived(searchParams: any) {
+    const Case = await this.formsHeadRepository.findOne({
+      where: {
+        ScCode: searchParams.childIdno,
+        BirthDay: searchParams.birthDay,
+        NoId: searchParams.noChildIdno
+      }
     });
 
-    return found;
+    let result: { message: string, received: boolean };
+    if (Case) {
+      if (Case.OwnerID === searchParams.doctorid) {
+        result = {
+          message: '已被醫師收案',
+          received: true
+        };
+      } else {
+        if (Case.MID === searchParams.unit_id) {
+          result = {
+            message: '被同院醫師收案',
+            received: true
+          };
+        } else {
+          result = {
+            message: '被其他院所醫師收案',
+            received: true
+          };
+        }
+      }
+    } else {
+      result = {
+        message: '尚未被醫師收案',
+        received: false
+      };
+    }
+
+    return result;
   }
+
+  // async checkCaseReceived(searchParams: {
+  //   noChildIdno: boolean;
+  //   childIdno: string;
+  //   birthDay: string
+  // }): Promise<boolean> {
+  //   // 使用 this.filePath，而不是硬編碼路徑
+  //   if (!fs.existsSync(this.filePath)) {
+  //     return false;
+  //   }
+
+  //   const fileData = fs.readFileSync(this.filePath, 'utf8');
+  //   const caseList = JSON.parse(fileData);
+  //   const inputBirthDay = dayjs(searchParams.birthDay).format('YYYY-MM-DD');
+
+  //   const found = caseList.some((caseItem: any) => {
+  //     const caseBirthDay = dayjs(caseItem.BirthDay).format('YYYY-MM-DD');
+
+  //     return (
+  //       caseItem.noChildIdno === searchParams.noChildIdno &&
+  //       caseItem.ChildIdno === searchParams.childIdno &&
+  //       caseBirthDay === inputBirthDay
+  //     );
+  //   });
+
+  //   return found;
+  // }
 
   async getDocjobList(birthDay: string): Promise<any[]> {
     const rules = await this.doctorJobRulesRepository.find();

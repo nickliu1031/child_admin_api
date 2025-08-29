@@ -1614,6 +1614,13 @@ export class ApplyJoinContactService {
       });
     }
 
+    // 聯絡人電話
+    if (searchParams.contact_tel) {
+      query.andWhere('fh.ContactTel = :ContactTel', {
+        ContactTel: searchParams.contact_tel,
+      });
+    }
+
     // 幼兒姓名
     if (searchParams.KidName) {
       query.andWhere('fh.Name = :KidName', {

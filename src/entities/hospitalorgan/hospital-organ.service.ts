@@ -115,9 +115,11 @@ export class HospitalOrganService {
         'organ.ModifyDT AS ModifyDT',
         'organ.CreateUser AS CreateUser',
         'organ.CreateDT AS CreateDT',
+        'organ.UserName AS UserName',
         'account.C_NAME AS ModifyUserName',
         'account2.C_NAME AS CreateUserName',
         // 'account3.USERNAME AS UserName',
+
       ]);
 
     // 單位種類
@@ -180,6 +182,27 @@ export class HospitalOrganService {
     return result;
   }
 
+  async get_organcode_by_organname(searchParams: any) {
+    const query = this.hospitalOrganRepository
+      .createQueryBuilder('organ')
+      .select([
+        'organ.OrganName AS OrganName',
+        'organ.OrganCode AS OrganCode',
+        'organ.OrganSno AS OrganSno',
+        'organ.OrganRole AS OrganRole'
+      ]);
+
+    // 單位名稱
+    if (searchParams.OrganName) {
+      query.andWhere('organ.OrganName = :OrganName', {
+        OrganName: searchParams.OrganName,
+      });
+    }
+
+    const result = await query.getRawMany();
+    return result;
+  }
+
   // 新增醫療機構資料
   async saveHospitalOrganData(
     data: any,
@@ -212,12 +235,13 @@ export class HospitalOrganService {
       ...(QualEndDate && { QualEndDate }),
     };
 
-    const existingRecord = await this.hospitalOrganRepository.findOne({
-      where: {
-        OrganCode: completeData.OrganCode,
-        OrganName: completeData.OrganName,
-      },
-    });
+    let existingRecord: any = null;
+    if (completeData.OrganSno) {
+      existingRecord = await this.hospitalOrganRepository.findOne({
+        where: { OrganSno: completeData.OrganSno },
+      });
+    }
+
 
     // 資料[變更]
     if (existingRecord) {
@@ -226,8 +250,11 @@ export class HospitalOrganService {
         completeData.CreateUser = data.ModifyUser;
         completeData.CreateDT = new Date();
       }
-      await this.hospitalOrganRepository.update(existingRecord.OrganSno, completeData);
-      // 資料[新增]
+
+      // 移除 OrganSno 欄位
+      const { OrganSno, ...updateData } = completeData;
+
+      await this.hospitalOrganRepository.update(OrganSno, updateData);
     } else {
       completeData.CreateDT = new Date();
       completeData.ModifyDT = new Date();
