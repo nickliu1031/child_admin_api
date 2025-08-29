@@ -28,6 +28,7 @@ import { CreditModule } from './entities/credit/credit.module';
 import { videosModule } from './entities/videos/videos.module';
 import { KidsCaseBaseModule } from './entities/kidsCaseBase/kids-case-base.module'
 import { BirthNotificationModule } from './entities/BirthNotification/BirthNotification.module'
+import { ReportModule } from './entities/report/report.module'
 
 //controller
 import { ProxyController } from './proxy.controller';
@@ -223,7 +224,8 @@ export class AppModule {
         CreditModule,
         videosModule,
         KidsCaseBaseModule,
-        BirthNotificationModule
+        BirthNotificationModule,
+        ReportModule
       ],
       controllers: [
         ProxyController,
