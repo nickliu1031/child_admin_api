@@ -125,18 +125,17 @@ export class KidsCaseBaseController {
   }
 
   @Post('deleteVisitForm')
-  async deleteVisitForm(@Body() body: { CaseID: string; VisitID: string }): Promise<boolean> {
-    const { CaseID, VisitID } = body;
-    return await this.kidsCaseBaseService.deleteVisitForm(CaseID, VisitID);
+  async deleteVisitForm(@Body() data): Promise<any> {
+    return await this.kidsCaseBaseService.deleteVisitForm(data);
   }
   //#endregion
 
   //#region 個案通報轉介單
-  @Post('getReferralForm')
-  async getReferralForm(@Body() searchParams: any): Promise<any[]> {
-    const data = await this.kidsCaseBaseService.getReferralForm(searchParams);
-    return data
-  }
+  // @Post('getReferralForm')
+  // async getReferralForm(@Body() searchParams: any): Promise<any[]> {
+  //   const data = await this.kidsCaseBaseService.getReferralForm(searchParams);
+  //   return data
+  // }
 
   @Post('updateReferralForm')
   async updateReferralForm(@Body() dataList: any): Promise<boolean> {
@@ -157,7 +156,7 @@ export class KidsCaseBaseController {
   }
   //#endregion
 
-  //#region 訪視表
+  //#region 個案管理紀錄單
   @Post('getMgmtForm')
   async getMgmtForm(@Body() searchParams: any): Promise<any[]> {
     const data = await this.kidsCaseBaseService.getMgmtForm(searchParams);

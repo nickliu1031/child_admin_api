@@ -13,6 +13,7 @@ import { HospitalOrganModule } from '../hospitalorgan/hospital-organ.module';
 import { ChildQuestion } from '../ChildQuestion/ChildQuestion.entity';
 import { HomeCare } from '../HomeCare/HomeCare.entity'
 import { QuestionMatch } from '../QuestionMatch/QuestionMatch.entity'
+import { Referral } from '../referral/Referral.entity'
 
 @Module({
   imports: [TypeOrmModule.forFeature(
@@ -25,7 +26,8 @@ import { QuestionMatch } from '../QuestionMatch/QuestionMatch.entity'
       Childs,
       ChildQuestion,
       HomeCare,
-      QuestionMatch
+      QuestionMatch,
+      Referral
     ]),
     AccountModule,
     HospitalOrganModule
