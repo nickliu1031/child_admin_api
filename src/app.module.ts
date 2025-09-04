@@ -82,6 +82,7 @@ import { ChildQuestion } from './entities/ChildQuestion/ChildQuestion.entity'
 import { HomeCare } from './entities/HomeCare/HomeCare.entity'
 import { QuestionMatch } from './entities/QuestionMatch/QuestionMatch.entity'
 import { Referral } from './entities/referral/Referral.entity'
+import { ChildCareRecords } from './entities/ChildCareRecords/ChildCareRecords.entity'
 
 import { QSCourseELearning } from './entities/credit/QS_CourseELearning.entity';
 import { QSCourseELearningSection } from './entities/credit/QS_CourseELearningSection.entity';
@@ -190,7 +191,8 @@ export class AppModule {
                 ChildQuestion,
                 HomeCare,
                 QuestionMatch,
-                Referral
+                Referral,
+                ChildCareRecords
               ],
               synchronize: false, // 請根據需求設定為 true 或 false
               logging: (process.env.NODE_ENV === 'debug') ? true : false, //除錯時 可以轉出sql

@@ -14,6 +14,7 @@ import { ChildQuestion } from '../ChildQuestion/ChildQuestion.entity';
 import { HomeCare } from '../HomeCare/HomeCare.entity'
 import { QuestionMatch } from '../QuestionMatch/QuestionMatch.entity'
 import { Referral } from '../referral/Referral.entity'
+import { ChildCareRecords } from '../ChildCareRecords/ChildCareRecords.entity'
 
 @Module({
   imports: [TypeOrmModule.forFeature(
@@ -27,7 +28,8 @@ import { Referral } from '../referral/Referral.entity'
       ChildQuestion,
       HomeCare,
       QuestionMatch,
-      Referral
+      Referral,
+      ChildCareRecords
     ]),
     AccountModule,
     HospitalOrganModule
