@@ -150,9 +150,8 @@ export class KidsCaseBaseController {
   }
 
   @Post('deleteReferralForm')
-  async deleteReferralForm(@Body() body: { CaseID: string; ReferralID: string }): Promise<boolean> {
-    const { CaseID, ReferralID } = body;
-    return await this.kidsCaseBaseService.deleteReferralForm(CaseID, ReferralID);
+  async deleteReferralForm(@Body() data): Promise<any> {
+    return await this.kidsCaseBaseService.deleteReferralForm(data);
   }
   //#endregion
 
