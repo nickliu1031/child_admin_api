@@ -948,35 +948,21 @@ export class KidsCaseBaseService {
   //#endregion
 
   //#region 個案管理紀錄表
-  async getMgmtForm(searchParams: any): Promise<any[]> {
-    if (!fs.existsSync(this.mgmtTemplatePath)) {
-      return [];
-    }
-
-    const fileData = fs.readFileSync(this.mgmtTemplatePath, 'utf8');
-    const caseList = JSON.parse(fileData);
-
-    if (searchParams.mode === 'add') {
-      return Array.isArray(caseList) ? caseList : [caseList];
-    }
-    return Array.isArray(caseList) ? caseList : [caseList];
-  }
-
   async getMgmtList(searchParams: any): Promise<any[]> {
-    if (!fs.existsSync(this.mgmtFormPath)) {
-      return [];
-    }
+    const CaseID = searchParams.CaseID;
 
-    const fileData = fs.readFileSync(this.mgmtFormPath, 'utf8');
-    const caseList = JSON.parse(fileData);
+    // 直接用 findBy 查詢
+    const result = await this.childCareRecordsRepository.findBy({ FormsHeadID: CaseID });
+    const newResult = result.map(item => {
+      const { ID, ...rest } = item;
+      return {
+        ...rest,
+        CRID: ID
+      };
+    });
 
-    if (!searchParams.CaseID) {
-      return [];
-    }
-
-    // 找出符合 CaseID 的資料
-    const matched = caseList.filter((item: any) => item.CaseID === searchParams.CaseID);
-    return matched;
+    // 不需要 getRawMany()
+    return newResult;
   }
 
   async updateMgmtForm(data: any): Promise<boolean> {
@@ -1010,109 +996,36 @@ export class KidsCaseBaseService {
     }
   }
 
-  // async updateMgmtForm(dataList: any[]): Promise<boolean> {
-  //   let caseList: any[] = [];
+  async deleteMgmtForm(data: any): Promise<boolean> {
+    const CRID = data.CRID;
 
-  //   // 讀取現有資料
-  //   if (fs.existsSync(this.mgmtFormPath)) {
-  //     const fileData = fs.readFileSync(this.mgmtFormPath, 'utf8');
-  //     caseList = fileData.trim() ? JSON.parse(fileData) : [];
-  //   }
+    try {
+      // 只有有 ID 才能刪除
+      if (!CRID) {
+        return false;
+      }
 
-  //   // 取得目前所有 MgmtID 最大值
-  //   const allMgmtIds = caseList
-  //     .flatMap(item => item.mgmt_form || [])
-  //     .map(v => parseInt(v?.MgmtID))
-  //     .filter(id => !isNaN(id));
-  //   let maxMgmtId = allMgmtIds.length > 0 ? Math.max(...allMgmtIds) : 0;
+      // 先查詢資料是否存在
+      const CRinfo = await this.childCareRecordsRepository.findOne({ where: { ID: CRID } });
 
-  //   for (const data of dataList) {
-  //     const caseIndex = caseList.findIndex(item => item.CaseID === data.CaseID);
-  //     const mgmtIdFromClient = data.MgmtID ?? null;
+      if (!CRinfo) {
+        return false;
+      }
 
-  //     const newMgmtData: any = {
-  //       MgmtID: '',
-  //       templateId: data.templateId,
-  //       title: data.title,
-  //       mgmt_items: data.mgmt_items
-  //     };
+      // 執行刪除
+      const CRDeleteRes = await this.childCareRecordsRepository.delete({ ID: CRID });
 
-  //     if (caseIndex !== -1) {
-  //       // 該個案存在
-  //       if (!Array.isArray(caseList[caseIndex].mgmt_form)) {
-  //         caseList[caseIndex].mgmt_form = [];
-  //       }
+      // 判斷刪除是否成功
+      if (!CRDeleteRes) {
+        return false;
+      }
 
-  //       const mgmtIndex = caseList[caseIndex].mgmt_form.findIndex(v => v.MgmtID === mgmtIdFromClient);
-
-  //       if (mgmtIdFromClient && mgmtIndex !== -1) {
-  //         // 編輯 → 沿用原本的 MgmtID
-  //         newMgmtData.MgmtID = mgmtIdFromClient;
-  //         caseList[caseIndex].mgmt_form[mgmtIndex] = newMgmtData;
-  //       } else {
-  //         // 新增 → 產生新的 MgmtID
-  //         newMgmtData.MgmtID = String(++maxMgmtId);
-  //         caseList[caseIndex].mgmt_form.push(newMgmtData);
-  //       }
-  //     } else {
-  //       // 新個案 → 新增 Case 與管理紀錄
-  //       newMgmtData.MgmtID = String(++maxMgmtId);
-  //       const newEntry = {
-  //         CaseID: data.CaseID,
-  //         mgmt_form: [newMgmtData]
-  //       };
-  //       caseList.push(newEntry);
-  //     }
-  //   }
-
-  //   // 寫入檔案
-  //   fs.writeFileSync(this.mgmtFormPath, JSON.stringify(caseList, null, 2), 'utf8');
-  //   return true;
-  // }
-
-  async deleteMgmtForm(CaseID: string, MgmtID: string): Promise<boolean> {
-    let caseList: any[] = [];
-
-    // 讀取現有資料
-    if (fs.existsSync(this.mgmtFormPath)) {
-      const fileData = fs.readFileSync(this.mgmtFormPath, 'utf8');
-      caseList = fileData.trim().length > 0 ? JSON.parse(fileData) : [];
-    }
-
-    // 找出對應個案
-    const caseIndex = caseList.findIndex(item => item.CaseID === CaseID);
-    if (caseIndex === -1) {
-      console.warn(`找不到 CaseID: ${CaseID}`);
+      return true;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      // 有任何例外都回傳 false
       return false;
     }
-
-    // 若該個案沒有訪視表單，直接返回
-    const FormArray = caseList[caseIndex].mgmt_form;
-    if (!Array.isArray(FormArray)) {
-      console.warn(`CaseID: ${CaseID} 沒有 mgmt_form`);
-      return false;
-    }
-
-    // 找出指定 MgmtID 的索引
-    const mgmtIndex = FormArray.findIndex(v => v.MgmtID === MgmtID);
-    if (mgmtIndex === -1) {
-      console.warn(`找不到 MgmtID: ${MgmtID} 對應於 CaseID: ${CaseID}`);
-      return false;
-    }
-
-    // 執行刪除
-    FormArray.splice(mgmtIndex, 1);
-
-    // 如果該個案已無任何 mgmt_form，可視情況是否也要從 caseList 中移除整筆
-    if (FormArray.length === 0) {
-      caseList.splice(caseIndex, 1);
-    }
-
-    // 寫回檔案
-    fs.writeFileSync(this.mgmtFormPath, JSON.stringify(caseList, null, 2), 'utf8');
-
-    console.log(`✅ 成功刪除 CaseID: ${CaseID} 中的 MgmtID: ${MgmtID}`);
-    return true;
   }
   //#endregion
 

@@ -97,6 +97,12 @@ export class KidsCaseBaseController {
   //#endregion
 
   //#region 訪視表
+  @Post('getVisitList')
+  async getVisitList(@Body() searchParams: any): Promise<any[]> {
+    const data = await this.kidsCaseBaseService.getVisitList(searchParams);
+    return data
+  }
+
   @Post('getVisitQuestion')
   async getVisitQuestion(@Body() searchParams: any): Promise<any> {
     const data = await this.kidsCaseBaseService.getVisitQuestion(searchParams);
@@ -106,12 +112,6 @@ export class KidsCaseBaseController {
   @Post('getVisitAnswer')
   async getVisitAnswer(@Body() searchParams: any): Promise<any> {
     const data = await this.kidsCaseBaseService.getVisitAnswer(searchParams);
-    return data
-  }
-
-  @Post('getVisitList')
-  async getVisitList(@Body() searchParams: any): Promise<any[]> {
-    const data = await this.kidsCaseBaseService.getVisitList(searchParams);
     return data
   }
 
@@ -131,22 +131,16 @@ export class KidsCaseBaseController {
   //#endregion
 
   //#region 個案通報轉介單
-  // @Post('getReferralForm')
-  // async getReferralForm(@Body() searchParams: any): Promise<any[]> {
-  //   const data = await this.kidsCaseBaseService.getReferralForm(searchParams);
-  //   return data
-  // }
+  @Post('getReferralList')
+  async getReferralList(@Body() searchParams: any): Promise<any[]> {
+    const data = await this.kidsCaseBaseService.getReferralList(searchParams);
+    return data
+  }
 
   @Post('updateReferralForm')
   async updateReferralForm(@Body() dataList: any): Promise<boolean> {
     const result = await this.kidsCaseBaseService.updateReferralForm(dataList);
     return result
-  }
-
-  @Post('getReferralList')
-  async getReferralList(@Body() searchParams: any): Promise<any[]> {
-    const data = await this.kidsCaseBaseService.getReferralList(searchParams);
-    return data
   }
 
   @Post('deleteReferralForm')
@@ -156,12 +150,6 @@ export class KidsCaseBaseController {
   //#endregion
 
   //#region 個案管理紀錄單
-  @Post('getMgmtForm')
-  async getMgmtForm(@Body() searchParams: any): Promise<any[]> {
-    const data = await this.kidsCaseBaseService.getMgmtForm(searchParams);
-    return data
-  }
-
   @Post('getMgmtList')
   async getMgmtList(@Body() searchParams: any): Promise<any[]> {
     const data = await this.kidsCaseBaseService.getMgmtList(searchParams);
@@ -175,9 +163,8 @@ export class KidsCaseBaseController {
   }
 
   @Post('deleteMgmtForm')
-  async deleteMgmtForm(@Body() body: { CaseID: string; MgmtID: string }): Promise<boolean> {
-    const { CaseID, MgmtID } = body;
-    return await this.kidsCaseBaseService.deleteMgmtForm(CaseID, MgmtID);
+  async deleteMgmtForm(@Body() data): Promise<any> {
+    return await this.kidsCaseBaseService.deleteMgmtForm(data);
   }
   //#endregion
 
