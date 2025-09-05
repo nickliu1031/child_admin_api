@@ -34,4 +34,7 @@ export class QuestionMatch {
 
   @Column({ type: 'nvarchar', length: 600, nullable: true })
   DistanceMemo: string; // 距離備註
+
+  @Column({ type: 'bit', nullable: true })
+  IsDel: boolean;
 }

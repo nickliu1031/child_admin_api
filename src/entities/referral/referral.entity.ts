@@ -88,4 +88,7 @@ export class Referral {
 
   @Column({ type: 'nvarchar', length: 500, nullable: true })
   SuspectedMemo: string; // 疑似備註
+
+  @Column({ type: 'bit', nullable: true })
+  IsDel: boolean;
 }

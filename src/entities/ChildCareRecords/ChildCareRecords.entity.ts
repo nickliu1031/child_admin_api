@@ -37,4 +37,7 @@ export class ChildCareRecords {
 
   @Column({ type: 'smalldatetime', nullable: true })
   ModifyDate: Date; // 修改日期
+
+  @Column({ type: 'bit', nullable: true })
+  IsDel: boolean;
 }

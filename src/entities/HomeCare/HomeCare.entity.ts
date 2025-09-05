@@ -58,4 +58,7 @@ export class HomeCare {
 
   @Column({ type: 'nvarchar', length: 200, nullable: true })
   SafetyTxt: string; // 安全說明
+
+  @Column({ type: 'bit', nullable: true })
+  IsDel: boolean;
 }

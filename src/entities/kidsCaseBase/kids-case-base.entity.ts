@@ -229,4 +229,7 @@ export class KidsCaseBase {
 
   @Column({ type: 'bit', nullable: true })
   NoId: boolean | null;
+
+  @Column({ type: 'bit', nullable: true })
+  IsDel: boolean;
 }

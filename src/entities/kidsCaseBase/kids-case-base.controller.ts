@@ -84,9 +84,8 @@ export class KidsCaseBaseController {
   }
 
   @Post('deleteCaseData')
-  async deleteCaseData(@Body() body: { CaseID: string }): Promise<boolean> {
-    const { CaseID } = body;
-    return await this.kidsCaseBaseService.deleteCaseData(CaseID);
+  async deleteCaseData(@Body() data): Promise<any> {
+    return await this.kidsCaseBaseService.deleteCaseData(data);
   }
 
   @Post('getDocjobList')
