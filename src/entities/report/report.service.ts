@@ -1,6 +1,7 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
+import { join } from 'path';
 import * as path from 'path';
 import * as ExcelJS from 'exceljs';
 
@@ -250,7 +251,10 @@ async function processExcel(import_data: any) {
   const report_obj = list.find((item: any) => item.value === type);
   const tempName = report_obj.name;
   // 1) 取得範本路徑
+
+  // const templatePath = join(__dirname, '..', './xlsx_template/' + tempName + '.xlsx')
   const templatePath = path.resolve(process.cwd(), './xlsx_template/' + tempName + '.xlsx');
+  console.log('templatePath: ' + templatePath)
   // 2) 以 readFile 讀入既有 xlsx 範本
   await workbook.xlsx.readFile(templatePath);
 
