@@ -226,7 +226,7 @@ async function report_data(data_import: any) {
     obj: []
   };
 
-  const sql_condition = createCondition(type, condition);
+  const sql_condition = createCondition(type, data_import);
 
   //   const res = await pgSource.query(`
   // `);
