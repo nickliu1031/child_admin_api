@@ -173,5 +173,17 @@ export class KidsCaseBaseController {
     const data = await this.kidsCaseBaseService.getHealthList(searchParams);
     return data
   }
+
+  @Post('getHealthAnswer')
+  async getHealthAnswer(@Body() searchParams: any): Promise<any> {
+    const data = await this.kidsCaseBaseService.getHealthAnswer(searchParams);
+    return data
+  }
+
+  @Post('getHealthQuestion')
+  async getHealthQuestion(@Body() searchParams: any): Promise<any> {
+    const data = await this.kidsCaseBaseService.getHealthQuestion(searchParams);
+    return data
+  }
   //#endregion
 }

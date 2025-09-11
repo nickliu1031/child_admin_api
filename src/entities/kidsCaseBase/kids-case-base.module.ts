@@ -15,6 +15,8 @@ import { HomeCare } from '../HomeCare/HomeCare.entity'
 import { QuestionMatch } from '../QuestionMatch/QuestionMatch.entity'
 import { Referral } from '../referral/Referral.entity'
 import { ChildCareRecords } from '../ChildCareRecords/ChildCareRecords.entity'
+import { PreventiveHealthCare } from '../PreventiveHealthCare/PreventiveHealthCare.entity'
+import { T_ReferralData } from '../T_ReferralData/T_ReferralData.entity';
 
 @Module({
   imports: [TypeOrmModule.forFeature(
@@ -29,7 +31,10 @@ import { ChildCareRecords } from '../ChildCareRecords/ChildCareRecords.entity'
       HomeCare,
       QuestionMatch,
       Referral,
-      ChildCareRecords
+      ChildCareRecords,
+      PreventiveHealthCare,
+      T_ReferralData
+
     ]),
     AccountModule,
     HospitalOrganModule

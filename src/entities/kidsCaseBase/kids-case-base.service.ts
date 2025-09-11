@@ -12,6 +12,8 @@ import { HomeCare } from '../HomeCare/HomeCare.entity';
 import { QuestionMatch } from '../QuestionMatch/QuestionMatch.entity';
 import { Referral } from '../referral/Referral.entity';
 import { ChildCareRecords } from '../ChildCareRecords/ChildCareRecords.entity';
+import { PreventiveHealthCare } from '../PreventiveHealthCare/PreventiveHealthCare.entity'
+import { T_ReferralData } from '../T_ReferralData/T_ReferralData.entity';
 import { extname } from 'path';
 import * as dayjs from 'dayjs';
 import * as fs from 'fs';
@@ -21,12 +23,6 @@ import * as path from 'path';
 
 @Injectable()
 export class KidsCaseBaseService {
-  private readonly filePath: string;
-  private readonly visitformPath: string;
-  private readonly referralTemplatePath: string;
-  private readonly referralFormPath: string;
-  private readonly mgmtTemplatePath: string;
-  private readonly mgmtFormPath: string;
   private readonly healthFormPath: string;
 
 
@@ -52,14 +48,12 @@ export class KidsCaseBaseService {
     @InjectRepository(Referral)
     private referralRepository: Repository<Referral>,
     @InjectRepository(ChildCareRecords)
-    private childCareRecordsRepository: Repository<ChildCareRecords>
+    private childCareRecordsRepository: Repository<ChildCareRecords>,
+    @InjectRepository(PreventiveHealthCare)
+    private preventiveHealthCareRepository: Repository<PreventiveHealthCare>,
+    @InjectRepository(T_ReferralData)
+    private t_ReferralDataRepository: Repository<T_ReferralData>,
   ) {
-    this.filePath = path.join(__dirname, '../../testdata/cases.json');
-    this.visitformPath = path.join(__dirname, '../../testdata/visit_form.json');
-    this.referralTemplatePath = path.join(__dirname, '../../testdata/referral_template.json');
-    this.referralFormPath = path.join(__dirname, '../../testdata/referral_form.json');
-    this.mgmtTemplatePath = path.join(__dirname, '../../testdata/mgmt_template.json');
-    this.mgmtFormPath = path.join(__dirname, '../../testdata/mgmt_form.json');
     this.healthFormPath = path.join(__dirname, '../../testdata/health_form.json');
   }
 
@@ -833,6 +827,41 @@ export class KidsCaseBaseService {
     const matched = caseList.filter((item: any) => item.CaseID === searchParams.CaseID);
     return matched;
   }
+
+  async getHealthAnswer(searchParams: any): Promise<any> {
+    const HealthAnswer: any[] = await this.t_ReferralDataRepository.find({
+      where: {
+        FormHeadID: searchParams.FormHeadID
+      }
+    });
+
+    // 轉換日期格式
+    const formattedAnswer = HealthAnswer.map(item => ({
+      ...item,
+      Created: item.Created ? this.formatDate(item.Created) : null,
+      FuncDate: item.FuncDate ? this.formatDate(item.FuncDate) : null,
+      Birthday: item.Birthday ? this.formatDate(item.Birthday) : null
+    }));
+
+    return formattedAnswer;
+
+    return HealthAnswer;
+  }
+
+  async getHealthQuestion(searchParams: any): Promise<any> {
+    const HealthQuestion: any = await this.preventiveHealthCareRepository.findOne({
+      where: {
+        ICCode: searchParams.ICCode
+      }
+    });
+
+    if (HealthQuestion && HealthQuestion.Question) {
+      // 解析問題 JSON，並新增到 childQuestion 物件
+      HealthQuestion.questions = JSON.parse(HealthQuestion.Question);
+    }
+
+    return HealthQuestion;
+  }
   //#endregion
 
   //#region 個案通報轉介單
@@ -840,7 +869,7 @@ export class KidsCaseBaseService {
     const CaseID = searchParams.CaseID;
 
     // 直接用 findBy 查詢
-    const result = await this.referralRepository.findBy({ 
+    const result = await this.referralRepository.findBy({
       PrincipalID: CaseID,
       IsDel: false
     });
@@ -1082,6 +1111,18 @@ export class KidsCaseBaseService {
       // 有任何例外都回傳 false
       return false;
     }
+  }
+  //#endregion
+
+  //#region 其他功能
+  // 日期格式化函式
+  formatDate(dateStr: string): string {
+    const date = new Date(dateStr);
+    // 補0用padStart
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const dd = String(date.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
   }
   //#endregion
 }
