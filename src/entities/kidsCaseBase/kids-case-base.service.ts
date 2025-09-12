@@ -845,7 +845,6 @@ export class KidsCaseBaseService {
 
     return formattedAnswer;
 
-    return HealthAnswer;
   }
 
   async getHealthQuestion(searchParams: any): Promise<any> {
@@ -855,9 +854,21 @@ export class KidsCaseBaseService {
       }
     });
 
+    // if (HealthQuestion && HealthQuestion.Question) {
+    //   // 解析問題 JSON，並新增到 childQuestion 物件
+    //   HealthQuestion.questions = JSON.parse(HealthQuestion.Question);
+    // }
+
     if (HealthQuestion && HealthQuestion.Question) {
-      // 解析問題 JSON，並新增到 childQuestion 物件
-      HealthQuestion.questions = JSON.parse(HealthQuestion.Question);
+      let questions = JSON.parse(HealthQuestion.Question);
+
+      // 統一格式成多種題目外層陣列
+      if (!Array.isArray(questions[0])) {
+        // 如果questions的第一個元素不是陣列，代表只有一種題目，把它包成一層
+        questions = [questions];
+      }
+
+      HealthQuestion.questions = questions;
     }
 
     return HealthQuestion;
