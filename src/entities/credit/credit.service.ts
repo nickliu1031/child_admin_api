@@ -30,13 +30,16 @@ export class CreditService {
   practice = 0;
 
   async data_get_credit(data: any): Promise<any> {
-
     const doc_name = data.doc_name;
     const OrganName = data.OrganName;
     const division = data.division;
     const credit_status = data.credit_status;
-    const credit_year = data.credit_year; //年度
+    const other_sdate = data.other_sdate; //年度 2025
+    const other_edate = data.other_edate; //年度 2025
     const citycode = data.citycode; //縣市
+    // 轉換為數字年份 (允許只傳一個或兩個)
+    const startYear = other_sdate ? parseInt(other_sdate, 10) : null;
+    const endYear = other_edate ? parseInt(other_edate, 10) : null;
 
     //#region 醫師資訊
     const query = this.qSCourseELearningRepository.manager
@@ -70,42 +73,6 @@ export class CreditService {
     const doc_res = await query.getRawMany();
     //#endregion
 
-    //#region 課程通過資訊
-
-    // 取得所有醫師的 account
-    const accounts = doc_res.map(d => d.hd_account);
-    let score_res = [];
-    const BATCH_SIZE = 2000; // sql server 參數必須小於2100，保險起見給2000
-
-    // 民國年轉西元年
-    let examYear: number | undefined = undefined;
-    if (credit_year) {
-      examYear = parseInt(credit_year, 10) + 1911;
-    }
-    for (let i = 0; i < accounts.length; i += BATCH_SIZE) {
-      const batch = accounts.slice(i, i + BATCH_SIZE);
-      let scoreQuery = this.qSCourseELearningRepository.manager
-        .createQueryBuilder()
-        .select([
-          'ELCode',
-          'ELSCode',
-          'IsPass',
-          'PersonID',
-          'ExamDate'
-        ])
-        .from('QS_LearningScore', 'ls')
-        .where('ls.PersonID IN (:...accounts)', { accounts: batch });
-
-      // 加入年度條件
-      if (examYear) {
-        scoreQuery = scoreQuery.andWhere('YEAR(ls.ExamDate) = :year', { year: examYear });
-      }
-
-      const batchResult = await scoreQuery.getRawMany();
-      score_res = score_res.concat(batchResult);
-    }
-    //#endregion
-
     //#region 課程資訊
     const learning_res = await this.qSCourseELearningRepository.manager
       .createQueryBuilder()
@@ -126,7 +93,69 @@ export class CreditService {
       .getRawMany();
     //#endregion
 
-    const res = this.build_credit_res(doc_res, learning_res, score_res, credit_status);
+    //#region 課程通過資訊
+
+    // 取得所有醫師的 account
+    const accounts = doc_res.map(d => d.hd_account);
+    let score_res = [];
+    const BATCH_SIZE = 2000; // sql server 參數必須小於2100，保險起見給2000
+
+    for (let i = 0; i < accounts.length; i += BATCH_SIZE) {
+      const batch = accounts.slice(i, i + BATCH_SIZE);
+      const scoreQuery = this.qSCourseELearningRepository.manager
+        .createQueryBuilder()
+        .select([
+          'ELCode',
+          'ELSCode',
+          'IsPass',
+          'PersonID',
+          'ExamDate'
+        ])
+        .from('QS_LearningScore', 'ls')
+        .where('ls.PersonID IN (:...accounts)', { accounts: batch });
+
+      // 年度 / 年度區間條件 (只會提供西元年)
+      if (startYear && endYear) {
+        scoreQuery.andWhere(
+          'ls.ExamDate BETWEEN :startDate AND :endDate',
+          { startDate: `${startYear}-01-01`, endDate: `${endYear}-12-31` }
+        );
+      } else if (startYear) {
+        // 只有起始年：查詢大於等於該年年初
+        scoreQuery.andWhere('ls.ExamDate >= :startDate', { startDate: `${startYear}-01-01` });
+      } else if (endYear) {
+        // 只有結束年：查詢小於等於該年年末
+        scoreQuery.andWhere('ls.ExamDate <= :endDate', { endDate: `${endYear}-12-31` });
+      }
+
+      const batchResult = await scoreQuery.getRawMany();
+      score_res = score_res.concat(batchResult);
+    }
+    // score_res的資料按照 ExamDate(日期格式)的年度分類 [{  Year: '114', score []},... ]
+    // 分組（忽略沒有日期或無法解析的資料）
+    const group_scores: any = score_res.reduce((acc: any[], curr: any) => {
+      if (!curr.ExamDate) return acc;
+      const dt = new Date(curr.ExamDate);
+      if (isNaN(dt.getTime())) return acc;
+      const rocYear = (dt.getFullYear()).toString();
+      let bucket = acc.find(g => g.Year === rocYear);
+      if (!bucket) {
+        bucket = { Year: rocYear, score: [] };
+        acc.push(bucket);
+      }
+      bucket.score.push(curr);
+      return acc;
+    }, []);
+    //#endregion
+
+    let res = [];
+    group_scores.forEach(item => {
+      const year = item.Year;
+      const score = item.score;
+
+      score_res = this.build_credit_res(doc_res, learning_res, score, year, credit_status);
+      res = [...score_res];
+    });
 
     // const res = [
     //   {
@@ -217,7 +246,7 @@ export class CreditService {
 
     return res;
   }
-  build_credit_res(doc: any[], learning: any[], score: any[], credit_status = null) {
+  build_credit_res(doc: any[], learning: any[], score: any[], year: string, credit_status = null) {
     // 類型對應
     const typeMap = {
       coreTraining: this.coreTraining,
@@ -282,6 +311,7 @@ export class CreditService {
       }
 
       return {
+        year: year,
         no: idx + 1,
         doctorName: d.hd_doctorName,
         doctorId: d.hd_account,
