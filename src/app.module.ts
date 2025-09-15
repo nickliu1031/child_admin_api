@@ -28,6 +28,7 @@ import { CreditModule } from './entities/credit/credit.module';
 import { videosModule } from './entities/videos/videos.module';
 import { KidsCaseBaseModule } from './entities/kidsCaseBase/kids-case-base.module'
 import { BirthNotificationModule } from './entities/BirthNotification/BirthNotification.module'
+import { ReportModule } from './entities/report/report.module'
 
 //controller
 import { ProxyController } from './proxy.controller';
@@ -74,6 +75,14 @@ import { MedicalInstitution } from './entities/old_db/entity/medicalinstitution.
 import { PageAccess } from './entities/PageAccess/PageAccess.entity';
 import { ApiAccess } from './entities/ApiAccess/ApiAccess.entity';
 import { DoctorJobRules } from './entities/kidsCaseBase/doctorJobRules.entity'
+import { ModuleImage } from './entities/Module_Image/Module_Image.entity'
+import { ModuleFile } from './entities/Module_File/Module_File.entiry'
+import { Childs } from './entities/childs/childs.entity'
+import { ChildQuestion } from './entities/ChildQuestion/ChildQuestion.entity'
+import { HomeCare } from './entities/HomeCare/HomeCare.entity'
+import { QuestionMatch } from './entities/QuestionMatch/QuestionMatch.entity'
+import { Referral } from './entities/referral/Referral.entity'
+import { ChildCareRecords } from './entities/ChildCareRecords/ChildCareRecords.entity'
 
 import { QSCourseELearning } from './entities/credit/QS_CourseELearning.entity';
 import { QSCourseELearningSection } from './entities/credit/QS_CourseELearningSection.entity';
@@ -174,7 +183,16 @@ export class AppModule {
                 Video,
                 LBWInfant,
                 BirthNotification,
-                DoctorJobRules
+                DoctorJobRules,
+                FormsHead,
+                ModuleImage,
+                ModuleFile,
+                Childs,
+                ChildQuestion,
+                HomeCare,
+                QuestionMatch,
+                Referral,
+                ChildCareRecords
               ],
               synchronize: false, // 請根據需求設定為 true 或 false
               logging: (process.env.NODE_ENV === 'debug') ? true : false, //除錯時 可以轉出sql
@@ -210,7 +228,8 @@ export class AppModule {
         CreditModule,
         videosModule,
         KidsCaseBaseModule,
-        BirthNotificationModule
+        BirthNotificationModule,
+        ReportModule
       ],
       controllers: [
         ProxyController,

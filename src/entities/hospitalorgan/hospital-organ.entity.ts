@@ -154,4 +154,7 @@ export class HospitalOrgan {
 
   @Column({ type: 'nvarchar', length: 10, nullable: true })
   OwnershipCode: string;
+
+  @Column({ type: 'nvarchar', length: 100, nullable: true })
+  UserName: string;
 }

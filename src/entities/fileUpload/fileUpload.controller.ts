@@ -5,53 +5,144 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
 
-// 可接受的副檔名
-const ALLOWED_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.bmp', '.pdf'];
-
 @Controller('fileupload')
 export class FileUploadController {
     //#region 資料上傳
     @Post('referralcard/upload')
     @UseInterceptors(FileInterceptor('file', {
         storage: diskStorage({
-            destination: join(__dirname, '../../../', 'uploads/referralcard'),
+            destination: (req, file, callback) => {
+                const ext = extname(file.originalname).toLowerCase();
+                if (['.pdf'].includes(ext)) {
+                    // PDF 存入 File 資料夾
+                    callback(null, join(__dirname, '../../../', 'uploads/referralcard/File'));
+                } else {
+                    // 其他檔案存入 Image 資料夾
+                    callback(null, join(__dirname, '../../../', 'uploads/referralcard/Image'));
+                }
+            },
             filename: (req, file, callback) => {
                 const fileName = `${Date.now()}${extname(file.originalname)}`;
                 callback(null, fileName);
             }
-        }),
-        fileFilter: (req, file, callback) => {
-            const ext = extname(file.originalname).toLowerCase();
-            if (ALLOWED_EXTENSIONS.includes(ext)) {
-                callback(null, true);
-            } else {
-                callback(new BadRequestException('只允許上傳圖片或PDF檔案'), false);
-            }
-        }
+        })
     }))
-    async uploadFile(@UploadedFile() file, @Body() data: any): Promise<any> {
+    async uploadFile(@UploadedFile() file): Promise<any> {
         if (!file) {
-            throw new BadRequestException('未選擇檔案或檔案格式不符');
+            throw new BadRequestException('未選擇檔案');
         }
-        // 可根據需求將檔案資訊與data存入DB
+
         return {
-            message: '上傳成功',
-            fileName: file.filename,
-            originalName: file.originalname,
-            ...data
+            success: true,
+            fileName: file.filename
         };
     }
+    // @Post('referralcard/upload')
+    // @UseInterceptors(FileInterceptor('file', {
+    //     storage: diskStorage({
+    //         destination: (req, file, callback) => {
+    //             const ext = extname(file.originalname).toLowerCase();
+    //             if (['.pdf'].includes(ext)) {
+    //                 // PDF 存入 File 資料夾
+    //                 callback(null, join(__dirname, '../../../', 'uploads/childcase/File'));
+    //             } else if (['.png', '.jpg', '.jpeg', '.gif', '.bmp'].includes(ext)) {
+    //                 // 圖片存入 Image 資料夾
+    //                 callback(null, join(__dirname, '../../../', 'uploads/childcase/Image'));
+    //             } else {
+    //                 // 不符合的副檔名
+    //                 return callback(new BadRequestException('只允許上傳圖片或PDF檔案'), null);
+    //             }
+    //         },
+    //         filename: (req, file, callback) => {
+    //             const fileName = `${Date.now()}${extname(file.originalname)}`;
+    //             callback(null, fileName);
+    //         }
+    //     }),
+    //     fileFilter: (req, file, callback) => {
+    //         const ext = extname(file.originalname).toLowerCase();
+    //         if (ALLOWED_EXTENSIONS.includes(ext)) {
+    //             callback(null, true);
+    //         } else {
+    //             callback(new BadRequestException('只允許上傳圖片或PDF檔案'), false);
+    //         }
+    //     }
+    // }))
+    // async uploadFile(@UploadedFile() file, @Body() data: any): Promise<any> {
+    //     if (!file) {
+    //         throw new BadRequestException('未選擇檔案或檔案格式不符');
+    //     }
+    //     // 可根據需求將檔案資訊與data存入DB
+    //     return {
+    //         success: true,
+    //         message: '上傳成功',
+    //         fileName: file.filename,
+    //         originalName: file.originalname,
+    //         ...data
+    //     };
+    // }
 
     @Post('referralcard/delete')
-    async deleteReferralCard(@Body('fileName') fileName: string, @Res() res: Response) {
-        const filePath = join(__dirname, '../../../', 'uploads/referralcard', fileName);
+    async deleteReferralCard(@Body('fileName') fileName: string) {
+        const ext = extname(fileName).toLowerCase();
+        let filePath: string;
+
+        // 判斷檔案應該從哪個資料夾刪除
+        if (['.pdf'].includes(ext)) {
+            filePath = join(__dirname, '../../../', 'uploads/referralcard/File', fileName);
+        } else if (['.png', '.jpg', '.jpeg', '.gif', '.bmp'].includes(ext)) {
+            filePath = join(__dirname, '../../../', 'uploads/referralcard/Image', fileName);
+        }
+
         if (fs.existsSync(filePath)) {
             fs.unlinkSync(filePath);
-            return res.status(200).send({ success: true });
+            return { success: true };
         } else {
-            return res.status(404).send({ success: false, message: 'File not found' });
+            return { success: false, message: '找不到檔案' };
         }
     }
+    //#endregion
+
+    // @Post('referralcard/upload')
+    // @UseInterceptors(FileInterceptor('file', {
+    //     storage: diskStorage({
+    //         destination: join(__dirname, '../../../', 'uploads/childcase'),
+    //         filename: (req, file, callback) => {
+    //             const fileName = `${Date.now()}${extname(file.originalname)}`;
+    //             callback(null, fileName);
+    //         }
+    //     }),
+    //     fileFilter: (req, file, callback) => {
+    //         const ext = extname(file.originalname).toLowerCase();
+    //         if (ALLOWED_EXTENSIONS.includes(ext)) {
+    //             callback(null, true);
+    //         } else {
+    //             callback(new BadRequestException('只允許上傳圖片或PDF檔案'), false);
+    //         }
+    //     }
+    // }))
+    // async uploadFile(@UploadedFile() file, @Body() data: any): Promise<any> {
+    //     if (!file) {
+    //         throw new BadRequestException('未選擇檔案或檔案格式不符');
+    //     }
+    //     // 可根據需求將檔案資訊與data存入DB
+    //     return {
+    //         message: '上傳成功',
+    //         fileName: file.filename,
+    //         originalName: file.originalname,
+    //         ...data
+    //     };
+    // }
+
+    // @Post('referralcard/delete')
+    // async deleteReferralCard(@Body('fileName') fileName: string, @Res() res: Response) {
+    //     const filePath = join(__dirname, '../../../', 'uploads/childcase', fileName);
+    //     if (fs.existsSync(filePath)) {
+    //         fs.unlinkSync(filePath);
+    //         return res.status(200).send({ success: true });
+    //     } else {
+    //         return res.status(404).send({ success: false, message: 'File not found' });
+    //     }
+    // }
     //#endregion
 
     //#region 線上簽名
@@ -68,13 +159,13 @@ export class FileUploadController {
     }
 
     @Post('signature/delete')
-    async deleteSignature(@Body('fileName') fileName: string, @Res() res: Response) {
+    async deleteSignature(@Body('fileName') fileName: string) {
         const filePath = join(__dirname, '../../../', 'uploads/signature', fileName);
         if (fs.existsSync(filePath)) {
             fs.unlinkSync(filePath);
-            return res.status(200).send({ success: true });
+            return { success: true } ;
         } else {
-            return res.status(404).send({ success: false, message: 'File not found' });
+            return { success: false, message: '找不到檔案' };
         }
     }
     //#endregion

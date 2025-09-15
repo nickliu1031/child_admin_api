@@ -298,7 +298,7 @@ export class VerificationService {
         const changeTableRows = ListContent.map((item, index) => `
           <tr>
             <td style="border: 1px solid #ddd; padding: 8px; width: 10%; text-align: center; word-wrap: break-word; white-space: normal;">${index + 1}</td>
-            <td style="border: 1px solid #ddd; padding: 8px; width: 20%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ChildId}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; width: 20%; text-align: center; word-wrap: break-word; white-space: normal;">${ContacCaseNO}</td>
             <td style="border: 1px solid #ddd; padding: 8px; width: 20%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContactName}</td>
             <td style="border: 1px solid #ddd; padding: 8px; width: 20%; text-align: center; word-wrap: break-word; white-space: normal;">${item.ContactTel}</td>
             <td style="border: 1px solid #ddd; padding: 8px; width: 30%; text-align: center; word-wrap: break-word; white-space: normal;">${item.hospname}</td>

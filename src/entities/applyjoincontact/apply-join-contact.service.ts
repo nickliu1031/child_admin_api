@@ -1261,6 +1261,7 @@ export class ApplyJoinContactService {
         'code.CODE_DTL_DESC AS ContactStatusDesc',
         // 取得 CODE_DTL 的描述，並指定別名
         'code1.CODE_DTL_DESC AS STATUS_DESC',
+        'code1.CODE_NO AS STATUS',
         // 從 PRIORITY_LIST 取得 KIDS_HOPS_NAME
         'priority.KIDS_HOPS_NAME AS KidsHopsName',
         // 新增 CASE_ACCEPT_LIST.STATUS_OTHER
@@ -1449,6 +1450,13 @@ export class ApplyJoinContactService {
       });
     }
 
+    // 志願序
+    if (searchParams.SEQ && searchParams.SEQ.length > 0) {
+      query.andWhere('priority.SEQ IN (:...SEQ)', {
+        SEQ: searchParams.SEQ,
+      });
+    }
+
     // 使用指定的別名進行排序
     query.orderBy('ContacCaseNO', 'DESC');
 
@@ -1611,6 +1619,13 @@ export class ApplyJoinContactService {
     if (searchParams.ContactName) {
       query.andWhere('fh.ContactName = :ContactName', {
         ContactName: searchParams.ContactName,
+      });
+    }
+
+    // 聯絡人電話
+    if (searchParams.contact_tel) {
+      query.andWhere('fh.ContactTel = :ContactTel', {
+        ContactTel: searchParams.contact_tel,
       });
     }
 

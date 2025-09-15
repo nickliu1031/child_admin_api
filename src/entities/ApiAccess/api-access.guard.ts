@@ -3,7 +3,7 @@ import { ApiAccessService } from './ApiAccess.service';
 
 @Injectable()
 export class ApiAccessGuard implements CanActivate {
-  constructor(private apiAccessService: ApiAccessService) {}
+  constructor(private apiAccessService: ApiAccessService) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
