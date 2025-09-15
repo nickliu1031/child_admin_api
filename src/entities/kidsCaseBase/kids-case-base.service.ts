@@ -14,18 +14,14 @@ import { Referral } from '../referral/Referral.entity';
 import { ChildCareRecords } from '../ChildCareRecords/ChildCareRecords.entity';
 import { PreventiveHealthCare } from '../PreventiveHealthCare/PreventiveHealthCare.entity'
 import { T_ReferralData } from '../T_ReferralData/T_ReferralData.entity';
+import { T_CHMSSDATA } from '../T_CHMSSDATA/T_CHMSSDATA.entity'
 import { extname } from 'path';
 import * as dayjs from 'dayjs';
-import * as fs from 'fs';
-import * as path from 'path';
 
 
 
 @Injectable()
 export class KidsCaseBaseService {
-  private readonly healthFormPath: string;
-
-
   constructor(
     @InjectRepository(KidsCaseBase)
     private kidsCaseBaseRepository: Repository<KidsCaseBase>,
@@ -53,9 +49,9 @@ export class KidsCaseBaseService {
     private preventiveHealthCareRepository: Repository<PreventiveHealthCare>,
     @InjectRepository(T_ReferralData)
     private t_ReferralDataRepository: Repository<T_ReferralData>,
-  ) {
-    this.healthFormPath = path.join(__dirname, '../../testdata/health_form.json');
-  }
+    @InjectRepository(T_CHMSSDATA)
+    private t_CHMSSDATARepository: Repository<T_CHMSSDATA>,
+  ) { }
 
   //#region 幼兒個案
   async updateCaseInfo(dataList: any[]): Promise<string> {
@@ -811,40 +807,133 @@ export class KidsCaseBaseService {
   //#endregion
 
   //#region 預防保健紀錄
-  async getHealthList(searchParams: any): Promise<any[]> {
-    if (!fs.existsSync(this.healthFormPath)) {
-      return [];
-    }
-
-    const fileData = fs.readFileSync(this.healthFormPath, 'utf8');
-    const caseList = JSON.parse(fileData);
-
-    if (!searchParams.CaseID) {
-      return [];
-    }
-
-    // 找出符合 CaseID 的資料
-    const matched = caseList.filter((item: any) => item.CaseID === searchParams.CaseID);
-    return matched;
-  }
-
   async getHealthAnswer(searchParams: any): Promise<any> {
-    const HealthAnswer: any[] = await this.t_ReferralDataRepository.find({
+    const colNames = [
+      "頭", "皮膚", "耳朵", "口", "咽", "頸", "胸", "心音", "腹", "四肢",
+      "外生殖器", "神經肌肉發展", "其他"
+    ];
+
+    const HealthAnswer1 = await this.t_ReferralDataRepository.find({
       where: {
         FormHeadID: searchParams.FormHeadID
       }
     });
 
+    // 將數字字串轉為中文字串
+    const formattedAnswerWithChinese = HealthAnswer1.map(item => {
+      let reasonStr = '';
+      if (item.BodyGeneralReason) {
+        reasonStr = item.BodyGeneralReason
+          .split(',')
+          .map(num => {
+            const idx = Number(num) - 1;
+            return colNames[idx];
+          })
+          .filter(name => !!name)
+          .join('、');
+      }
+      return {
+        ...item,
+        BodyGeneralReasonStr: reasonStr // 新增一個中文描述欄位
+      };
+    });
+
     // 轉換日期格式
-    const formattedAnswer = HealthAnswer.map(item => ({
+    const formattedAnswer1 = formattedAnswerWithChinese.map(item => ({
       ...item,
       Created: item.Created ? this.formatDate(item.Created) : null,
       FuncDate: item.FuncDate ? this.formatDate(item.FuncDate) : null,
-      Birthday: item.Birthday ? this.formatDate(item.Birthday) : null
+      Birthday: item.Birthday ? this.formatDate(item.Birthday) : null,
     }));
 
-    return formattedAnswer;
 
+    const HealthAnswer2 = await this.t_CHMSSDATARepository.find({
+      where: {
+        FormHeadID: searchParams.FormHeadID,
+        Col1: '1' //只找出1.5-2歲
+      }
+    });
+
+    const values = [
+      HealthAnswer2[0].Col26, HealthAnswer2[0].Col27, HealthAnswer2[0].Col28,
+      HealthAnswer2[0].Col29, HealthAnswer2[0].Col30, HealthAnswer2[0].Col31,
+      HealthAnswer2[0].Col32, HealthAnswer2[0].Col33, HealthAnswer2[0].Col34,
+      HealthAnswer2[0].Col35, HealthAnswer2[0].Col36, HealthAnswer2[0].Col37,
+      HealthAnswer2[0].Col38,
+    ];
+
+    // 只有值為 1 才帶入
+    const bodyGeneralReasonStr = values
+      .map((val, idx) => (val === 1 ? colNames[idx] : null))
+      .filter(name => !!name)
+      .join("、");
+
+    // 答案整理
+    const formattedAnswer2 = HealthAnswer2.map(item => ({
+      //其他
+      AgeType: item.Col1, //資料格式(1：1.5-2歲、2：3-7歲)
+      City: item.Col8, //現住地縣市
+      FuncDate: item.Col2 ? this.formatDate(item.Col2) : null, //就醫日期
+
+      //基本資料      
+      Name: item.Col93, //姓名
+      PersonalID: item.Col4, //身分證字號
+      Phone1: item.Phone1, //聯絡電話1      
+      Birthday: item.Col5 ? this.formatDate(item.Col5) : null, //出生日期
+      Sex: item.Col3, //性別
+      Address: item.Address, //地址
+      Height: item.Col9 ? parseInt(item.Col9, 10) / 10 : null, // 身高
+      HeightPercent: item.Col10, //身高百分位
+      Weight: item.Col11 ? parseInt(item.Col11, 10) / 10 : null, // 體重
+      WeightPercent: item.Col12, //體重百分位
+      Head: item.Col13 ? parseInt(item.Col13, 10) / 10 : null, // 頭圍
+      HeadPercent: item.Col14, //頭圍百分位
+      
+      //健康評估及建議措施
+      HealthResult: String(item.Col15), //健康評估
+      GrowCheck: String(item.Col16),  //需注意或異常項目-生長評估
+      GrowResult: String(item.Col17), //建議處置-生長評估
+      BodyCheck: String(item.Col18), //需注意或異常項目-身體檢查
+      BodyResult: String(item.Col19), //建議處置-身體檢查
+      DevelopCheck: String(item.Col20), //需注意或異常項目-發展評估
+      DevelopResult: String(item.Col21), //建議處置-發展評估
+
+      //需注意或異常項目
+      //生長評估
+      GrowReason1: String(item.Col22), //生長評估需注意或異常項目-身高問題
+      GrowReason2: String(item.Col23), //生長評估需注意或異常項目-體重問題
+      GrowReason3: String(item.Col24), //生長評估需注意或異常項目-頭圍問題
+      //身體檢查
+      BodyReason0: String(item.Col25), //身體檢查需注意或異常項目-一般檢查
+      BodyGeneralReasonStr: bodyGeneralReasonStr, //發展評估問題
+      BodyReason1: String(item.Col39), //身體檢查需注意或異常項目-眼睛檢查
+      BodyReason2: String(item.Col40), //身體檢查需注意或異常項目-對聲音反應
+      BodyReason3: String(item.Col41), //身體檢查需注意或異常項目-口腔檢查
+      //發展異常題項
+      Question7: item.Col42, //發展狀況需注意或異常項目-動作
+      Question8: item.Col45, //發展狀況需注意或異常項目-語言
+      Question9: item.Col50, //發展狀況需注意或異常項目-認知
+      Question10: item.Col53, //發展狀況需注意或異常項目-社會情緒
+      Question11: item.Col56, //發展狀況需注意或異常項目-其他
+      //家長紀錄是項「發展狀況」選項
+      Col1: item.Col43, //發展狀況異常-動作題項(題項A1)
+      Col2: item.Col44, //發展狀況異常-動作題項(題項A2)
+      Col3: item.Col46, //發展狀況異常-語言題項(題項A3)
+      Col4: (item.Col47 === 1 || item.Col51 === 1) ? 1 : 0, //發展狀況異常-語言題項(題項A4)
+      Col5: item.Col48, //發展狀況異常-語言題項(題項A5)
+      Col6: item.Col54, //發展狀況異常-社會情緒題項(題項A6)
+      Col7: item.Col49, //發展狀況異常-語言題項(題項A7)      
+      Col8: item.Col55, //發展狀況異常-社會情緒題項(題項A8)
+      Col9: item.Col52, //發展狀況異常-認知題項(題項A9)
+
+      //健保卡
+      ICCode: item.Col90, //健保卡就醫序號
+      HospitalID: item.Col91, //醫事機構代碼
+    }));
+
+    const mergedArray = [...formattedAnswer1, ...formattedAnswer2];
+
+    return mergedArray;
   }
 
   async getHealthQuestion(searchParams: any): Promise<any> {
@@ -853,11 +942,6 @@ export class KidsCaseBaseService {
         ICCode: searchParams.ICCode
       }
     });
-
-    // if (HealthQuestion && HealthQuestion.Question) {
-    //   // 解析問題 JSON，並新增到 childQuestion 物件
-    //   HealthQuestion.questions = JSON.parse(HealthQuestion.Question);
-    // }
 
     if (HealthQuestion && HealthQuestion.Question) {
       let questions = JSON.parse(HealthQuestion.Question);
@@ -1127,9 +1211,26 @@ export class KidsCaseBaseService {
 
   //#region 其他功能
   // 日期格式化函式
-  formatDate(dateStr: string): string {
-    const date = new Date(dateStr);
-    // 補0用padStart
+  formatDate(dateInput: string | Date): string {
+    let date: Date;
+
+    if (typeof dateInput === 'string') {
+      // 判斷是否為 yyyyMMdd 格式
+      if (/^\d{8}$/.test(dateInput)) {
+        // 解析 yyyyMMdd
+        const year = parseInt(dateInput.substring(0, 4), 10);
+        const month = parseInt(dateInput.substring(4, 6), 10) - 1; // JS 月份要 -1
+        const day = parseInt(dateInput.substring(6, 8), 10);
+        date = new Date(year, month, day);
+      } else {
+        // 其它字串格式直接 new Date
+        date = new Date(dateInput);
+      }
+    } else {
+      // 已經是 Date 物件
+      date = dateInput;
+    }
+
     const yyyy = date.getFullYear();
     const mm = String(date.getMonth() + 1).padStart(2, '0');
     const dd = String(date.getDate()).padStart(2, '0');

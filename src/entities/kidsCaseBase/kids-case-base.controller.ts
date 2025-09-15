@@ -168,12 +168,6 @@ export class KidsCaseBaseController {
   //#endregion
 
   //#region 健康檢查記錄表
-  @Post('getHealthList')
-  async getHealthList(@Body() searchParams: any): Promise<any[]> {
-    const data = await this.kidsCaseBaseService.getHealthList(searchParams);
-    return data
-  }
-
   @Post('getHealthAnswer')
   async getHealthAnswer(@Body() searchParams: any): Promise<any> {
     const data = await this.kidsCaseBaseService.getHealthAnswer(searchParams);

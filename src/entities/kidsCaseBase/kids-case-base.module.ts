@@ -17,6 +17,7 @@ import { Referral } from '../referral/Referral.entity'
 import { ChildCareRecords } from '../ChildCareRecords/ChildCareRecords.entity'
 import { PreventiveHealthCare } from '../PreventiveHealthCare/PreventiveHealthCare.entity'
 import { T_ReferralData } from '../T_ReferralData/T_ReferralData.entity';
+import { T_CHMSSDATA } from '../T_CHMSSDATA/T_CHMSSDATA.entity'
 
 @Module({
   imports: [TypeOrmModule.forFeature(
@@ -33,8 +34,8 @@ import { T_ReferralData } from '../T_ReferralData/T_ReferralData.entity';
       Referral,
       ChildCareRecords,
       PreventiveHealthCare,
-      T_ReferralData
-
+      T_ReferralData,
+      T_CHMSSDATA
     ]),
     AccountModule,
     HospitalOrganModule
