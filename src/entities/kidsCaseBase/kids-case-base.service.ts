@@ -15,6 +15,7 @@ import { ChildCareRecords } from '../ChildCareRecords/ChildCareRecords.entity';
 import { PreventiveHealthCare } from '../PreventiveHealthCare/PreventiveHealthCare.entity'
 import { T_ReferralData } from '../T_ReferralData/T_ReferralData.entity';
 import { T_CHMSSDATA } from '../T_CHMSSDATA/T_CHMSSDATA.entity'
+import { ApplyJoinContactService } from '../applyjoincontact/apply-join-contact.service'
 import { extname } from 'path';
 import * as dayjs from 'dayjs';
 
@@ -51,6 +52,8 @@ export class KidsCaseBaseService {
     private t_ReferralDataRepository: Repository<T_ReferralData>,
     @InjectRepository(T_CHMSSDATA)
     private t_CHMSSDATARepository: Repository<T_CHMSSDATA>,
+
+    private readonly applyJoinContactService: ApplyJoinContactService,
   ) { }
 
   //#region 幼兒個案
@@ -85,15 +88,15 @@ export class KidsCaseBaseService {
       if (existingRecord) {
         // 資料[變更]
         await this.kidsCaseBaseRepository.update(existingRecord.ID, cleanCaseData);
-        itemId = existingRecord.ID; // 使用已存在的記錄 ID 作為 ItemID
+        itemId = existingRecord.ID;
       } else {
         // 資料[新增]
         const newRecord = await this.kidsCaseBaseRepository.save(data);
-        itemId = newRecord.ID; // 新增後的記錄 ID 作為 ItemID
+        itemId = newRecord.ID;
       }
 
       // 更新 Child 資料
-      if (existingRecord.ID) {
+      if (itemId) {
         // 過濾掉不存在的欄位
         const entityChild = this.childsRepository.metadata.columns.map(col => col.propertyName);
         const cleanChildData: any = Object.keys(data)
@@ -101,18 +104,20 @@ export class KidsCaseBaseService {
           .reduce((obj, key) => {
             obj[key] = data[key];
             return obj;
-          }, {});
+          }, {} as any);
 
+        // 這裡再把 ID 刪掉（如果存在）
+        delete cleanChildData.ID;
 
-        const childsinfo = await this.childsRepository.findOne({ where: { PrincipalID: existingRecord.ID }, });
+        // 查詢 Child 是否已存在
+        const childsinfo = await this.childsRepository.findOne({ where: { PrincipalID: itemId } });
 
         if (childsinfo) {
           // 資料[變更]
           await this.childsRepository.update(childsinfo.ID, cleanChildData);
-
         } else {
           // 資料[新增]
-          cleanChildData.PrincipalID = existingRecord.ID;
+          cleanChildData.PrincipalID = itemId;
           cleanChildData.CreateDate = new Date();
           await this.childsRepository.save(cleanChildData);
         }
@@ -185,6 +190,11 @@ export class KidsCaseBaseService {
           });
           await this.moduleImageRepository.save(imageRecord);
         }
+      }
+
+      // 收案後變更狀態
+      if (data.mode === 'accept') {
+        await this.applyJoinContactService.AcceptStatusChange(data.Sno, data.CaseAcceptListId)
       }
 
     }
@@ -888,7 +898,7 @@ export class KidsCaseBaseService {
       WeightPercent: item.Col12, //體重百分位
       Head: item.Col13 ? parseInt(item.Col13, 10) / 10 : null, // 頭圍
       HeadPercent: item.Col14, //頭圍百分位
-      
+
       //健康評估及建議措施
       HealthResult: String(item.Col15), //健康評估
       GrowCheck: String(item.Col16),  //需注意或異常項目-生長評估
@@ -925,6 +935,7 @@ export class KidsCaseBaseService {
       Col7: item.Col49, //發展狀況異常-語言題項(題項A7)      
       Col8: item.Col55, //發展狀況異常-社會情緒題項(題項A8)
       Col9: item.Col52, //發展狀況異常-認知題項(題項A9)
+      Col10: item.Col95, //發展狀況異常-認知題項(題項A10)
 
       //健保卡
       ICCode: item.Col90, //健保卡就醫序號

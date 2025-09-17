@@ -21,6 +21,7 @@ import { ApiAccessModule } from '../ApiAccess/ApiAccess.module';
   ],
   controllers: [ApplyJoinContactController],
   providers: [ApplyJoinContactService, OldDbService],
+  exports: [ApplyJoinContactService],
 })
 export class ApplyJoinContactModule {
   configure(consumer: MiddlewareConsumer) {

@@ -2266,6 +2266,55 @@ export class ApplyJoinContactService {
     }
   }
 
+  //更新狀態為(已收案)
+  async AcceptStatusChange(Sno: number, CaseAcceptListId: number) {
+    try {
+      // 準備要更新的資料
+      const CaseAcceptListData: any = {
+        // 假設你有取得目前的 CaseVersion（需要補上取得邏輯）
+        LAST_UPDATED: new Date(),
+        LAST_UPDATED_BY: 1,
+        STATUS: '2'
+      };
+
+      // 更新 CaseAcceptList 表
+      this.caseAcceptListRepository.update(
+        {
+          CASE_ACCEPT_LIST_ID: CaseAcceptListId,
+        },
+        {
+          ...CaseAcceptListData,
+        },
+      ).catch(error => {
+        console.error(`CaseAcceptList 狀態更新失敗:`, error);
+      });
+
+
+      const ApplyJoinContactData: any = {
+        ModifyDT: new Date(),
+        ContactStatus: '2',
+      };
+
+      // 更新 ApplyJoinContact 表
+
+      this.applyJoinContactRepository.update(
+        {
+          Sno: Sno,
+        },
+        {
+          ...ApplyJoinContactData,
+        },
+      ).catch(error => {
+        console.error(`ApplyJoinContact 狀態更新失敗:`, error);
+      });
+
+
+    } catch (error) {
+      console.error('StatusChange 發生錯誤:', error);
+      throw error;
+    }
+  }
+
 
   // 修改家長申請資料
   async updateApplyJoinContactData(

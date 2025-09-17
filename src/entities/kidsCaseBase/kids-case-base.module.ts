@@ -1,3 +1,4 @@
+import { ApplyJoinContactModule } from '../applyjoincontact/apply-join-contact.module';
 import { Childs } from '../childs/childs.entity';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -38,7 +39,8 @@ import { T_CHMSSDATA } from '../T_CHMSSDATA/T_CHMSSDATA.entity'
       T_CHMSSDATA
     ]),
     AccountModule,
-    HospitalOrganModule
+    HospitalOrganModule,
+    ApplyJoinContactModule
   ],    
   controllers: [KidsCaseBaseController],
   providers: [KidsCaseBaseService],
