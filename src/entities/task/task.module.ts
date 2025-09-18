@@ -21,15 +21,18 @@ import { QSLearningRecord } from '../credit/QS_LearningRecord.entity';
 import { QSLearningScore } from '../credit/QS_LearningScore.entity';
 import { LBWInfant } from '../LBWInfant/LBWInfant.entity';
 import { BirthNotification } from '../BirthNotification/BirthNotification.entity';
+import { KidsCaseBase } from '../kidsCaseBase/kids-case-base.entity'
+import { HospitalOrganModule } from '../hospitalorgan/hospital-organ.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, PriorityList, Account, QSCourseELearning, QSCourseELearningSection, QSLearningRecord, QSLearningScore, LBWInfant, BirthNotification]),
+    TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, PriorityList, Account, QSCourseELearning, QSCourseELearningSection, QSLearningRecord, QSLearningScore, LBWInfant, BirthNotification, KidsCaseBase]),
     TypeOrmModule.forFeature([FormsHead, Child, MedicalInstitution], 'oldConnection'),
     VerificationModule,
     ScheduleModule.forRoot(), // 啟用排程模組
     HttpModule,
-    CommonModule
+    CommonModule,
+    HospitalOrganModule
   ],
   providers: [TaskService, SchedulerService, OldDbService],
   exports: [TaskService, SchedulerService],

@@ -5,6 +5,7 @@ import { ApplyJoinContact } from '../applyjoincontact/apply-join-contact.entity'
 import { PriorityList } from '../PriorityList/priority-list.entity';
 import { CaseAcceptList } from '../caseAcceptList/case-accept-list.entity';
 import { FormsHead } from '../old_db/entity/formshead.entity';
+
 import { VerificationService } from '../verification/verification.service';
 import { Account } from '../account/account.entity';
 import * as crypto from 'crypto';
@@ -17,6 +18,11 @@ import * as SftpClient from 'ssh2-sftp-client';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as XLSX from 'xlsx';
+
+//#region 個案資料移轉
+import { KidsCaseBase } from '../kidsCaseBase/kids-case-base.entity';
+import { HospitalOrgan } from '../hospitalorgan/hospital-organ.entity';
+//#endregion
 
 //#region 教育訓練
 import { QSCourseELearning } from '../credit/QS_CourseELearning.entity';
@@ -65,12 +71,18 @@ export class TaskService {
 
     @InjectRepository(BirthNotification)
     private BirthNotificationRepository: Repository<BirthNotification>,
+
+    @InjectRepository(KidsCaseBase)
+    private readonly kidsCaseBaseRepository: Repository<KidsCaseBase>,
+    @InjectRepository(HospitalOrgan)
+    private readonly hospitalOrganRepository: Repository<HospitalOrgan>,
   ) { }
 
   //#region Main
+
+
   async search() {
     try {
-
       // const encryptedId = 'euJ83qZ6VfSzAPdDLll13g=='; // Base64 字串
       // const key = 'CIli1h1||i!!l--d'; // 解密金鑰（需與舊系統一致）
 
@@ -1068,6 +1080,339 @@ export class TaskService {
   }
   //#endregion
 
+  // 個案資料匯入新DB
+  async FormsHeadTransformOneByOne() {
+    const batchSize = 1000;
+    let lastId: string | null = null;
+
+    // 只查一次對照表
+    const cityAreaList = await this.applyJoinContactRepository.query(`
+    SELECT AreaType, AreaCode, AreaName FROM CityArea
+  `);
+    const organList = await this.hospitalOrganRepository.find({ select: ['OrganCode', 'OrganSno'] });
+    const accountList = await this.accountRepository.find({ select: ['USERNAME', 'ACCOUNT_ID'] });
+
+    const organCodeMap = new Map(organList.map(o => [o.OrganCode, o.OrganSno]));
+    const accountNameMap = new Map(accountList.map(a => [a.USERNAME, a.ACCOUNT_ID]));
+
+    // 一次撈出新DB已存在的所有ID，放記憶體比對
+    const existedRows = await this.kidsCaseBaseRepository
+      .createQueryBuilder('kcb')
+      .select(['kcb.ID'])
+      .getRawMany();
+    const existedIds = new Set(existedRows.map(row => row.ID));
+
+    while (true) {
+      // 步驟1：抓一批 FormsHead 資料
+      let qb = this.formsHeadRepository
+        .createQueryBuilder('fh')
+        .leftJoin('MedicalInstitution', 'mi', 'fh.MID = mi.ID')
+        .leftJoin('Users', 'o_users', 'fh.OwnerID = o_users.ID')
+        .leftJoin('Users', 'm_users', 'fh.ModifyUserID = m_users.ID')
+        .leftJoin('Users', 'c_users', 'fh.CreateUserID = c_users.ID')
+        .select([
+          'fh.ID AS ID',
+          'fh.Name AS Name',
+          'fh.BirthDay AS BirthDay',
+          'fh.City AS City',
+          'fh.Country AS Country',
+          'fh.ZipCode AS ZipCode',
+          'fh.Address AS Address',
+          'fh.ContactName AS ContactName',
+          'fh.ContactTel AS ContactTel',
+          'fh.ContactTel2 AS ContactTel2',
+          'fh.ContactEmail AS ContactEmail',
+          'fh.ContactDirections AS ContactDirections',
+          'fh.VisitDate AS VisitDate',
+          'fh.IsOld AS IsOld',
+          'fh.ScCode AS ScCode',
+          'fh.CreateUserID AS CreateUserID',
+          'fh.CreateDate AS CreateDate',
+          'fh.CreateUserName AS CreateUserName',
+          'fh.ModifyDate AS ModifyDate',
+          'fh.ModifyUserName AS ModifyUserName',
+          'fh.ModifyUserID AS ModifyUserID',
+          'fh.OwnerID AS OwnerID',
+          'fh.GetCaseDate AS GetCaseDate',
+          'fh.GuardianScCode AS GuardianScCode',
+          'fh.GuardianTypes AS GuardianTypes',
+          'fh.GuardianScCode2 AS GuardianScCode2',
+          'fh.GuardianTypes2 AS GuardianTypes2',
+          'fh.DoctorMatchDate AS DoctorMatchDate',
+          'fh.MID AS MID',
+          'fh.GuardianOther AS GuardianOther',
+          'fh.GuardianOther2 AS GuardianOther2',
+          'fh.Review AS Review',
+          'fh.ReviewChk1 AS ReviewChk1',
+          'fh.ReviewChk2 AS ReviewChk2',
+          'fh.ReviewChkOtherText AS ReviewChkOtherText',
+          'fh.ReviewChk2OtherText AS ReviewChk2OtherText',
+          'fh.Vaccination AS Vaccination',
+          'fh.IsStoolCardUpload AS IsStoolCardUpload',
+          'fh.Year AS Year',
+          'fh.IsNeedOpen AS IsNeedOpen',
+          'fh.Sex AS Sex',
+          'CASE WHEN fh.FatherName = fh.ContactName THEN 1 ELSE 0 END AS isFDataSource',
+          "CASE WHEN fh.FatherName IS NULL OR fh.FatherName = '' THEN 1 ELSE 0 END AS noFatherIdno",
+          'fh.FDataSource AS FDataSource',
+          'fh.FatherName AS FatherName',
+          'fh.FatherScCode AS FatherScCode',
+          'fh.FDirections AS FDirections',
+          'CASE WHEN fh.MotherName = fh.ContactName THEN 1 ELSE 0 END AS isMDataSource',
+          "CASE WHEN fh.MotherName IS NULL OR fh.MotherName = '' THEN 1 ELSE 0 END AS noMotherIdno",
+          'fh.MDataSource AS MDataSource',
+          'fh.MotherName AS MotherName',
+          'fh.MotherScCode AS MotherScCode',
+          'fh.MDirections AS MDirections',
+          'fh.MultipleBirths AS MultipleBirths',
+          "CASE WHEN fh.MultipleBirths = '1' THEN '0' ELSE fh.Fetus END AS Fetus",
+          'fh.IsFail AS IsFail',
+          'fh.IsRepating AS IsRepating',
+          'fh.ErrMsg AS ErrMsg',
+          'fh.OldID AS OldID',
+          'fh.UserID AS UserID',
+          'fh.ISPICKED AS ISPICKED',
+          'fh.IsAccept AS IsAccept',
+          'fh.ContactParent AS ContactParent',
+          'fh.ContactParentMemo AS ContactParentMemo',
+          'fh.CaseMemoForAreaSpec AS CaseMemoForAreaSpec',
+          'fh.OwnerMedicalInstitution AS OwnerMedicalInstitution',
+          'fh.IsAssign AS IsAssign',
+          'fh.HID AS HID',
+          'fh.TransMedicalInstitutionCode AS TransMedicalInstitutionCode',
+          'fh.TransDoctorName AS TransDoctorName',
+          "CASE WHEN fh.Types = '9' THEN '2' ELSE fh.Types END AS Types",
+          'fh.Types_Sub AS Types_Sub',
+          'fh.TypeSub6Group AS TypeSub6Group',
+          'fh.contactTypes AS ContactTypes',
+          "CASE WHEN fh.ScCode IS NULL OR fh.ScCode = '' THEN 1 ELSE 0 END AS NoId",
+          'fh.ReviewChkOther AS ReviewChkOther',
+          'fh.IsSystemChange AS IsSystemChange',
+          '0 AS IsDel',
+          'mi.Code AS MCode',
+          'o_users.Account AS OwnerCode',
+          'm_users.Account AS ModifyCode',
+          'c_users.Account AS CreateCode'
+        ])
+        .orderBy('fh.ID', 'DESC')
+        .take(batchSize);
+
+      if (lastId) {
+        qb = qb.where('fh.ID > :lastId', { lastId });
+      }
+
+      const result = await qb.getRawMany();
+      if (result.length === 0) break;
+
+      for (const item of result) {
+        if (existedIds.has(item.ID)) {
+          lastId = item.ID;
+          continue; // 跳過已存在
+        }
+
+        const decrypted = {
+          ...item,
+          ScCode: item.ScCode ? this.AES_Decrypt(item.ScCode, 'CIli1h1||i!!l--d') : null,
+          FatherScCode: item.FatherScCode ? this.AES_Decrypt(item.FatherScCode, 'CIli1h1||i!!l--d') : null,
+          MotherScCode: item.MotherScCode ? this.AES_Decrypt(item.MotherScCode, 'CIli1h1||i!!l--d') : null,
+          GuardianScCode: item.GuardianScCode ? this.AES_Decrypt(item.GuardianScCode, 'CIli1h1||i!!l--d') : null,
+          GuardianScCode2: item.GuardianScCode2 ? this.AES_Decrypt(item.GuardianScCode2, 'CIli1h1||i!!l--d') : null,
+        };
+
+        const city = cityAreaList.find(area => area.AreaType === 'A' && area.AreaName === decrypted.City);
+        let area;
+        if (city) {
+          area = cityAreaList.find(a =>
+            a.AreaType === 'B' && a.AreaName === decrypted.Country && a.AreaCode.startsWith(city.AreaCode)
+          );
+        }
+
+        const processedCase = {
+          ...decrypted,
+          City: city ? city.AreaCode : decrypted.City,
+          Country: area ? area.AreaCode : decrypted.Country,
+        };
+
+        const mId = processedCase.MCode ? organCodeMap.get(processedCase.MCode) ?? null : null;
+        const ownerId = processedCase.OwnerCode ? accountNameMap.get(processedCase.OwnerCode) ?? null : null;
+        const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
+        const createUserId = processedCase.CreateCode ? accountNameMap.get(processedCase.CreateCode) ?? null : null;
+
+        await this.kidsCaseBaseRepository.save({
+          ...processedCase,
+          MID: mId,
+          OwnerID: ownerId,
+          ModifyUserID: modifyUserId,
+          CreateUserID: createUserId,
+        });
+
+        existedIds.add(item.ID); // 寫入後同步加進 Set，避免重複
+        lastId = item.ID; // 記錄最後一筆ID
+      }
+    }
+
+    console.log('FormsHeadTransformOneByOne 全部轉換完成！');
+  }
+  // async FormsHeadTransformOneByOne() {
+  //   const batchSize = 1000;
+  //   let lastId: string | null = null;
+
+  //   // 只查一次對照表
+  //   const cityAreaList = await this.applyJoinContactRepository.query(`
+  //   SELECT AreaType, AreaCode, AreaName FROM CityArea
+  // `);
+  //   const organList = await this.hospitalOrganRepository.find({ select: ['OrganCode', 'OrganSno'] });
+  //   const accountList = await this.accountRepository.find({ select: ['USERNAME', 'ACCOUNT_ID'] });
+
+  //   const organCodeMap = new Map(organList.map(o => [o.OrganCode, o.OrganSno]));
+  //   const accountNameMap = new Map(accountList.map(a => [a.USERNAME, a.ACCOUNT_ID]));
+
+  //   while (true) {
+  //     let qb = this.formsHeadRepository
+  //       .createQueryBuilder('fh')
+  //       .leftJoin('MedicalInstitution', 'mi', 'fh.MID = mi.ID')
+  //       .leftJoin('Users', 'o_users', 'fh.OwnerID = o_users.ID')
+  //       .leftJoin('Users', 'm_users', 'fh.ModifyUserID = m_users.ID')
+  //       .leftJoin('Users', 'c_users', 'fh.CreateUserID = c_users.ID')
+  //       .select([
+  //         'fh.ID AS ID',
+  //         'fh.Name AS Name',
+  //         'fh.BirthDay AS BirthDay',
+  //         'fh.City AS City',
+  //         'fh.Country AS Country',
+  //         'fh.ZipCode AS ZipCode',
+  //         'fh.Address AS Address',
+  //         'fh.ContactName AS ContactName',
+  //         'fh.ContactTel AS ContactTel',
+  //         'fh.ContactTel2 AS ContactTel2',
+  //         'fh.ContactEmail AS ContactEmail',
+  //         'fh.ContactDirections AS ContactDirections',
+  //         'fh.VisitDate AS VisitDate',
+  //         'fh.IsOld AS IsOld',
+  //         'fh.ScCode AS ScCode',
+  //         'fh.CreateUserID AS CreateUserID',
+  //         'fh.CreateDate AS CreateDate',
+  //         'fh.CreateUserName AS CreateUserName',
+  //         'fh.ModifyDate AS ModifyDate',
+  //         'fh.ModifyUserName AS ModifyUserName',
+  //         'fh.ModifyUserID AS ModifyUserID',
+  //         'fh.OwnerID AS OwnerID',
+  //         'fh.GetCaseDate AS GetCaseDate',
+  //         'fh.GuardianScCode AS GuardianScCode',
+  //         'fh.GuardianTypes AS GuardianTypes',
+  //         'fh.GuardianScCode2 AS GuardianScCode2',
+  //         'fh.GuardianTypes2 AS GuardianTypes2',
+  //         'fh.DoctorMatchDate AS DoctorMatchDate',
+  //         'fh.MID AS MID',
+  //         'fh.GuardianOther AS GuardianOther',
+  //         'fh.GuardianOther2 AS GuardianOther2',
+  //         'fh.Review AS Review',
+  //         'fh.ReviewChk1 AS ReviewChk1',
+  //         'fh.ReviewChk2 AS ReviewChk2',
+  //         'fh.ReviewChkOtherText AS ReviewChkOtherText',
+  //         'fh.ReviewChk2OtherText AS ReviewChk2OtherText',
+  //         'fh.Vaccination AS Vaccination',
+  //         'fh.IsStoolCardUpload AS IsStoolCardUpload',
+  //         'fh.Year AS Year',
+  //         'fh.IsNeedOpen AS IsNeedOpen',
+  //         'fh.Sex AS Sex',
+  //         'CASE WHEN fh.FatherName = fh.ContactName THEN 1 ELSE 0 END AS isFDataSource',
+  //         "CASE WHEN fh.FatherName IS NULL OR fh.FatherName = '' THEN 1 ELSE 0 END AS noFatherIdno",
+  //         'fh.FDataSource AS FDataSource',
+  //         'fh.FatherName AS FatherName',
+  //         'fh.FatherScCode AS FatherScCode',
+  //         'fh.FDirections AS FDirections',
+  //         'CASE WHEN fh.MotherName = fh.ContactName THEN 1 ELSE 0 END AS isMDataSource',
+  //         "CASE WHEN fh.MotherName IS NULL OR fh.MotherName = '' THEN 1 ELSE 0 END AS noMotherIdno",
+  //         'fh.MDataSource AS MDataSource',
+  //         'fh.MotherName AS MotherName',
+  //         'fh.MotherScCode AS MotherScCode',
+  //         'fh.MDirections AS MDirections',
+  //         'fh.MultipleBirths AS MultipleBirths',
+  //         "CASE WHEN fh.MultipleBirths = '1' THEN '0' ELSE fh.Fetus END AS Fetus",
+  //         'fh.IsFail AS IsFail',
+  //         'fh.IsRepating AS IsRepating',
+  //         'fh.ErrMsg AS ErrMsg',
+  //         'fh.OldID AS OldID',
+  //         'fh.UserID AS UserID',
+  //         'fh.ISPICKED AS ISPICKED',
+  //         'fh.IsAccept AS IsAccept',
+  //         'fh.ContactParent AS ContactParent',
+  //         'fh.ContactParentMemo AS ContactParentMemo',
+  //         'fh.CaseMemoForAreaSpec AS CaseMemoForAreaSpec',
+  //         'fh.OwnerMedicalInstitution AS OwnerMedicalInstitution',
+  //         'fh.IsAssign AS IsAssign',
+  //         'fh.HID AS HID',
+  //         'fh.TransMedicalInstitutionCode AS TransMedicalInstitutionCode',
+  //         'fh.TransDoctorName AS TransDoctorName',
+  //         "CASE WHEN fh.Types = '9' THEN '2' ELSE fh.Types END AS Types",
+  //         'fh.Types_Sub AS Types_Sub',
+  //         'fh.TypeSub6Group AS TypeSub6Group',
+  //         'fh.contactTypes AS ContactTypes',
+  //         "CASE WHEN fh.ScCode IS NULL OR fh.ScCode = '' THEN 1 ELSE 0 END AS NoId",
+  //         'fh.ReviewChkOther AS ReviewChkOther',
+  //         'fh.IsSystemChange AS IsSystemChange',
+  //         '0 AS IsDel',
+  //         'mi.Code AS MCode',
+  //         'o_users.Account AS OwnerCode',
+  //         'm_users.Account AS ModifyCode',
+  //         'c_users.Account AS CreateCode'
+  //       ])
+  //       // .where('fh.ID = :id', { id: '3FFC53BA-08F3-496E-AE69-49B01AC5A011' });
+  //       .orderBy('fh.ID', 'ASC')
+  //       .take(batchSize);
+
+  //     if (lastId) {
+  //       qb = qb.where('fh.ID > :lastId', { lastId });
+  //     }
+
+  //     const result = await qb.getRawMany();
+  //     if (result.length === 0) break;
+
+  //     for (const item of result) {
+  //       const decrypted = {
+  //         ...item,
+  //         ScCode: item.ScCode ? this.AES_Decrypt(item.ScCode, 'CIli1h1||i!!l--d') : null,
+  //         FatherScCode: item.FatherScCode ? this.AES_Decrypt(item.FatherScCode, 'CIli1h1||i!!l--d') : null,
+  //         MotherScCode: item.MotherScCode ? this.AES_Decrypt(item.MotherScCode, 'CIli1h1||i!!l--d') : null,
+  //         GuardianScCode: item.GuardianScCode ? this.AES_Decrypt(item.GuardianScCode, 'CIli1h1||i!!l--d') : null,
+  //         GuardianScCode2: item.GuardianScCode2 ? this.AES_Decrypt(item.GuardianScCode2, 'CIli1h1||i!!l--d') : null,
+  //       };
+
+  //       const city = cityAreaList.find(area => area.AreaType === 'A' && area.AreaName === decrypted.City);
+  //       let area;
+  //       if (city) {
+  //         area = cityAreaList.find(a =>
+  //           a.AreaType === 'B' && a.AreaName === decrypted.Country && a.AreaCode.startsWith(city.AreaCode)
+  //         );
+  //       }
+
+  //       const processedCase = {
+  //         ...decrypted,
+  //         City: city ? city.AreaCode : decrypted.City,
+  //         Country: area ? area.AreaCode : decrypted.Country,
+  //       };
+
+  //       const mId = processedCase.MCode ? organCodeMap.get(processedCase.MCode) ?? null : null;
+  //       const ownerId = processedCase.OwnerCode ? accountNameMap.get(processedCase.OwnerCode) ?? null : null;
+  //       const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
+  //       const createUserId = processedCase.CreateCode ? accountNameMap.get(processedCase.CreateCode) ?? null : null;
+
+  //       await this.kidsCaseBaseRepository.save({
+  //         ...processedCase,
+  //         MID: mId,
+  //         OwnerID: ownerId,
+  //         ModifyUserID: modifyUserId,
+  //         CreateUserID: createUserId,
+  //       });
+
+  //       lastId = item.ID; // 這裡要每次記錄最後一筆的ID，不然下批會漏資料
+  //     }
+  //   }
+  //   console.log('FormsHeadTransformOneByOne 全部轉換完成！');
+  // }
+  //
+
 
   //#region Other Functions
   // 找出衛生局人員Email清單
@@ -1162,67 +1507,6 @@ export class TaskService {
       throw error;
     }
   }
-
-  // private async CreateNextCase(cases: any[]) {
-  //   try {
-  //     // 直接遍歷並創建，不等待完成
-  //     cases.forEach(async (caseItem) => {
-  //       try {
-  //         // 創建 PriorityList
-  //         const priorityListData: any = {
-  //           VERSION: 1,
-  //           CREATED_BY: 1,
-  //           DATE_CREATED: new Date(),
-  //           LAST_UPDATED_BY: 1,
-  //           LAST_UPDATED: new Date(),
-  //           APPLY_JOIN_CONTACT_ID: caseItem.Sno,
-  //           SEQ: 4,
-  //         };
-
-  //         // 儲存 PriorityList 並處理可能的錯誤
-  //         this.PriorityListRepository.save(priorityListData)
-  //           .then(savedPriorityList => {
-  //             if (!savedPriorityList || !savedPriorityList.PRIORITY_LIST_ID) {
-  //               console.error(`創建失敗: PriorityList, Sno: ${caseItem.Sno}`);
-  //               return;
-  //             }
-
-  //             // 創建 CaseAcceptList
-  //             const CaseAcceptListData: any = {
-  //               VERSION: 1,
-  //               CREATED_BY: 1,
-  //               DATE_CREATED: new Date(),
-  //               LAST_UPDATED_BY: 1,
-  //               LAST_UPDATED: new Date(),
-  //               APPLY_JOIN_CONTACT_ID: savedPriorityList.APPLY_JOIN_CONTACT_ID,
-  //               PRIORITY_LIST_ID: savedPriorityList.PRIORITY_LIST_ID,
-  //               STATUS: '5',
-  //               STATUS_OTHER: null,
-  //               CREATED_BY_HEALTH: false,
-  //             };
-
-  //             // 儲存 CaseAcceptList 並處理可能的錯誤
-  //             this.caseAcceptListRepository.save(CaseAcceptListData)
-  //               .catch(error => {
-  //                 console.error(
-  //                   `創建失敗: CaseAcceptList, PriorityListId: ${savedPriorityList.PRIORITY_LIST_ID}, Sno: ${caseItem.Sno}`,
-  //                   error
-  //                 );
-  //               });
-  //           })
-  //           .catch(error => {
-  //             console.error(`創建 PriorityList 失敗: ${caseItem.Sno}`, error);
-  //           });
-
-  //       } catch (innerError) {
-  //         console.error(`處理案件時發生錯誤: ${JSON.stringify(caseItem)}`, innerError);
-  //       }
-  //     });
-  //   } catch (error) {
-  //     console.error('Process same doc cases error:', error);
-  //     throw error;
-  //   }
-  // }
 
   // 加密函數(OldDB)
   private AES_Encrypt(plainText: string, GoldKey: string): string {

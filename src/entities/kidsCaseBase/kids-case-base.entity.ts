@@ -179,7 +179,7 @@ export class KidsCaseBase {
   // @Column({ type: 'bit', nullable: true })
   // IsRepeating: boolean | null; // bit, NULLABLE
 
-  @Column({ type: 'nvarchar', length: -1, nullable: true })
+  @Column({ type: 'nvarchar', length: 'MAX', nullable: true })
   ErrMsg: string | null;
 
   @Column({ type: 'uniqueidentifier', nullable: true })
