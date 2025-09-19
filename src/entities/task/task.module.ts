@@ -23,10 +23,11 @@ import { LBWInfant } from '../LBWInfant/LBWInfant.entity';
 import { BirthNotification } from '../BirthNotification/BirthNotification.entity';
 import { KidsCaseBase } from '../kidsCaseBase/kids-case-base.entity'
 import { HospitalOrganModule } from '../hospitalorgan/hospital-organ.module';
+import { Childs } from '../childs/childs.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, PriorityList, Account, QSCourseELearning, QSCourseELearningSection, QSLearningRecord, QSLearningScore, LBWInfant, BirthNotification, KidsCaseBase]),
+    TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, PriorityList, Account, QSCourseELearning, QSCourseELearningSection, QSLearningRecord, QSLearningScore, LBWInfant, BirthNotification, KidsCaseBase,Childs]),
     TypeOrmModule.forFeature([FormsHead, Child, MedicalInstitution], 'oldConnection'),
     VerificationModule,
     ScheduleModule.forRoot(), // 啟用排程模組

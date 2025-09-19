@@ -37,6 +37,8 @@ const elearning_key = 'zLo4uq5OdDpBj3Ct86dhymMi';
 //#region sftp 資料抓取
 import { LBWInfant } from '../LBWInfant/LBWInfant.entity';
 import { BirthNotification } from '../BirthNotification/BirthNotification.entity';
+import { Child } from '../old_db/entity/child.entity';
+import { Childs } from '../childs/childs.entity';
 //#endregion
 
 @Injectable()
@@ -47,6 +49,8 @@ export class TaskService {
 
     @InjectRepository(FormsHead, 'oldConnection')
     private formsHeadRepository: Repository<FormsHead>,
+    @InjectRepository(Child , 'oldConnection')
+    private oldchildsRepository : Repository<Child>,
     @InjectRepository(ApplyJoinContact)
     private readonly applyJoinContactRepository: Repository<ApplyJoinContact>,
     @InjectRepository(PriorityList)
@@ -76,6 +80,8 @@ export class TaskService {
     private readonly kidsCaseBaseRepository: Repository<KidsCaseBase>,
     @InjectRepository(HospitalOrgan)
     private readonly hospitalOrganRepository: Repository<HospitalOrgan>,
+    @InjectRepository(Childs)
+    private readonly childsRepository: Repository<Childs>,
   ) { }
 
   //#region Main
@@ -1080,6 +1086,7 @@ export class TaskService {
   }
   //#endregion
 
+  //#region 個案資料匯入新DB
   // 個案資料匯入新DB
   async FormsHeadTransformOneByOne() {
     const batchSize = 1000;
@@ -1253,6 +1260,92 @@ export class TaskService {
 
     console.log('FormsHeadTransformOneByOne 全部轉換完成！');
   }
+
+  async ChildsTransformOneByOne() {
+    const batchSize = 1000;
+    let lastId: string | null = null;
+
+    //只找一次對照表
+    const accountList = await this.accountRepository.find({ select: ['USERNAME', 'ACCOUNT_ID'] });
+
+    const accountNameMap = new Map(accountList.map(a => [a.USERNAME, a.ACCOUNT_ID]));
+    //找Childs的FormsHeadID
+    const existRows = await this.childsRepository
+      .createQueryBuilder('cd')
+      .select(['cd.PrincipalID'])
+      .getMany();
+    const existedIDs = new Set(existRows.map(row => row.PrincipalID))
+
+    while (true) {
+      let qb = this.oldchildsRepository
+        .createQueryBuilder('c')
+        .leftJoin('Users', 'm_users', 'c.ModifyUserID = m_users.ID')
+        .leftJoin('FormsHead' , 'f' ,'c.PrincipalID = f.ID')
+        .select([
+          'c.ID as ID',
+          'c.PrincipalID as PrincipalID',
+          'c.CaseSource as CaseSource',
+          'c.IsNationality as IsNationality',
+          'c.Nationality as Nationality',
+          'c.IsDisability as IsDisability',
+          'c.IsIllnessCard as IsIllnessCard',
+          'c.IllnessCard as IllnessCard',
+          'c.Summary as Summary',
+          'c.CaseEndDate as CaseEndDate',
+          'c.CaseEndReason as CaseEndReason',
+          'c.CaseEndSummary as CaseEndSummary',
+          'c.CaseEndReasonDate as CaseEndReasonDate',
+          'c.CreateDate as CreateDate',
+          'c.ModifyDate as ModifyDate',
+          'c.ModifyUserID as ModifyUserID',
+          'c.ModifyUserName as ModifyUserName',
+          'c.Disease as Disease',
+          'c.DiseaseStartDate as DiseaseStartDate',
+          'c.DiseaseEndDate as DiseaseEndDate',
+          'c.lifelong as lifelong',
+          'c.IfHighRiskPlan as IfHighRiskPlan',
+          'c.oldID as oldID',
+          'c.CaseSourceText as CaseSourceText',
+          'c.CaseSourceText3 as CaseSourceText3',
+          'c.CaseSourceText4 as CaseSourceText4',
+          'c.CaseSourceText6 as CaseSourceText6',
+          'm_users.Account as ModifyCode'
+        ])
+        .orderBy('c.ID', 'DESC')
+        .take(batchSize);
+      if (lastId) {
+        qb = qb.where('c.ID > :lastId', { lastId });
+      }
+
+      const result = await qb.getRawMany();
+      if (result.length === 0) break;
+
+      for (const item of result) {
+        if (existedIDs.has(item.PrincipalID)) {
+          lastId = item.ID;
+          continue;
+        }
+
+        const processedCase = {
+          ...item
+        };
+
+        const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
+
+
+
+        await this.childsRepository.save({
+          ...processedCase,
+          PrincipalID: item.PrincipalID,
+          ModifyUserID: modifyUserId,
+        })
+
+        existedIDs.add(item.PrincipalID);
+        lastId = item.PrincipalID;
+      }
+    }
+    console.log('ChildsTransformOneByOne 全部轉換完成！');
+  }
   // async FormsHeadTransformOneByOne() {
   //   const batchSize = 1000;
   //   let lastId: string | null = null;
@@ -1412,7 +1505,7 @@ export class TaskService {
   //   console.log('FormsHeadTransformOneByOne 全部轉換完成！');
   // }
   //
-
+  //#endregion
 
   //#region Other Functions
   // 找出衛生局人員Email清單

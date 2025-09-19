@@ -27,10 +27,11 @@ export class SchedulerService implements OnModuleInit {
     // }
 
     //個案資料轉入
-    const start = false;
+    const start = true;
     if (start) {
       try {
-        await this.TaskService.FormsHeadTransformOneByOne();
+        //await this.TaskService.FormsHeadTransformOneByOne();
+        await this.TaskService.ChildsTransformOneByOne();
       } catch (error) {
         console.error('查詢失敗', error);
       }
