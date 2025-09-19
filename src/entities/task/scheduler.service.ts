@@ -26,12 +26,15 @@ export class SchedulerService implements OnModuleInit {
     //   this.logger.error('Error executing task on startup', error);
     // }
 
-    // 個案資料轉入
-    // try {
-    //   await this.TaskService.FormsHeadTransformOneByOne();
-    // } catch (error) {
-    //   console.error('查詢失敗', error);
-    // }
+    //個案資料轉入
+    const start = false;
+    if (start) {
+      try {
+        await this.TaskService.FormsHeadTransformOneByOne();
+      } catch (error) {
+        console.error('查詢失敗', error);
+      }
+    }
 
     //#region 建立排程
     const elearning = this.commonService.get('elearning');
