@@ -313,6 +313,7 @@ export class KidsCaseBaseService {
         'formshead.ReviewChkOther AS ReviewChkOther ',
         'formshead.ReviewChkOtherText AS ReviewChkOtherText ',
         'formshead.ReviewChk2OtherText AS ReviewChk2OtherText ',
+        'formshead.GetCaseDate AS GetCaseDate ',
 
         'city.AreaName AS AcceptHospsCity',
         'hosporgan.OrganName AS AcceptHospsName ',
