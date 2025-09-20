@@ -1,7 +1,8 @@
-import { Controller, Post, Body, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, HttpException, HttpStatus, Res } from '@nestjs/common';
 import { KidsCaseBaseService } from './kids-case-base.service';
 import { AccountService } from '../account/account.service';
 import { HospitalOrganService } from '../hospitalorgan/hospital-organ.service'
+import { Response } from 'express';
 
 @Controller('kids-case-base')
 export class KidsCaseBaseController {
@@ -92,6 +93,22 @@ export class KidsCaseBaseController {
   async getDocjobList(@Body() body: { birthDay: string }): Promise<any[]> {
     const { birthDay } = body;
     return await this.kidsCaseBaseService.getDocjobList(birthDay);
+  }
+
+  @Post('generateAgreementPdf')
+  async generateAgreementPdf(
+    @Body() formData: any,
+    @Res() res: Response, // 這裡用完整控制模式
+  ) {
+    const pdfBuffer = await this.kidsCaseBaseService.generateAgreementPdf(formData);
+
+    // 把檔名 URL encode
+    const fileName = encodeURIComponent('家長同意書.pdf');
+
+    res.setHeader('Content-Type', 'application/pdf');
+    // 注意 filename* 是 RFC5987，用於非 ASCII 檔名
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${fileName}`);
+    res.status(HttpStatus.OK).end(pdfBuffer);
   }
   //#endregion
 

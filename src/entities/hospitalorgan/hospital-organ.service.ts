@@ -203,6 +203,27 @@ export class HospitalOrganService {
     return result;
   }
 
+  async get_organname_by_organcode(searchParams: any) {
+    const query = this.hospitalOrganRepository
+      .createQueryBuilder('organ')
+      .select([
+        'organ.OrganName AS OrganName',
+        'organ.OrganCode AS OrganCode',
+        'organ.OrganSno AS OrganSno',
+        'organ.OrganRole AS OrganRole'
+      ]);
+
+    // 單位代碼
+    if (searchParams.OrganCode) {
+      query.andWhere('organ.OrganCode = :OrganCode', {
+        OrganCode: searchParams.OrganCode,
+      });
+    }
+
+    const result = await query.getRawMany();
+    return result;
+  }
+
   // 新增醫療機構資料
   async saveHospitalOrganData(
     data: any,
