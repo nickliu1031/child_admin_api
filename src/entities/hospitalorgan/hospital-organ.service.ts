@@ -165,9 +165,9 @@ export class HospitalOrganService {
     }
 
     // 單位電子信箱
-    if (searchParams.OrganEmail) {
-      query.andWhere('organ.OrganEmail = :OrganEmail', {
-        OrganEmail: searchParams.OrganEmail.trim(),
+    if (searchParams.OrganContactEmail) {
+      query.andWhere('organ.OrganContactEmail = :OrganContactEmail', {
+        OrganContactEmail: searchParams.OrganContactEmail.trim(),
       });
     }
 

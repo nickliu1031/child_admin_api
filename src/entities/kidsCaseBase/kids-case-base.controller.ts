@@ -100,15 +100,8 @@ export class KidsCaseBaseController {
     @Body() formData: any,
     @Res() res: Response, // 這裡用完整控制模式
   ) {
-    const pdfBuffer = await this.kidsCaseBaseService.generateAgreementPdf(formData);
-
-    // 把檔名 URL encode
-    const fileName = encodeURIComponent('家長同意書.pdf');
-
-    res.setHeader('Content-Type', 'application/pdf');
-    // 注意 filename* 是 RFC5987，用於非 ASCII 檔名
-    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${fileName}`);
-    res.status(HttpStatus.OK).end(pdfBuffer);
+    const fileName = await this.kidsCaseBaseService.generateAgreementPdf(formData);
+    res.status(HttpStatus.OK).send(fileName); // 直接傳檔名給前端
   }
   //#endregion
 

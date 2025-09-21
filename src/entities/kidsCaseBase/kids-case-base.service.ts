@@ -841,7 +841,7 @@ export class KidsCaseBaseService {
   async generateAgreementPdf(
     formData: AgreementFormData,
     options: GenerateAgreementOptions = {}
-  ): Promise<Buffer> {
+  ): Promise<string> {
 
     const {
       flatten = true,
@@ -1005,11 +1005,33 @@ export class KidsCaseBaseService {
 
     // 7) 輸出
     const outBytes = await pdfDoc.save();
-    return Buffer.from(outBytes);
+    const outBuffer = Buffer.from(outBytes);
+
+    // 8) 儲存檔案到指定路徑
+    const saveDir = path.join(__dirname, '../../../uploads/referralcard/File');
+    if (!fs.existsSync(saveDir)) fs.mkdirSync(saveDir, { recursive: true });
+    const fileName = `${Date.now()}.pdf`;
+    const filePath = path.join(saveDir, fileName);
+    fs.writeFileSync(filePath, outBuffer);
+
+    // 直接回傳檔名
+    return fileName;
   }
 
   mm2pt(mm: number): number {
     return (mm / 25.4) * 72;
+  }
+
+  saveSignatureFile(buffer: Buffer, originalName: string): string {
+    const ext = path.extname(originalName).toLowerCase();
+    const dir = path.join(__dirname, '../../../uploads/referralcard/File');
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
+    const fileName = `${Date.now()}${ext}`;
+    const filePath = path.join(dir, fileName);
+    fs.writeFileSync(filePath, buffer);
+
+    return fileName; // 之後你就可以把這個 fileName 存進資料庫
   }
 
   // async generateAgreementPdf(formData: Record<string, string>): Promise<Buffer> {
