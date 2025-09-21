@@ -21,12 +21,16 @@ import { QSLearningRecord } from '../credit/QS_LearningRecord.entity';
 import { QSLearningScore } from '../credit/QS_LearningScore.entity';
 import { LBWInfant } from '../LBWInfant/LBWInfant.entity';
 import { BirthNotification } from '../BirthNotification/BirthNotification.entity';
+import { T_CHMSSDATA } from '../T_CHMSSDATA/T_CHMSSDATA.entity'; //預防保健 第5次
+import { T_ReferralData } from '../T_ReferralData/T_ReferralData.entity'; //預防保健 1~4、6次
 import { KidsCaseBase } from '../kidsCaseBase/kids-case-base.entity'
 import { HospitalOrganModule } from '../hospitalorgan/hospital-organ.module';
 
+
+
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, PriorityList, Account, QSCourseELearning, QSCourseELearningSection, QSLearningRecord, QSLearningScore, LBWInfant, BirthNotification, KidsCaseBase]),
+    TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, PriorityList, Account, QSCourseELearning, QSCourseELearningSection, QSLearningRecord, QSLearningScore, LBWInfant, BirthNotification, KidsCaseBase, T_CHMSSDATA, T_ReferralData]),
     TypeOrmModule.forFeature([FormsHead, Child, MedicalInstitution], 'oldConnection'),
     VerificationModule,
     ScheduleModule.forRoot(), // 啟用排程模組
