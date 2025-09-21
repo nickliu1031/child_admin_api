@@ -76,7 +76,6 @@ interface GenerateAgreementOptions {
   debugLog?: boolean;  // 顯示欄位與填寫過程
 }
 
-
 @Injectable()
 export class KidsCaseBaseService {
   constructor(
@@ -613,7 +612,52 @@ export class KidsCaseBaseService {
 
     // 7.追蹤管理事項(預防保健於兩周後將逾期個案)
     if (searchParams.caseTracking === '7') {
-
+      query.andWhere(`
+        (
+          (
+            -- 第1次 0~2個月
+            DATEDIFF(month, formshead.BirthDay, GETDATE()) >= 0
+            AND DATEDIFF(month, formshead.BirthDay, GETDATE()) < 2
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 2, formshead.BirthDay)) <= 14
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 2, formshead.BirthDay)) > 0
+          )
+          OR (
+            -- 第2次 2~4個月
+            DATEDIFF(month, formshead.BirthDay, GETDATE()) >= 2
+            AND DATEDIFF(month, formshead.BirthDay, GETDATE()) < 4
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 4, formshead.BirthDay)) <= 14
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 4, formshead.BirthDay)) > 0
+          )
+          OR (
+            -- 第3次 4~10個月
+            DATEDIFF(month, formshead.BirthDay, GETDATE()) >= 4
+            AND DATEDIFF(month, formshead.BirthDay, GETDATE()) < 10
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 10, formshead.BirthDay)) <= 14
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 10, formshead.BirthDay)) > 0
+          )
+          OR (
+            -- 第4次 10個月~1.5歲
+            DATEDIFF(month, formshead.BirthDay, GETDATE()) >= 10
+            AND DATEDIFF(month, formshead.BirthDay, GETDATE()) < 18
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 18, formshead.BirthDay)) <= 14
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 18, formshead.BirthDay)) > 0
+          )
+          OR (
+            -- 第5次 1.5~2歲
+            DATEDIFF(month, formshead.BirthDay, GETDATE()) >= 18
+            AND DATEDIFF(month, formshead.BirthDay, GETDATE()) < 24
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 24, formshead.BirthDay)) <= 14
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 24, formshead.BirthDay)) > 0
+          )
+          OR (
+            -- 第6次 2~3歲
+            DATEDIFF(month, formshead.BirthDay, GETDATE()) >= 24
+            AND DATEDIFF(month, formshead.BirthDay, GETDATE()) < 36
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 36, formshead.BirthDay)) <= 14
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 36, formshead.BirthDay)) > 0
+          )
+        )
+      `);
     }
 
     // 8.追蹤管理事項(審查不通過)
@@ -1664,6 +1708,16 @@ export class KidsCaseBaseService {
     const mm = String(date.getMonth() + 1).padStart(2, '0');
     const dd = String(date.getDate()).padStart(2, '0');
     return `${yyyy}-${mm}-${dd}`;
+  }
+
+  // 計算今日與生日的年齡差
+  getAgeDiff(birth: Date, ref: Date) {
+    let y = ref.getFullYear() - birth.getFullYear();
+    let m = ref.getMonth() - birth.getMonth();
+    let d = ref.getDate() - birth.getDate();
+    if (d < 0) { m -= 1; d += new Date(ref.getFullYear(), ref.getMonth(), 0).getDate(); }
+    if (m < 0) { y -= 1; m += 12; }
+    return { y, m, d };
   }
   //#endregion
 }
