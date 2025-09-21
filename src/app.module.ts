@@ -81,7 +81,7 @@ import { Childs } from './entities/childs/childs.entity'
 import { ChildQuestion } from './entities/ChildQuestion/ChildQuestion.entity'
 import { HomeCare } from './entities/HomeCare/HomeCare.entity'
 import { QuestionMatch } from './entities/QuestionMatch/QuestionMatch.entity'
-import { Referral } from './entities/referral/Referral.entity'
+import { Referral } from './entities/referral/referral.entity'
 import { ChildCareRecords } from './entities/ChildCareRecords/ChildCareRecords.entity'
 import { PreventiveHealthCare } from './entities/PreventiveHealthCare/PreventiveHealthCare.entity'
 import { T_ReferralData } from './entities/T_ReferralData/T_ReferralData.entity'
@@ -95,6 +95,7 @@ import { QSLearningScore } from './entities/credit/QS_LearningScore.entity';
 import { Video } from './entities/videos/videos.entity';
 import { LBWInfant } from './entities/LBWInfant/LBWInfant.entity';
 import { BirthNotification } from './entities/BirthNotification/BirthNotification.entity';
+import { OldReferral } from './entities/old_db/entity/oldreferral.entity';
 
 @Module({
 })
@@ -123,7 +124,8 @@ export class AppModule {
           entities: [
             FormsHead,
             Child,
-            MedicalInstitution
+            MedicalInstitution,
+            OldReferral,
           ],
           options: {
             encrypt: config.secondary.encrypt || false, // 預設為 false，可根據需求從配置中設定

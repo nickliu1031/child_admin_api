@@ -39,6 +39,8 @@ import { LBWInfant } from '../LBWInfant/LBWInfant.entity';
 import { BirthNotification } from '../BirthNotification/BirthNotification.entity';
 import { Child } from '../old_db/entity/child.entity';
 import { Childs } from '../childs/childs.entity';
+import { Referral } from '../referral/referral.entity';
+import { OldReferral } from '../old_db/entity/oldreferral.entity';
 //#endregion
 
 @Injectable()
@@ -49,8 +51,10 @@ export class TaskService {
 
     @InjectRepository(FormsHead, 'oldConnection')
     private formsHeadRepository: Repository<FormsHead>,
-    @InjectRepository(Child , 'oldConnection')
-    private oldchildsRepository : Repository<Child>,
+    @InjectRepository(Child, 'oldConnection')
+    private oldchildsRepository: Repository<Child>,
+    @InjectRepository(OldReferral, 'oldConnection')
+    private oldreferralRepository: Repository<OldReferral>,
     @InjectRepository(ApplyJoinContact)
     private readonly applyJoinContactRepository: Repository<ApplyJoinContact>,
     @InjectRepository(PriorityList)
@@ -82,6 +86,8 @@ export class TaskService {
     private readonly hospitalOrganRepository: Repository<HospitalOrgan>,
     @InjectRepository(Childs)
     private readonly childsRepository: Repository<Childs>,
+    @InjectRepository(Referral)
+    private readonly referralRepsoitory: Repository<Referral>,
   ) { }
 
   //#region Main
@@ -1272,15 +1278,21 @@ export class TaskService {
     //找Childs的FormsHeadID
     const existRows = await this.childsRepository
       .createQueryBuilder('cd')
-      .select(['cd.PrincipalID'])
+      .select(['cd.ID'])
       .getMany();
-    const existedIDs = new Set(existRows.map(row => row.PrincipalID))
+    const existedIDs = new Set(existRows.map(row => row.ID))
+
+    const formsHeadRows = await this.formsHeadRepository
+      .createQueryBuilder('f')
+      .select(['f.ID'])
+      .getMany();
+    const formsHeadIDs = new Set(formsHeadRows.map(row => row.ID));
 
     while (true) {
       let qb = this.oldchildsRepository
         .createQueryBuilder('c')
         .leftJoin('Users', 'm_users', 'c.ModifyUserID = m_users.ID')
-        .leftJoin('FormsHead' , 'f' ,'c.PrincipalID = f.ID')
+        .leftJoin('FormsHead', 'f', 'c.PrincipalID = f.ID')
         .select([
           'c.ID as ID',
           'c.PrincipalID as PrincipalID',
@@ -1321,7 +1333,13 @@ export class TaskService {
       if (result.length === 0) break;
 
       for (const item of result) {
-        if (existedIDs.has(item.PrincipalID)) {
+        //檢查是否有重複c.ID
+        if (existedIDs.has(item.ID)) {
+          lastId = item.ID;
+          continue;
+        }
+        //檢查FormsHead裡面是否有這筆個案資料
+        if (!formsHeadIDs.has(item.PrincipalID)) {
           lastId = item.ID;
           continue;
         }
@@ -1332,19 +1350,94 @@ export class TaskService {
 
         const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
 
+        await this.childsRepository.save({
+          ...processedCase,
+          ID: item.ID,
+          PrincipalID: item.PrincipalID,
+          ModifyUserID: modifyUserId,
+        })
+        existedIDs.add(item.PrincipalID);
+        lastId = item.ID;
+      }
+    }
+    console.log('ChildsTransformOneByOne 全部轉換完成！');
+  }
 
+  async ReferralTransforOneByOne() {
+    const batchSize = 1000;
+    let lastId: string | null = null;
+
+    //找Childs的FormsHeadID
+
+    const existRows = await this.referralRepsoitory
+      .createQueryBuilder('r')
+      .select(['r.ID'])
+      .getMany();
+    const existIDs = new Set(existRows.map(row => row.ID));
+
+    while (true) {
+      let qb = this.oldreferralRepository
+        .createQueryBuilder('r')
+        .leftJoin('FormsHead', 'f', 'r.PrincipalID = f.ID')
+        .select([
+          'r.ID as ID',
+          'r.PrincipalID as PrincipalID',
+          'r.ToothMI as ToothMI',
+          'r.ToothExcuteDate as ToothExcuteDate',
+          'r.CheckJaundice1 as CheckJaundice1',
+          'r.CheckJaundice1Txt as CheckJaundice1Txt',
+          'r.Jaundice1ExcuteDate as Jaundice1ExcuteDate',
+          'r.CheckJaundice2 as CheckJaundice2',
+          'r.Jaundice2ExcuteDate as Jaundice2ExcuteDate',
+          'r.CheckJaundice3 as CheckJaundice3',
+          'r.CheckJaundice3Txt as CheckJaundice3Txt',
+          'r.Jaundice3ExcuteDate as Jaundice3ExcuteDate',
+          'r.SDExcuteDate as SDExcuteDate',
+          'r.HighRisk as HighRisk',
+          'r.Negligence as Negligence',
+          'r.ReportNum as ReportNum',
+          'r.SuspectedExcuteDate as SuspectedExcuteDate',
+          'r.CreateDate as CreateDate',
+          'r.CheckJaundice2Txt as CheckJaundice2Txt',
+          'r.CheckJaundice4 as CheckJaundice4',
+          'r.Jaundice4ExcuteDate as Jaundice4ExcuteDate',
+          'r.JaundiceExcuteDate as JaundiceExcuteDate',
+          'r.DBil as DBil',
+          'r.DTBil as DTBil',
+          'r.SelfDetection as SelfDetection',
+          'r.ToothMemo as ToothMemo',
+          'r.JaundiceMemo as JaundiceMemo',
+          'r.SDMemo as SDMemo',
+          'r.SuspectedMemo as SuspectedMemo',
+        ])
+        .orderBy('r.ID', 'DESC')
+        .take(batchSize);
+      if (lastId) {
+        qb = qb.where('r.ID > :lastId', { lastId });
+      }
+
+      const result = await qb.getRawMany();
+      if (result.length === 0) break;
+
+      for (const item of result) {
+        if (existIDs.has(item.PrincipalID)) {
+          lastId = item.ID;
+          continue;
+        }
+
+        const processedCase = {
+          ...item
+        };
 
         await this.childsRepository.save({
           ...processedCase,
           PrincipalID: item.PrincipalID,
-          ModifyUserID: modifyUserId,
         })
-
-        existedIDs.add(item.PrincipalID);
-        lastId = item.PrincipalID;
+        existIDs.add(item.PrincipalID);
+        lastId = item.ID;
       }
     }
-    console.log('ChildsTransformOneByOne 全部轉換完成！');
+    console.log('ReferralTransforOneByOne 全部轉換完成！');
   }
   // async FormsHeadTransformOneByOne() {
   //   const batchSize = 1000;
