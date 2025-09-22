@@ -37,7 +37,6 @@ export class SchedulerService implements OnModuleInit {
         console.error('查詢失敗', error);
       }
     }
-
     //#region 建立排程
     const elearning = this.commonService.get('elearning');
     console.log(elearning.syncTime)

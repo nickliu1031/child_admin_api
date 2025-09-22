@@ -1217,7 +1217,7 @@ export class TaskService {
           'c_users.Account AS CreateCode'
         ])
         .orderBy('fh.ID', 'DESC')
-        .take(batchSize);
+        .limit(batchSize);
 
       if (lastId) {
         qb = qb.where('fh.ID > :lastId', { lastId });
@@ -1333,7 +1333,7 @@ export class TaskService {
           'm_users.Account as ModifyCode'
         ])
         .orderBy('c.ID', 'DESC')
-        .take(batchSize);
+        .limit(batchSize);
       if (lastId) {
         qb = qb.where('c.ID > :lastId', { lastId });
       }
@@ -1420,7 +1420,7 @@ export class TaskService {
           'r.SuspectedMemo as SuspectedMemo',
         ])
         .orderBy('r.ID', 'DESC')
-        .take(batchSize);
+        .limit(batchSize);
       if (lastId) {
         qb = qb.where('r.ID > :lastId', { lastId });
       }
@@ -1438,7 +1438,7 @@ export class TaskService {
           ...item
         };
 
-        await this.childsRepository.save({
+        await this.referralRepsoitory.save({
           ...processedCase,
           PrincipalID: item.PrincipalID,
         })
