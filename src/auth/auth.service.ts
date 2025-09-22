@@ -1,10 +1,16 @@
 import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 import { AccountService } from '../entities/account/account.service';
+import { Repository } from 'typeorm';
+import { HospitalOrgan } from '../entities/hospitalorgan/hospital-organ.entity'
 
 @Injectable()
 export class AuthService {
   constructor(
     private accountService: AccountService,
+    
+    @InjectRepository(HospitalOrgan)
+    private readonly hospitalOrganRepository: Repository<HospitalOrgan>,
   ) { }
 
   async validateUser(username: string): Promise<any> {
@@ -17,6 +23,10 @@ export class AuthService {
   }
 
   async login(user: any) {
+    const Organ = await this.hospitalOrganRepository.findOne({
+      where: { OrganCode: user.priorityHospcode },
+    });
+
     return {
       account_id: user.account_id,
       useraccount: user.useraccount,
@@ -28,7 +38,8 @@ export class AuthService {
       userHospsName: user.TransferHospsName,
       userCitycode: user.priorityCitycode,
       userAreacode: user.priorityAreacode,
-      ProcessUnit: user.ProcessUnit
+      ProcessUnit: user.ProcessUnit,
+      OrganTel: Organ.OrganTel
     };
   }
 }

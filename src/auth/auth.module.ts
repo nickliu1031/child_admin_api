@@ -6,6 +6,8 @@ import { PasswordHistoryModule } from '../entities/passwordHistory/passwordHisto
 import { PassportModule } from '@nestjs/passport';
 import { ConfigModule } from '@nestjs/config';
 import { CaptchaModule  } from '../entities/captcha/captcha.module';
+import { HospitalOrgan } from '../entities/hospitalorgan/hospital-organ.entity';
+import { TypeOrmModule } from '@nestjs/typeorm';
 
 @Module({
   imports: [
@@ -13,7 +15,8 @@ import { CaptchaModule  } from '../entities/captcha/captcha.module';
     PassportModule,
     ConfigModule,
     PasswordHistoryModule,
-    CaptchaModule
+    CaptchaModule,
+    TypeOrmModule.forFeature([HospitalOrgan])
   ],
   providers: [AuthService],
   controllers: [AuthController],

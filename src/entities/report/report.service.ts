@@ -1,7 +1,6 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
-import { join } from 'path';
 import * as path from 'path';
 import * as ExcelJS from 'exceljs';
 
@@ -9,7 +8,7 @@ import { CommonService } from '../../common/common.service';
 
 let pgSource: any;
 
-const list = [
+const list: any = [
   {
     name: '幼兒個案清單',
     value: 'R01',
@@ -26,7 +25,14 @@ const list = [
     pages: [
       {
         name: '行政區已布建情形',
-        startRow: 6
+        startRow: 6,
+        sp: {
+          name: 'R02_Resource_Deployment_By_District',
+          params: [
+            { name: '@StartDate', from: 'sdate' },
+            { name: '@EndDate', from: 'edate' }
+          ]
+        }
       }
     ]
   },
@@ -46,7 +52,14 @@ const list = [
     pages: [
       {
         name: '工作表1',
-        startRow: 5
+        startRow: 5,
+        sp: {
+          name: 'R04_NewBornChilds_Trans_Count',
+            params: [
+              { name: '@StartDate', from: 'sdate' },
+              { name: '@EndDate', from: 'edate' }
+            ]
+        }
       }
     ]
   },
@@ -56,7 +69,14 @@ const list = [
     pages: [
       {
         name: '工作表1',
-        startRow: 6
+        startRow: 6,
+        sp: {
+          name: 'R05_ApplyJoinContact_UsingCount',
+          params: [
+            { name: '@StartDate', from: 'sdate' },
+            { name: '@EndDate', from: 'edate' }
+          ]
+        }
       }
     ]
   },
@@ -227,12 +247,28 @@ async function report_data(data_import: any) {
     obj: []
   };
 
+  const reportDef = list.find(r => r.value === type);
+  if (!reportDef) {
+    return res; // 找不到對應定義就回空
+  }
+
   const sql_condition = createCondition(type, data_import);
+  const data_res: any[] = [];
 
-  //   const res = await pgSource.query(`
-  // `);
-  res.obj = [];
+  // 逐頁執行 (若該頁未設定 sp，填空陣列以保持索引對應)
+  for (const page of reportDef.pages) {
+    if (page.sp) {
+      const paramValues = page.sp.params.map(p => sql_condition[p.from]);
+      const paramPlaceholders = page.sp.params.map((p, idx) => `${p.name} = @${idx}`).join(', ');
+      const sql = `EXEC ${page.sp.name} ${paramPlaceholders}`;
+      const rows = await pgSource.query(sql, paramValues);
+      data_res.push(rows);
+    } else {
+      data_res.push([]);
+    }
+  }
 
+  res.obj = data_res;
   return res;
 }
 
@@ -252,7 +288,6 @@ async function processExcel(import_data: any) {
   const tempName = report_obj.name;
   // 1) 取得範本路徑
 
-  // const templatePath = join(__dirname, '..', './xlsx_template/' + tempName + '.xlsx')
   const templatePath = path.resolve(process.cwd(), './xlsx_template/' + tempName + '.xlsx');
   console.log('templatePath: ' + templatePath)
   // 2) 以 readFile 讀入既有 xlsx 範本

@@ -35,8 +35,10 @@ const elearning_key = 'zLo4uq5OdDpBj3Ct86dhymMi';
 //#endregion
 
 //#region sftp 資料抓取
-import { LBWInfant } from '../LBWInfant/LBWInfant.entity';
-import { BirthNotification } from '../BirthNotification/BirthNotification.entity';
+import { LBWInfant } from '../LBWInfant/LBWInfant.entity'; //低體重
+import { BirthNotification } from '../BirthNotification/BirthNotification.entity'; // 出生通報
+import { T_CHMSSDATA } from '../T_CHMSSDATA/T_CHMSSDATA.entity'; //預防保健 第5次
+import { T_ReferralData } from '../T_ReferralData/T_ReferralData.entity'; //預防保健 1~4、6次
 import { Child } from '../old_db/entity/child.entity';
 import { Childs } from '../childs/childs.entity';
 import { Referral } from '../referral/referral.entity';
@@ -76,9 +78,12 @@ export class TaskService {
 
     @InjectRepository(LBWInfant)
     private LBWInfantRepository: Repository<LBWInfant>,
-
     @InjectRepository(BirthNotification)
     private BirthNotificationRepository: Repository<BirthNotification>,
+    @InjectRepository(T_CHMSSDATA)
+    private T_CHMSSDATARepository: Repository<T_CHMSSDATA>,
+    @InjectRepository(T_ReferralData)
+    private T_ReferralDataRepository: Repository<T_ReferralData>,
 
     @InjectRepository(KidsCaseBase)
     private readonly kidsCaseBaseRepository: Repository<KidsCaseBase>,
@@ -88,7 +93,11 @@ export class TaskService {
     private readonly childsRepository: Repository<Childs>,
     @InjectRepository(Referral)
     private readonly referralRepsoitory: Repository<Referral>,
-  ) { }
+  ) {
+    setTimeout(() => {
+      this.fetchPreventiveCare()
+    }, 5000);
+  }
 
   //#region Main
 
@@ -2066,7 +2075,7 @@ export class TaskService {
 
   //#endregion
 
-  //#region sftp fetch files
+  //#region sftp fetch files 0 22 * * *
   // 低出生體重兒
   async fetchLBWInfant(): Promise<void> {
     const sftp_obj = this.commonService.get('sftp');
@@ -2087,6 +2096,7 @@ export class TaskService {
     const today = new Date();
     const folderName = `${today.getFullYear()}${(today.getMonth() + 1).toString().padStart(2, '0')}${today.getDate().toString().padStart(2, '0')}`;
     const localDir = `./${LBWInfant_obj.localDir}/${folderName}`;
+    const fileNamePrefix = '幼兒專責醫師制度計畫'; // 只處理這個前綴的檔案
 
     try {
       // 確保本機目錄存在
@@ -2113,7 +2123,9 @@ export class TaskService {
       for (const file of fileList) {
         // file.modifyTime 單位為毫秒
         console.log(file.name + ' > modifyTime:' + file.modifyTime)
-        if (file.modifyTime >= startTimestamp && file.modifyTime < endTimestamp) {
+        if (
+          file.name.startsWith(fileNamePrefix) && //只抓符合檔案名稱開頭的檔案
+          file.modifyTime >= startTimestamp && file.modifyTime < endTimestamp) {
           const remotePath = `${remoteDir}/${file.name}`;
           const localPath = `${localDir}/${file.name}`;
           await sftp.fastGet(remotePath, localPath);
@@ -2277,6 +2289,125 @@ export class TaskService {
           });
         }
 
+        console.log(file + ': 寫入DB成功');
+      }
+
+    } catch (err) {
+      console.error('SFTP 抓檔與更新失敗:', err);
+    } finally {
+      sftp.end();
+    }
+  }
+  // 預防保健
+  async fetchPreventiveCare(): Promise<void> {
+    debugger
+    const sftp_obj = this.commonService.get('sftp');
+    const PreventiveCare_obj = sftp_obj['PreventiveCare'];
+
+    const start = PreventiveCare_obj.start;
+    if (!start) return;
+
+    const sftp = new SftpClient();
+    const config = {
+      host: PreventiveCare_obj.host,
+      port: PreventiveCare_obj.port,
+      username: PreventiveCare_obj.username,
+      password: PreventiveCare_obj.password,
+    };
+    const remoteDir = `/${PreventiveCare_obj.remoteDir}`;
+
+    const today = new Date();
+    const folderName = `${today.getFullYear()}${(today.getMonth() + 1).toString().padStart(2, '0')}${today.getDate().toString().padStart(2, '0')}`;
+    const localDir = `./${PreventiveCare_obj.localDir}/${folderName}`;
+    const fileNamePrefix = '兒童預防保健'; // 只處理這個前綴的檔案
+
+    try {
+      // 確保本機目錄存在
+      if (!fs.existsSync(localDir)) {
+        fs.mkdirSync(localDir, { recursive: true });
+      }
+
+      await sftp.connect(config);
+
+      // 取得遠端目錄檔案清單
+      const fileList = await sftp.list(remoteDir);
+
+      // 取得今天的起訖時間
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const startTimestamp = today.getTime(); // 秒
+      const endTimestamp = startTimestamp + 86400000;   // 毫秒
+
+      console.log('fetchPreventiveCare startTimestamp:' + startTimestamp)
+      console.log('fetchPreventiveCare endTimestamp:' + endTimestamp)
+
+      // const downloadedFiles: string[] = ['兒童預防保健1次_20250815010032.xlsx', '兒童預防保健2次_20250815010034.xlsx', '兒童預防保健3次_20250815010037.xlsx', '兒童預防保健4次_20250815010039.xlsx', '兒童預防保健5次_20250815010022.xlsx', '兒童預防保健6次_20250815010041.xlsx'];
+      const downloadedFiles: string[] = [];
+      for (const file of fileList) {
+        // file.modifyTime 單位為毫秒
+        console.log(file.name + ' > modifyTime:' + file.modifyTime)
+
+        if (
+          file.name.startsWith(fileNamePrefix) && //只抓檔案名稱開頭是 兒童預防保健
+          file.modifyTime >= startTimestamp && file.modifyTime < endTimestamp) { // 只抓當天的資料
+          const remotePath = `${remoteDir}/${file.name}`;
+          const localPath = `${localDir}/${file.name}`;
+          await sftp.fastGet(remotePath, localPath);
+          downloadedFiles.push(file.name);
+          console.log(`已下載: ${file.name}`);
+        }
+      }
+
+      // 讀取檔案並且寫入到DB
+      // 嘗試解析值
+      const normalizeValue = (val: any) => {
+        if (val === '') return null;
+        if (val instanceof Date) return val;
+
+        if (typeof val === 'string') {
+          // 嘗試轉日期
+          if (val.includes('/')) {
+            const d = new Date(val);
+            if (!isNaN(d.getTime())) return d;
+          }
+        }
+        return val;
+      };
+
+      for (const file of downloadedFiles.filter(f => f.endsWith('.xlsx'))) {
+        const filePath = path.join(localDir, file);
+        const workbook = XLSX.readFile(filePath);
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+        const isFifth = file.includes('5次'); // 判斷是否為「第5次」
+        if (file.includes('7次')) continue; // 判斷是否為「第7次」是的話 直接跳過
+
+        const targetRepo: any = isFifth ? this.T_CHMSSDATARepository : this.T_ReferralDataRepository;
+
+        for (const row of rows) {
+          const entityObj: Record<string, any> = {};
+          for (const [k, v] of Object.entries(row)) {
+            entityObj[k] = normalizeValue(v);
+          }
+
+          // 如果是要寫入 T_ReferralDataRepository ID FuncDate Birthday PersonalID Name 不能是null, 如果是null直接跳過
+          if (!isFifth) {
+            const requiredFields = ['ID', 'FuncDate', 'Birthday', 'PersonalID', 'Name'];
+            const invalid = requiredFields.some(f => {
+              const val = entityObj[f];
+              if (val === null || val === undefined || val === '') return true;
+              return false;
+            });
+            if (invalid) {
+              console.log('略過一筆資料(必要欄位缺失) 檔案:' + entityObj.ID);
+              continue;
+            }
+          }
+
+          await targetRepo.save(entityObj);
+        }
         console.log(file + ': 寫入DB成功');
       }
 

@@ -1,7 +1,8 @@
-import { Controller, Post, Body, HttpException, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, HttpException, HttpStatus, Res } from '@nestjs/common';
 import { KidsCaseBaseService } from './kids-case-base.service';
 import { AccountService } from '../account/account.service';
 import { HospitalOrganService } from '../hospitalorgan/hospital-organ.service'
+import { Response } from 'express';
 
 @Controller('kids-case-base')
 export class KidsCaseBaseController {
@@ -92,6 +93,15 @@ export class KidsCaseBaseController {
   async getDocjobList(@Body() body: { birthDay: string }): Promise<any[]> {
     const { birthDay } = body;
     return await this.kidsCaseBaseService.getDocjobList(birthDay);
+  }
+
+  @Post('generateAgreementPdf')
+  async generateAgreementPdf(
+    @Body() formData: any,
+    @Res() res: Response, // 這裡用完整控制模式
+  ) {
+    const fileName = await this.kidsCaseBaseService.generateAgreementPdf(formData);
+    res.status(HttpStatus.OK).send(fileName); // 直接傳檔名給前端
   }
   //#endregion
 

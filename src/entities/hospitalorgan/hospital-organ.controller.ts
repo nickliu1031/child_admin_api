@@ -38,6 +38,11 @@ export class HospitalOrganController {
     return this.hospitalOrganService.get_organcode_by_organname(searchParams);
   }
 
+  @Post('get_organname_by_organcode')
+  async get_organname_by_organcode(@Body() searchParams: any) {
+    return this.hospitalOrganService.get_organname_by_organcode(searchParams);
+  }
+
   @Post('host_doc')
   async get_host_doc(
     @Body('hosp_code') hosp_code: string,

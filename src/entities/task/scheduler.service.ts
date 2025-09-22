@@ -108,6 +108,7 @@ export class SchedulerService implements OnModuleInit {
   async FetchSftpFiles() {
     await this.TaskService.fetchLBWInfant();
     await this.TaskService.fetchBirthNotification();
+    await this.TaskService.fetchPreventiveCare();
   }
 
   // async onModuleInit() {

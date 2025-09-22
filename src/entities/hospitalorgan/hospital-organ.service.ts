@@ -165,9 +165,9 @@ export class HospitalOrganService {
     }
 
     // 單位電子信箱
-    if (searchParams.OrganEmail) {
-      query.andWhere('organ.OrganEmail = :OrganEmail', {
-        OrganEmail: searchParams.OrganEmail.trim(),
+    if (searchParams.OrganContactEmail) {
+      query.andWhere('organ.OrganContactEmail = :OrganContactEmail', {
+        OrganContactEmail: searchParams.OrganContactEmail.trim(),
       });
     }
 
@@ -196,6 +196,27 @@ export class HospitalOrganService {
     if (searchParams.OrganName) {
       query.andWhere('organ.OrganName = :OrganName', {
         OrganName: searchParams.OrganName,
+      });
+    }
+
+    const result = await query.getRawMany();
+    return result;
+  }
+
+  async get_organname_by_organcode(searchParams: any) {
+    const query = this.hospitalOrganRepository
+      .createQueryBuilder('organ')
+      .select([
+        'organ.OrganName AS OrganName',
+        'organ.OrganCode AS OrganCode',
+        'organ.OrganSno AS OrganSno',
+        'organ.OrganRole AS OrganRole'
+      ]);
+
+    // 單位代碼
+    if (searchParams.OrganCode) {
+      query.andWhere('organ.OrganCode = :OrganCode', {
+        OrganCode: searchParams.OrganCode,
       });
     }
 

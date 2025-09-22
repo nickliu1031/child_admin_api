@@ -11,7 +11,7 @@ export class AuthController {
     private authService: AuthService,
     private readonly accountService: AccountService,
     private readonly passwordHistoryService: PasswordHistoryService,
-    private readonly captchaService: CaptchaService
+    private readonly captchaService: CaptchaService,
   ) { }
 
   @Post('login')
@@ -101,7 +101,7 @@ export class AuthController {
       ip,
       sessionId,
       loginTime,
-    };
+    };    
 
     await this.accountService.updateLoginLogs(loginLogInfo);
     await this.accountService.updateAccountStatus(username, 'Y', null);

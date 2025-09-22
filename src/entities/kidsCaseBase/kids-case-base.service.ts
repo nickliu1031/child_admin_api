@@ -16,10 +16,65 @@ import { PreventiveHealthCare } from '../PreventiveHealthCare/PreventiveHealthCa
 import { T_ReferralData } from '../T_ReferralData/T_ReferralData.entity';
 import { T_CHMSSDATA } from '../T_CHMSSDATA/T_CHMSSDATA.entity'
 import { ApplyJoinContactService } from '../applyjoincontact/apply-join-contact.service'
-import { extname } from 'path';
 import * as dayjs from 'dayjs';
 
+// import { PDFDocument } from 'pdf-lib';
+// import fontkit from '@pdf-lib/fontkit';
+import * as fontkit from '@pdf-lib/fontkit';
+import * as fs from 'fs';
+import * as path from 'path';
+import {
+  PDFDocument,
+  PDFTextField,
+  // PDFRadioGroup,
+  // PDFCheckBox,
+  // PDFButton
+} from 'pdf-lib';
 
+interface AgreementFormData {
+  // 文字欄位（若缺值後端直接填空字串）
+  Doctor?: string;
+  OrganName?: string;
+  OrganTel?: string;
+  KidsName?: string;
+  ChildIdno?: string;
+  ChildSex?: string;
+  Year?: string | number;
+  Month?: string | number;
+  Day?: string | number;
+  ContactName?: string;
+  ContactIdno?: string;
+  ContactTel?: string;
+  FatherName?: string;
+  FatherIdno?: string;
+  MotherName?: string;
+  MotherIdno?: string;
+  Address?: string;
+  FDirections?: string;
+  MDirections?: string;
+  RelationOther1?: string;
+  RelationOther2?: string;
+  getCaseDate?: string;
+
+  // Radio
+  parity?: string;       // export value 例如 '1' | '2'
+  parity_num?: string;   // '1' | '2' | '3'
+  Relation?: string;     // 視 PDF 設定，假設 '1'~'6'
+
+  // Checkbox（'1' 勾選）
+  isFDataSource1?: string;
+  isFDataSource2?: string;
+  isMDataSource1?: string;
+  isMDataSource2?: string;
+
+  // 允許額外鍵
+  [k: string]: any;
+}
+
+interface GenerateAgreementOptions {
+  flatten?: boolean;   // 預設 true
+  debugLog?: boolean;  // 顯示欄位與填寫過程
+}
 
 @Injectable()
 export class KidsCaseBaseService {
@@ -146,7 +201,8 @@ export class KidsCaseBaseService {
 
       // 判斷是否有 ReferralFile，並根據副檔名存入 Module_File 或 Module_Image
       if (data.RefFileName) {
-        const fileExtension = extname(data.RefFileName).toLowerCase();
+        // const fileExtension = extname(data.RefFileName).toLowerCase();
+        const fileExtension = path.extname(data.RefFileName).toLowerCase();
 
         if (['.png', '.jpg', '.jpeg', '.gif', '.bmp'].includes(fileExtension)) {
           // 圖片檔案存入 Module_Image
@@ -176,7 +232,7 @@ export class KidsCaseBaseService {
       }
 
       if (data.SigFileName) {
-        const fileExtension = extname(data.SigFileName).toLowerCase();
+        const fileExtension = path.extname(data.SigFileName).toLowerCase();
 
         if (['.png'].includes(fileExtension)) {
           // 圖片檔案存入 Module_Image
@@ -313,6 +369,7 @@ export class KidsCaseBaseService {
         'formshead.ReviewChkOther AS ReviewChkOther ',
         'formshead.ReviewChkOtherText AS ReviewChkOtherText ',
         'formshead.ReviewChk2OtherText AS ReviewChk2OtherText ',
+        'formshead.GetCaseDate AS GetCaseDate ',
 
         'city.AreaName AS AcceptHospsCity',
         'hosporgan.OrganName AS AcceptHospsName ',
@@ -326,6 +383,7 @@ export class KidsCaseBaseService {
         'review.CODE_DTL_DESC AS reviewStatusDesc'
       ])
       .andWhere('formshead.IsDel = 0') //排除已刪除資料
+      .orderBy('GetCaseDate', 'DESC');
 
     const today = new Date().toISOString().slice(0, 10);
 
@@ -500,6 +558,105 @@ export class KidsCaseBaseService {
     if (searchParams.caseTracking_b === '3') {
       query.andWhere(`
         DATEADD(YEAR, 3, formshead.BirthDay) > child.CaseEndDate AND child.CaseEndReason = '2'
+      `);
+    }
+
+    // 3.追蹤管理事項(收案滿3個月尚未新增紀錄(個案管理紀錄))
+    if (searchParams.caseTracking === '3') {
+      query.andWhere(`
+        formshead.GetCaseDate <= DATEADD(MONTH, -3, GETDATE())  -- 收案日超過三個月
+        AND NOT EXISTS (
+          SELECT 1 FROM ChildCareRecords ccr
+          WHERE ccr.FormsHeadID = formshead.ID
+          AND ccr.IsDel = 0
+        )
+      `);
+    }
+
+    // 4.追蹤管理事項(距離上次紀錄已超過3個月(個案管理紀錄))
+    if (searchParams.caseTracking === '4') {
+      query.andWhere(`
+        (
+          SELECT MAX(ccr.ManagementDate)
+          FROM ChildCareRecords ccr
+          WHERE ccr.FormsHeadID = formshead.ID
+          AND ccr.IsDel = 0
+        ) <= DATEADD(MONTH, -3, GETDATE())
+      `);
+    }
+
+    // 5.追蹤管理事項(年齡已滿6個月尚未轉介(牙齒塗氟))
+    if (searchParams.caseTracking === '5') {
+      query.andWhere(`
+        formshead.BirthDay <= DATEADD(MONTH, -6, GETDATE())
+        AND NOT EXISTS (
+          SELECT 1 FROM Referral r
+          WHERE r.PrincipalID = formshead.ID 
+          AND r.ToothExcuteDate IS NOT NULL 
+          AND r.IsDel = 0
+        )
+      `);
+    }
+
+    // 6.追蹤管理事項(距離上次轉介已滿6個月(牙齒塗氟))
+    if (searchParams.caseTracking === '6') {
+      query.andWhere(`
+        (
+          SELECT MAX(r.ToothExcuteDate)
+          FROM Referral r
+          WHERE r.PrincipalID = formshead.ID 
+          AND r.IsDel = 0
+        ) <= DATEADD(MONTH, -6, GETDATE())
+      `);
+    }
+
+    // 7.追蹤管理事項(預防保健於兩周後將逾期個案)
+    if (searchParams.caseTracking === '7') {
+      query.andWhere(`
+        (
+          (
+            -- 第1次 0~2個月
+            DATEDIFF(month, formshead.BirthDay, GETDATE()) >= 0
+            AND DATEDIFF(month, formshead.BirthDay, GETDATE()) < 2
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 2, formshead.BirthDay)) <= 14
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 2, formshead.BirthDay)) > 0
+          )
+          OR (
+            -- 第2次 2~4個月
+            DATEDIFF(month, formshead.BirthDay, GETDATE()) >= 2
+            AND DATEDIFF(month, formshead.BirthDay, GETDATE()) < 4
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 4, formshead.BirthDay)) <= 14
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 4, formshead.BirthDay)) > 0
+          )
+          OR (
+            -- 第3次 4~10個月
+            DATEDIFF(month, formshead.BirthDay, GETDATE()) >= 4
+            AND DATEDIFF(month, formshead.BirthDay, GETDATE()) < 10
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 10, formshead.BirthDay)) <= 14
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 10, formshead.BirthDay)) > 0
+          )
+          OR (
+            -- 第4次 10個月~1.5歲
+            DATEDIFF(month, formshead.BirthDay, GETDATE()) >= 10
+            AND DATEDIFF(month, formshead.BirthDay, GETDATE()) < 18
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 18, formshead.BirthDay)) <= 14
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 18, formshead.BirthDay)) > 0
+          )
+          OR (
+            -- 第5次 1.5~2歲
+            DATEDIFF(month, formshead.BirthDay, GETDATE()) >= 18
+            AND DATEDIFF(month, formshead.BirthDay, GETDATE()) < 24
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 24, formshead.BirthDay)) <= 14
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 24, formshead.BirthDay)) > 0
+          )
+          OR (
+            -- 第6次 2~3歲
+            DATEDIFF(month, formshead.BirthDay, GETDATE()) >= 24
+            AND DATEDIFF(month, formshead.BirthDay, GETDATE()) < 36
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 36, formshead.BirthDay)) <= 14
+            AND DATEDIFF(day, GETDATE(), DATEADD(month, 36, formshead.BirthDay)) > 0
+          )
+        )
       `);
     }
 
@@ -724,6 +881,306 @@ export class KidsCaseBaseService {
         range: rule.AgeRange
       }));
   }
+
+  async generateAgreementPdf(
+    formData: AgreementFormData,
+    options: GenerateAgreementOptions = {}
+  ): Promise<string> {
+
+    const {
+      flatten = true,
+      debugLog = false,
+    } = options;
+
+    // 模板與字型路徑
+    const pdfPath = path.join(__dirname, '../../../pdf_template/家長同意書_112_v1.pdf');
+    const fontPath = path.join(__dirname, '../../../pdf_template/kaiu.ttf');
+
+    // 讀取
+    const pdfBytes = fs.readFileSync(pdfPath);
+    const pdfDoc = await PDFDocument.load(pdfBytes);
+
+    // 字型
+    pdfDoc.registerFontkit(fontkit);
+    const fontBytes = fs.readFileSync(fontPath);
+    const customFont = await pdfDoc.embedFont(fontBytes);
+
+    const form = pdfDoc.getForm();
+
+    // 所有欄位（除錯用）
+    if (debugLog) {
+      const all = form.getFields();
+      console.log('欄位總數 =', all.length);
+      for (const f of all) {
+        console.log(`${f.getName()} -> ${f.constructor.name}`);
+      }
+    }
+
+    // 已知文字欄位（從你列出來的）
+    const textFieldNames = [
+      'Doctor', 'OrganName', 'OrganTel',
+      'KidsName', 'ChildIdno', 'ChildSex',
+      'Year', 'Month', 'Day',
+      'ContactName', 'ContactIdno', 'ContactTel',
+      'FatherName', 'FatherIdno',
+      'MotherName', 'MotherIdno',
+      'Address', 'FDirections', 'MDirections',
+      'RelationOther1', 'RelationOther2',
+      'getCaseDate'
+    ];
+
+    // 1) 填文字欄位
+    for (const name of textFieldNames) {
+      const value = formData[name as keyof AgreementFormData];
+      try {
+        const field = form.getField(name);
+        if (field instanceof PDFTextField) {
+          field.setText(
+            value === undefined || value === null ? '' : String(value)
+          );
+          // 單獨更新外觀可省略，統一最後一次 update
+        } else {
+          if (debugLog) {
+            console.warn(`[Text] 欄位 ${name} 型別不是 TextField：${field.constructor.name}`);
+          }
+        }
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      } catch (e: any) {
+        if (debugLog) {
+          console.warn(`[Text] 找不到欄位 ${name}（忽略）`);
+        }
+      }
+    }
+
+    // 2) Radio Group
+    const radioMap: Record<string, string | undefined> = {
+      parity: formData.parity,
+      parity_num: formData.parity_num,
+      Relation: formData.Relation
+    };
+
+    for (const [radioName, selected] of Object.entries(radioMap)) {
+      if (!selected) continue;
+      try {
+        const rg = form.getRadioGroup(radioName);
+        rg.select(String(selected));
+        if (debugLog) console.log(`[Radio] ${radioName} -> ${selected}`);
+      } catch (e: any) {
+        if (debugLog) console.warn(`[Radio] 取得失敗 ${radioName}: ${e.message}`);
+      }
+    }
+
+    // 3) CheckBox（值為 '1' 勾選）
+    const checkboxNames = [
+      'isFDataSource1', 'isFDataSource2',
+      'isMDataSource1', 'isMDataSource2'
+    ];
+
+    for (const cbName of checkboxNames) {
+      const val = formData[cbName];
+      if (val === undefined) continue;
+      try {
+        const cb = form.getCheckBox(cbName);
+        if (val === '1') {
+          cb.check();
+        } else {
+          cb.uncheck();
+        }
+        if (debugLog) console.log(`[CheckBox] ${cbName} -> ${val === '1' ? 'checked' : 'unchecked'}`);
+      } catch (e: any) {
+        if (debugLog) console.warn(`[CheckBox] 取得失敗 ${cbName}: ${e.message}`);
+      }
+    }
+
+    // 4) 若有 Button (SignatureFileName) 之後想放簽名，可在此處理
+    if (formData.SigFileName) {
+      try {
+        // 假設存放在 /uploads/signatures/ (依實際位置調整)
+        const sigPath = path.join(__dirname, '../../../uploads/signature/', formData.SigFileName);
+        // 讀取圖片 buffer
+        const imageBytes = fs.readFileSync(sigPath);
+
+        // 假設是 PNG
+        const signatureImage = await pdfDoc.embedPng(imageBytes);
+
+        // 取得要畫的頁面（假設第1頁，index=0，如有多頁請調整）
+        const page = pdfDoc.getPages()[0];
+
+        // 設定簽名圖要放的位置與大小（單位是 PDF points，1 pt 約等於 1/72 吋）
+        // 通常需你手動微調，這裡給個範例座標
+        // 你的欄位資訊（根據你量的數值）
+        const sigX = this.mm2pt(23.45);
+        const sigWidth = this.mm2pt(34.02);
+        const sigHeight = this.mm2pt(12);
+        const pageHeight = this.mm2pt(297); // A4 高度
+        const sigTop = this.mm2pt(205);
+        const sigY = pageHeight - sigTop - sigHeight;
+
+        page.drawImage(signatureImage, {
+          x: sigX,
+          y: sigY,
+          width: sigWidth,
+          height: sigHeight,
+        });
+
+        if (debugLog) {
+          console.log(`[PDF] 簽名圖已嵌入 (${formData.SigFileName}) at (${sigX},${sigY},${sigWidth},${sigHeight})`);
+        }
+      } catch (e: any) {
+        console.warn('[PDF] 嵌入簽名圖失敗:', e.message);
+      }
+    }
+
+    // 5) 統一更新外觀（套中文字型）
+    try {
+      form.updateFieldAppearances(customFont);
+    } catch (e: any) {
+      console.warn('updateFieldAppearances 錯誤：', e.message);
+    }
+
+    // 6) Flatten
+    if (flatten) {
+      try {
+        form.flatten();
+      } catch (e: any) {
+        console.warn('flatten 錯誤：', e.message);
+      }
+    }
+
+    // 7) 輸出
+    const outBytes = await pdfDoc.save();
+    const outBuffer = Buffer.from(outBytes);
+
+    // 8) 儲存檔案到指定路徑
+    const saveDir = path.join(__dirname, '../../../uploads/referralcard/File');
+    if (!fs.existsSync(saveDir)) fs.mkdirSync(saveDir, { recursive: true });
+    const fileName = `${Date.now()}.pdf`;
+    const filePath = path.join(saveDir, fileName);
+    fs.writeFileSync(filePath, outBuffer);
+
+    // 直接回傳檔名
+    return fileName;
+  }
+
+  mm2pt(mm: number): number {
+    return (mm / 25.4) * 72;
+  }
+
+  saveSignatureFile(buffer: Buffer, originalName: string): string {
+    const ext = path.extname(originalName).toLowerCase();
+    const dir = path.join(__dirname, '../../../uploads/referralcard/File');
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
+    const fileName = `${Date.now()}${ext}`;
+    const filePath = path.join(dir, fileName);
+    fs.writeFileSync(filePath, buffer);
+
+    return fileName; // 之後你就可以把這個 fileName 存進資料庫
+  }
+
+  // async generateAgreementPdf(formData: Record<string, string>): Promise<Buffer> {
+  //   // PDF 模板路徑
+  //   const pdfPath = path.join(__dirname, '../../../pdf_template/家長同意書_112_v1.pdf');
+  //   // 中文字型路徑
+  //   const fontPath = path.join(__dirname, '../../../pdf_template/kaiu.ttf');
+
+  //   // 讀取 PDF 模板
+  //   const existingPdfBytes = fs.readFileSync(pdfPath);
+  //   const pdfDoc = await PDFDocument.load(existingPdfBytes);
+
+  //   // 註冊 fontkit (必須在 embedFont 前)
+  //   pdfDoc.registerFontkit(fontkit);
+
+  //   // 讀取中文字型
+  //   const fontBytes = fs.readFileSync(fontPath);
+  //   const customFont = await pdfDoc.embedFont(fontBytes);
+
+  //   // 取得表單
+  //   const form = pdfDoc.getForm();
+  //   const fields = form.getFields();
+
+  //   console.log('欄位總數 =', fields.length);
+  //   for (const f of fields) {
+  //     console.log(`${f.getName()}  ->  ${f.constructor.name}`);
+  //   }
+
+  //   // 取得 Radio Group
+  //   const parityField = form.getRadioGroup('parity');
+  //   const parity_numField = form.getRadioGroup('parity_num');
+  //   const RelationField = form.getRadioGroup('Relation');
+
+  //   // 這四個是 PDF 中的核取方塊欄位名稱
+  //   const checkBoxNames = [
+  //     'isMDataSource1',
+  //     'isMDataSource2',
+  //     'isFDataSource1',
+  //     'isFDataSource2'
+  //   ];
+
+  //   for (const name of checkBoxNames) {
+  //     try {
+  //       const cb = form.getCheckBox(name);
+  //       if (formData[name] === '1') {
+  //         cb.check();
+  //       } else {
+  //         cb.uncheck();
+  //       }
+  //       // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  //     } catch (err) {
+  //       console.warn(`核取方塊欄位 ${name} 不存在，已略過`);
+  //     }
+  //   }
+
+  //   // 是否為多胎
+  //   if (formData.parity === '1') {
+  //     parityField.select('1');
+  //   } else if (formData.parity === '2') {
+  //     parityField.select('2');
+  //   }
+
+  //   // 胎次選擇
+  //   if (formData.parity_num === '1') {
+  //     parity_numField.select('1');
+  //   } else if (formData.parity_num === '2') {
+  //     parity_numField.select('2');
+  //   } else if (formData.parity_num === '3') {
+  //     parity_numField.select('3');
+  //   }
+
+  //   // 聯絡人關係
+  //   if (formData.Relation === '1') {
+  //     RelationField.select('1');
+  //   } else if (formData.Relation === '2') {
+  //     RelationField.select('2');
+  //   } else if (formData.Relation === '3') {
+  //     RelationField.select('3');
+  //   } else if (formData.Relation === '4') {
+  //     RelationField.select('4');
+  //   } else if (formData.Relation === '5') {
+  //     RelationField.select('6');
+  //   } else if (formData.Relation === '6') {
+  //     RelationField.select('6');
+  //   }
+
+  //   // 自動對應 formData 的 key 與 PDF 欄位
+  //   for (const key of Object.keys(formData)) {
+  //     try {
+  //       const field = form.getTextField(key); // 取得 PDF 欄位
+  //       field.setText(formData[key] || '');   // 填入文字
+  //       field.updateAppearances(customFont);  // 更新外觀並套用中文字型
+  //       // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  //     } catch (err) {
+  //       console.warn(`PDF 欄位 "${key}" 不存在，已略過`);
+  //     }
+  //   }
+
+  //   // 將表單展平，不可再編輯
+  //   form.flatten();
+
+  //   // 儲存 PDF
+  //   const pdfBytes = await pdfDoc.save();
+  //   return Buffer.from(pdfBytes);
+  // }
   //#endregion
 
   //#region 個案管理紀錄
@@ -864,13 +1321,18 @@ export class KidsCaseBaseService {
       }
     });
 
-    const values = [
-      HealthAnswer2[0].Col26, HealthAnswer2[0].Col27, HealthAnswer2[0].Col28,
-      HealthAnswer2[0].Col29, HealthAnswer2[0].Col30, HealthAnswer2[0].Col31,
-      HealthAnswer2[0].Col32, HealthAnswer2[0].Col33, HealthAnswer2[0].Col34,
-      HealthAnswer2[0].Col35, HealthAnswer2[0].Col36, HealthAnswer2[0].Col37,
-      HealthAnswer2[0].Col38,
-    ];
+    let values: any[] = [];
+    if (HealthAnswer2 && HealthAnswer2.length > 0) {
+      values = [
+        HealthAnswer2[0].Col26, HealthAnswer2[0].Col27, HealthAnswer2[0].Col28,
+        HealthAnswer2[0].Col29, HealthAnswer2[0].Col30, HealthAnswer2[0].Col31,
+        HealthAnswer2[0].Col32, HealthAnswer2[0].Col33, HealthAnswer2[0].Col34,
+        HealthAnswer2[0].Col35, HealthAnswer2[0].Col36, HealthAnswer2[0].Col37,
+        HealthAnswer2[0].Col38,
+      ];
+    } else {
+      values = Array(13).fill(null); // 或依你的需求填空值
+    }
 
     // 只有值為 1 才帶入
     const bodyGeneralReasonStr = values
@@ -1246,6 +1708,16 @@ export class KidsCaseBaseService {
     const mm = String(date.getMonth() + 1).padStart(2, '0');
     const dd = String(date.getDate()).padStart(2, '0');
     return `${yyyy}-${mm}-${dd}`;
+  }
+
+  // 計算今日與生日的年齡差
+  getAgeDiff(birth: Date, ref: Date) {
+    let y = ref.getFullYear() - birth.getFullYear();
+    let m = ref.getMonth() - birth.getMonth();
+    let d = ref.getDate() - birth.getDate();
+    if (d < 0) { m -= 1; d += new Date(ref.getFullYear(), ref.getMonth(), 0).getDate(); }
+    if (m < 0) { y -= 1; m += 12; }
+    return { y, m, d };
   }
   //#endregion
 }

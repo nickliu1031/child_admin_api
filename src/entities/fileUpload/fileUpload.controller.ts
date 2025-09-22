@@ -37,49 +37,6 @@ export class FileUploadController {
             fileName: file.filename
         };
     }
-    // @Post('referralcard/upload')
-    // @UseInterceptors(FileInterceptor('file', {
-    //     storage: diskStorage({
-    //         destination: (req, file, callback) => {
-    //             const ext = extname(file.originalname).toLowerCase();
-    //             if (['.pdf'].includes(ext)) {
-    //                 // PDF 存入 File 資料夾
-    //                 callback(null, join(__dirname, '../../../', 'uploads/childcase/File'));
-    //             } else if (['.png', '.jpg', '.jpeg', '.gif', '.bmp'].includes(ext)) {
-    //                 // 圖片存入 Image 資料夾
-    //                 callback(null, join(__dirname, '../../../', 'uploads/childcase/Image'));
-    //             } else {
-    //                 // 不符合的副檔名
-    //                 return callback(new BadRequestException('只允許上傳圖片或PDF檔案'), null);
-    //             }
-    //         },
-    //         filename: (req, file, callback) => {
-    //             const fileName = `${Date.now()}${extname(file.originalname)}`;
-    //             callback(null, fileName);
-    //         }
-    //     }),
-    //     fileFilter: (req, file, callback) => {
-    //         const ext = extname(file.originalname).toLowerCase();
-    //         if (ALLOWED_EXTENSIONS.includes(ext)) {
-    //             callback(null, true);
-    //         } else {
-    //             callback(new BadRequestException('只允許上傳圖片或PDF檔案'), false);
-    //         }
-    //     }
-    // }))
-    // async uploadFile(@UploadedFile() file, @Body() data: any): Promise<any> {
-    //     if (!file) {
-    //         throw new BadRequestException('未選擇檔案或檔案格式不符');
-    //     }
-    //     // 可根據需求將檔案資訊與data存入DB
-    //     return {
-    //         success: true,
-    //         message: '上傳成功',
-    //         fileName: file.filename,
-    //         originalName: file.originalname,
-    //         ...data
-    //     };
-    // }
 
     @Post('referralcard/delete')
     async deleteReferralCard(@Body('fileName') fileName: string) {

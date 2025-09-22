@@ -60,7 +60,7 @@
     "practice": 5
   },
   "sftp": {
-    "syncTime": "0 22 * * *",
+    "syncTime": "0 22 * * *", 
     "LBWInfant": {
       "start": false,
       "host": "203.65.96.135",
@@ -78,6 +78,15 @@
       "password": "VZguj9Svr9GILiq",
       "remoteDir": "transport",
       "localDir": "BirthNotification_files"
+    },
+    "PreventiveCare": {
+      "start": false,
+      "host": "203.65.96.135",
+      "port": 22,
+      "username": "BirthNotification",
+      "password": "VZguj9Svr9GILiq",
+      "remoteDir": "transport",
+      "localDir": "PreventiveCare_files"
     }
   }
 }
