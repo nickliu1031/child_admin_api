@@ -1220,7 +1220,7 @@ export class TaskService {
         .limit(batchSize);
 
       if (lastId) {
-        qb = qb.where('fh.ID > :lastId', { lastId });
+        qb = qb.where('fh.ID < :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
@@ -1335,7 +1335,7 @@ export class TaskService {
         .orderBy('c.ID', 'DESC')
         .limit(batchSize);
       if (lastId) {
-        qb = qb.where('c.ID > :lastId', { lastId });
+        qb = qb.where('c.ID < :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
@@ -1368,6 +1368,9 @@ export class TaskService {
         existedIDs.add(item.PrincipalID);
         lastId = item.ID;
       }
+      // const prevLastId = lastId;
+      // lastId = result[result.length - 1].ID;
+      // console.log(`(Childs)lastId 變更：${prevLastId} => ${lastId}`);
     }
     console.log('ChildsTransformOneByOne 全部轉換完成！');
   }
@@ -1422,7 +1425,7 @@ export class TaskService {
         .orderBy('r.ID', 'DESC')
         .limit(batchSize);
       if (lastId) {
-        qb = qb.where('r.ID > :lastId', { lastId });
+        qb = qb.where('r.ID < :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
