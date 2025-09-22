@@ -22,6 +22,12 @@ import * as XLSX from 'xlsx';
 //#region 個案資料移轉
 import { KidsCaseBase } from '../kidsCaseBase/kids-case-base.entity';
 import { HospitalOrgan } from '../hospitalorgan/hospital-organ.entity';
+import { Childs } from '../childs/childs.entity';
+import { ModuleFile } from '../Module_File/Module_File.entiry';
+import { Referral } from '../referral/referral.entity';
+import { Child } from '../old_db/entity/child.entity';
+import { OldReferral } from '../old_db/entity/oldreferral.entity';
+import { OldModuleFile } from '../old_db/entity/module_file.entity';
 //#endregion
 
 //#region 教育訓練
@@ -39,10 +45,6 @@ import { LBWInfant } from '../LBWInfant/LBWInfant.entity'; //低體重
 import { BirthNotification } from '../BirthNotification/BirthNotification.entity'; // 出生通報
 import { T_CHMSSDATA } from '../T_CHMSSDATA/T_CHMSSDATA.entity'; //預防保健 第5次
 import { T_ReferralData } from '../T_ReferralData/T_ReferralData.entity'; //預防保健 1~4、6次
-import { Child } from '../old_db/entity/child.entity';
-import { Childs } from '../childs/childs.entity';
-import { Referral } from '../referral/referral.entity';
-import { OldReferral } from '../old_db/entity/oldreferral.entity';
 //#endregion
 
 @Injectable()
@@ -57,6 +59,8 @@ export class TaskService {
     private oldchildsRepository: Repository<Child>,
     @InjectRepository(OldReferral, 'oldConnection')
     private oldreferralRepository: Repository<OldReferral>,
+    @InjectRepository(OldModuleFile, 'oldConnection')
+    private oldmoduleRepository: Repository<OldReferral>,
     @InjectRepository(ApplyJoinContact)
     private readonly applyJoinContactRepository: Repository<ApplyJoinContact>,
     @InjectRepository(PriorityList)
@@ -93,6 +97,8 @@ export class TaskService {
     private readonly childsRepository: Repository<Childs>,
     @InjectRepository(Referral)
     private readonly referralRepsoitory: Repository<Referral>,
+    @InjectRepository(ModuleFile)
+    private readonly modulefileRepsoitory: Repository<ModuleFile>,
   ) {
     setTimeout(() => {
       this.fetchPreventiveCare()
@@ -1438,7 +1444,7 @@ export class TaskService {
           ...item
         };
 
-        await this.childsRepository.save({
+        await this.referralRepsoitory.save({
           ...processedCase,
           PrincipalID: item.PrincipalID,
         })
@@ -1447,6 +1453,35 @@ export class TaskService {
       }
     }
     console.log('ReferralTransforOneByOne 全部轉換完成！');
+  }
+
+  async Module_FileTransforOneByOne() {
+    const batchSize = 1000;
+    let lastId: string | null = null;
+
+    const existRows = await this.modulefileRepsoitory
+      .createQueryBuilder('m')
+      .select(['m.ItemID'])
+      .getMany();
+
+    const exixtIDs = new Set(existRows.map(row => row.ID)); //找出不重複ID
+
+    while (true) {
+      let qb = this.oldmoduleRepository
+        .createQueryBuilder('m')
+        .leftJoin('FormsHead', 'f', 'm.ItemID = f.ID')
+        .select([
+          'm.ID as ID',
+          'm.ItemID as ItemID',
+          'm.FileDescription as FileDescription',
+          'm.FileName as FileName',
+          'm.WebControlID as WebControlID',
+          'm.FileSize as FileSize',
+          'm.CreateDate as CreateDate',
+          'm.Sort as Sort',
+          'm.WebID as WebID',
+        ])
+    }
   }
   // async FormsHeadTransformOneByOne() {
   //   const batchSize = 1000;
