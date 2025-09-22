@@ -88,5 +88,8 @@
       "remoteDir": "transport",
       "localDir": "PreventiveCare_files"
     }
+  },
+  "olddbtonewdb": {
+    "start": false
   }
 }

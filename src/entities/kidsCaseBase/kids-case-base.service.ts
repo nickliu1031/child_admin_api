@@ -10,7 +10,7 @@ import { Childs } from '../childs/childs.entity';
 import { ChildQuestion } from '../ChildQuestion/ChildQuestion.entity';
 import { HomeCare } from '../HomeCare/HomeCare.entity';
 import { QuestionMatch } from '../QuestionMatch/QuestionMatch.entity';
-import { Referral } from '../referral/Referral.entity';
+import { Referral } from '../referral/referral.entity';
 import { ChildCareRecords } from '../ChildCareRecords/ChildCareRecords.entity';
 import { PreventiveHealthCare } from '../PreventiveHealthCare/PreventiveHealthCare.entity'
 import { T_ReferralData } from '../T_ReferralData/T_ReferralData.entity';

@@ -2300,7 +2300,6 @@ export class TaskService {
   }
   // 預防保健
   async fetchPreventiveCare(): Promise<void> {
-    debugger
     const sftp_obj = this.commonService.get('sftp');
     const PreventiveCare_obj = sftp_obj['PreventiveCare'];
 

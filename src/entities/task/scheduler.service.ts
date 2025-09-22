@@ -27,11 +27,11 @@ export class SchedulerService implements OnModuleInit {
     // }
 
     //個案資料轉入
-    const start = true;
-    if (start) {
+    const olddbtonewdb = this.commonService.get('olddbtonewdb');
+    if (olddbtonewdb.start) {
       try {
-        //await this.TaskService.FormsHeadTransformOneByOne();
-        //await this.TaskService.ChildsTransformOneByOne();
+        await this.TaskService.FormsHeadTransformOneByOne();
+        await this.TaskService.ChildsTransformOneByOne();
         await this.TaskService.ReferralTransforOneByOne();
       } catch (error) {
         console.error('查詢失敗', error);
