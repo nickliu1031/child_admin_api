@@ -1124,11 +1124,11 @@ export class TaskService {
     const accountNameMap = new Map(accountList.map(a => [a.USERNAME, a.ACCOUNT_ID]));
 
     // 一次撈出新DB已存在的所有ID，放記憶體比對
-    const existedRows = await this.kidsCaseBaseRepository
-      .createQueryBuilder('kcb')
-      .select(['kcb.ID'])
-      .getRawMany();
-    const existedIds = new Set(existedRows.map(row => row.ID));
+    // const existedRows = await this.kidsCaseBaseRepository
+    //   .createQueryBuilder('kcb')
+    //   .select(['kcb.ID'])
+    //   .getRawMany();
+    // const existedIds = new Set(existedRows.map(row => row.ID));
 
     while (true) {
       // 步驟1：抓一批 FormsHead 資料
@@ -1223,58 +1223,68 @@ export class TaskService {
           'c_users.Account AS CreateCode'
         ])
         .orderBy('fh.ID', 'DESC')
-        .take(batchSize);
+        .limit(batchSize);
 
       if (lastId) {
-        qb = qb.where('fh.ID > :lastId', { lastId });
+        qb = qb.where('fh.ID < :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
       if (result.length === 0) break;
 
       for (const item of result) {
-        if (existedIds.has(item.ID)) {
-          lastId = item.ID;
-          continue; // 跳過已存在
-        }
+        // if (existedIds.has(item.ID)) {
+        //   lastId = item.ID;
+        //   continue; // 跳過已存在
+        // }
 
-        const decrypted = {
-          ...item,
-          ScCode: item.ScCode ? this.AES_Decrypt(item.ScCode, 'CIli1h1||i!!l--d') : null,
-          FatherScCode: item.FatherScCode ? this.AES_Decrypt(item.FatherScCode, 'CIli1h1||i!!l--d') : null,
-          MotherScCode: item.MotherScCode ? this.AES_Decrypt(item.MotherScCode, 'CIli1h1||i!!l--d') : null,
-          GuardianScCode: item.GuardianScCode ? this.AES_Decrypt(item.GuardianScCode, 'CIli1h1||i!!l--d') : null,
-          GuardianScCode2: item.GuardianScCode2 ? this.AES_Decrypt(item.GuardianScCode2, 'CIli1h1||i!!l--d') : null,
-        };
-
-        const city = cityAreaList.find(area => area.AreaType === 'A' && area.AreaName === decrypted.City);
-        let area;
-        if (city) {
-          area = cityAreaList.find(a =>
-            a.AreaType === 'B' && a.AreaName === decrypted.Country && a.AreaCode.startsWith(city.AreaCode)
-          );
-        }
-
-        const processedCase = {
-          ...decrypted,
-          City: city ? city.AreaCode : decrypted.City,
-          Country: area ? area.AreaCode : decrypted.Country,
-        };
-
-        const mId = processedCase.MCode ? organCodeMap.get(processedCase.MCode) ?? null : null;
-        const ownerId = processedCase.OwnerCode ? accountNameMap.get(processedCase.OwnerCode) ?? null : null;
-        const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
-        const createUserId = processedCase.CreateCode ? accountNameMap.get(processedCase.CreateCode) ?? null : null;
-
-        await this.kidsCaseBaseRepository.save({
-          ...processedCase,
-          MID: mId,
-          OwnerID: ownerId,
-          ModifyUserID: modifyUserId,
-          CreateUserID: createUserId,
+        const res = await this.kidsCaseBaseRepository.findOne({
+          where: {
+            ID: item.ID
+          }
         });
 
-        existedIds.add(item.ID); // 寫入後同步加進 Set，避免重複
+        if (!res) {
+          const decrypted = {
+            ...item,
+            ScCode: item.ScCode ? this.AES_Decrypt(item.ScCode, 'CIli1h1||i!!l--d') : null,
+            FatherScCode: item.FatherScCode ? this.AES_Decrypt(item.FatherScCode, 'CIli1h1||i!!l--d') : null,
+            MotherScCode: item.MotherScCode ? this.AES_Decrypt(item.MotherScCode, 'CIli1h1||i!!l--d') : null,
+            GuardianScCode: item.GuardianScCode ? this.AES_Decrypt(item.GuardianScCode, 'CIli1h1||i!!l--d') : null,
+            GuardianScCode2: item.GuardianScCode2 ? this.AES_Decrypt(item.GuardianScCode2, 'CIli1h1||i!!l--d') : null,
+          };
+
+          const city = cityAreaList.find(area => area.AreaType === 'A' && area.AreaName === decrypted.City);
+          let area;
+          if (city) {
+            area = cityAreaList.find(a =>
+              a.AreaType === 'B' && a.AreaName === decrypted.Country && a.AreaCode.startsWith(city.AreaCode)
+            );
+          }
+
+          const processedCase = {
+            ...decrypted,
+            City: city ? city.AreaCode : decrypted.City,
+            Country: area ? area.AreaCode : decrypted.Country,
+          };
+
+          const mId = processedCase.MCode ? organCodeMap.get(processedCase.MCode) ?? null : null;
+          const ownerId = processedCase.OwnerCode ? accountNameMap.get(processedCase.OwnerCode) ?? null : null;
+          const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
+          const createUserId = processedCase.CreateCode ? accountNameMap.get(processedCase.CreateCode) ?? null : null;
+
+          await this.kidsCaseBaseRepository.save({
+            ...processedCase,
+            MID: mId,
+            OwnerID: ownerId,
+            ModifyUserID: modifyUserId,
+            CreateUserID: createUserId,
+          });
+        } else {
+          continue;
+        }
+
+        // existedIds.add(item.ID); // 寫入後同步加進 Set，避免重複
         lastId = item.ID; // 記錄最後一筆ID
       }
     }
@@ -1339,9 +1349,9 @@ export class TaskService {
           'm_users.Account as ModifyCode'
         ])
         .orderBy('c.ID', 'DESC')
-        .take(batchSize);
+        .limit(batchSize);
       if (lastId) {
-        qb = qb.where('c.ID > :lastId', { lastId });
+        qb = qb.where('c.ID < :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
@@ -1374,6 +1384,9 @@ export class TaskService {
         existedIDs.add(item.PrincipalID);
         lastId = item.ID;
       }
+      // const prevLastId = lastId;
+      // lastId = result[result.length - 1].ID;
+      // console.log(`(Childs)lastId 變更：${prevLastId} => ${lastId}`);
     }
     console.log('ChildsTransformOneByOne 全部轉換完成！');
   }
@@ -1426,9 +1439,9 @@ export class TaskService {
           'r.SuspectedMemo as SuspectedMemo',
         ])
         .orderBy('r.ID', 'DESC')
-        .take(batchSize);
+        .limit(batchSize);
       if (lastId) {
-        qb = qb.where('r.ID > :lastId', { lastId });
+        qb = qb.where('r.ID < :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
