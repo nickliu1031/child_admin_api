@@ -383,6 +383,7 @@ export class KidsCaseBaseService {
         'review.CODE_DTL_DESC AS reviewStatusDesc'
       ])
       .andWhere('formshead.IsDel = 0') //排除已刪除資料
+      .andWhere('formshead.IsTemp = 0') //排除暫存個案
       .orderBy('GetCaseDate', 'DESC');
 
     const today = new Date().toISOString().slice(0, 10);
@@ -760,6 +761,7 @@ export class KidsCaseBaseService {
       ])
       .where('formshead.ID = :CaseID', { CaseID: CaseID })
       .andWhere('formshead.IsDel = 0') //排除已刪除資料
+      .andWhere('formshead.IsTemp = 0') //排除暫存個案
 
     const filedata = await this.moduleFileRepository
       .createQueryBuilder('moduleF')

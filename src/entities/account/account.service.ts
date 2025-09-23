@@ -634,7 +634,7 @@ export class AccountService {
       });
     }
 
-    query.orderBy('account.unit_id', 'ASC');
+    query.orderBy('account.role_type', 'ASC');
 
     const rawResult = await query.getRawMany();
 
@@ -661,7 +661,12 @@ export class AccountService {
       doctorName: item.doctorName.length > 0 ? item.doctorName.join(', ') : null,
     }));
 
-    return finalResult;
+    const sortedResult = finalResult.sort((a, b) => {
+      // 升冪排序
+      return a.role_type.localeCompare(b.role_type);
+    });
+
+    return sortedResult;
   }
 
   async accountMgmtOrganList(searchParams: any) {
@@ -672,16 +677,37 @@ export class AccountService {
         'organ.OrganName AS OrganName',
         'organ.OrganRole AS OrganRole',
         'organ.OrganCode AS OrganCode'
-      ]);
+      ])
+      .orderBy('organ.OrganRole', 'ASC');
 
     // 檢查 CityCode 是否為空字串，如果不是才加上條件
-    if (searchParams.CityCode !== '') {
+    if (searchParams.CityCode) {
       query.where('organ.OrganCityCode = :CityCode', { CityCode: searchParams.CityCode });
     }
 
     // 檢查 OrganType 是否存在且不是空，只有存在的情況下才加上條件
     if (searchParams.OrganType && searchParams.OrganType.length > 0) {
       query.andWhere('organ.OrganRole IN (:...OrganType)', { OrganType: searchParams.OrganType });
+    }
+
+    const result = await query.getRawMany();
+    return result;
+  }
+
+  async accountMgmtDoctorList(searchParams: any) {
+    const query = this.accountRepository
+      .createQueryBuilder('acc')
+      .select([
+        'acc.ACCOUNT_ID AS ACCOUNT_ID',
+        'acc.C_NAME AS C_NAME',
+        'acc.ROLE_TYPE AS ROLE_TYPE',
+        'acc.USERNAME AS USERNAME'
+      ])
+      .orderBy('acc.ACCOUNT_ID', 'ASC');
+
+    // 檢查 CityCode 是否為空字串，如果不是才加上條件
+    if (searchParams.OrganSno) {
+      query.where('acc.UNIT_ID = :OrganSno', { OrganSno: searchParams.OrganSno });
     }
 
     const result = await query.getRawMany();

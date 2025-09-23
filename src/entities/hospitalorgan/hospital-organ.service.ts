@@ -120,7 +120,8 @@ export class HospitalOrganService {
         'account2.C_NAME AS CreateUserName',
         // 'account3.USERNAME AS UserName',
 
-      ]);
+      ])
+      .orderBy('organ.OrganRole', 'ASC');
 
     // 單位種類
     if (searchParams.OrganType && searchParams.OrganType.length > 0) {
@@ -177,6 +178,8 @@ export class HospitalOrganService {
         OrganSno: searchParams.OrganSno,
       });
     }
+
+    query.orderBy('organ.OrganRole', 'ASC');
 
     const result = await query.getRawMany();
     return result;
