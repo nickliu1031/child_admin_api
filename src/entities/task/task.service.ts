@@ -24,10 +24,14 @@ import { KidsCaseBase } from '../kidsCaseBase/kids-case-base.entity';
 import { HospitalOrgan } from '../hospitalorgan/hospital-organ.entity';
 import { Childs } from '../childs/childs.entity';
 import { ModuleFile } from '../Module_File/Module_File.entiry';
+import { ModuleImage } from '../Module_Image/Module_Image.entity';
 import { Referral } from '../referral/referral.entity';
+import { HomeCare } from '../HomeCare/HomeCare.entity';
 import { Child } from '../old_db/entity/child.entity';
 import { OldReferral } from '../old_db/entity/oldreferral.entity';
 import { OldModuleFile } from '../old_db/entity/module_file.entity';
+import { OldModuleImage } from '../old_db/entity/oldmoduleimage.entity';
+import { OldHomeCare } from '../old_db/entity/oldhomecare.entity';
 //#endregion
 
 //#region 教育訓練
@@ -45,6 +49,7 @@ import { LBWInfant } from '../LBWInfant/LBWInfant.entity'; //低體重
 import { BirthNotification } from '../BirthNotification/BirthNotification.entity'; // 出生通報
 import { T_CHMSSDATA } from '../T_CHMSSDATA/T_CHMSSDATA.entity'; //預防保健 第5次
 import { T_ReferralData } from '../T_ReferralData/T_ReferralData.entity'; //預防保健 1~4、6次
+
 //#endregion
 
 @Injectable()
@@ -61,6 +66,10 @@ export class TaskService {
     private oldreferralRepository: Repository<OldReferral>,
     @InjectRepository(OldModuleFile, 'oldConnection')
     private oldmoduleRepository: Repository<OldReferral>,
+    @InjectRepository(OldModuleImage, 'oldConnection')
+    private oldmoduleimageRepository: Repository<OldModuleImage>,
+    @InjectRepository(OldHomeCare, 'oldConnection')
+    private oldhomecareRepository: Repository<OldHomeCare>,
     @InjectRepository(ApplyJoinContact)
     private readonly applyJoinContactRepository: Repository<ApplyJoinContact>,
     @InjectRepository(PriorityList)
@@ -99,6 +108,10 @@ export class TaskService {
     private readonly referralRepsoitory: Repository<Referral>,
     @InjectRepository(ModuleFile)
     private readonly modulefileRepsoitory: Repository<ModuleFile>,
+    @InjectRepository(ModuleImage)
+    private readonly moduleimageRepsoitory: Repository<ModuleImage>,
+    @InjectRepository(HomeCare)
+    private readonly homecareRepsoitory: Repository<HomeCare>,
   ) {
     setTimeout(() => {
       this.fetchPreventiveCare()
@@ -1296,22 +1309,22 @@ export class TaskService {
     const batchSize = 1000;
     let lastId: string | null = null;
 
-    //只找一次對照表
-    const accountList = await this.accountRepository.find({ select: ['USERNAME', 'ACCOUNT_ID'] });
+    // //只找一次對照表
+    // const accountList = await this.accountRepository.find({ select: ['USERNAME', 'ACCOUNT_ID'] });
 
-    const accountNameMap = new Map(accountList.map(a => [a.USERNAME, a.ACCOUNT_ID]));
-    //找Childs的FormsHeadID
-    const existRows = await this.childsRepository
-      .createQueryBuilder('cd')
-      .select(['cd.ID'])
-      .getMany();
-    const existedIDs = new Set(existRows.map(row => row.ID))
+    // const accountNameMap = new Map(accountList.map(a => [a.USERNAME, a.ACCOUNT_ID]));
+    // //找Childs的FormsHeadID
+    // const existRows = await this.childsRepository
+    //   .createQueryBuilder('cd')
+    //   .select(['cd.ID'])
+    //   .getMany();
+    // const existedIDs = new Set(existRows.map(row => row.ID))
 
-    const formsHeadRows = await this.formsHeadRepository
-      .createQueryBuilder('f')
-      .select(['f.ID'])
-      .getMany();
-    const formsHeadIDs = new Set(formsHeadRows.map(row => row.ID));
+    // const formsHeadRows = await this.formsHeadRepository
+    //   .createQueryBuilder('f')
+    //   .select(['f.ID'])
+    //   .getMany();
+    // const formsHeadIDs = new Set(formsHeadRows.map(row => row.ID));
 
     while (true) {
       let qb = this.oldchildsRepository
@@ -1358,30 +1371,45 @@ export class TaskService {
       if (result.length === 0) break;
 
       for (const item of result) {
-        //檢查是否有重複c.ID
-        if (existedIDs.has(item.ID)) {
-          lastId = item.ID;
-          continue;
-        }
-        //檢查FormsHead裡面是否有這筆個案資料
-        if (!formsHeadIDs.has(item.PrincipalID)) {
-          lastId = item.ID;
-          continue;
-        }
-
-        const processedCase = {
-          ...item
-        };
-
-        const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
-
-        await this.childsRepository.save({
-          ...processedCase,
-          ID: item.ID,
-          PrincipalID: item.PrincipalID,
-          ModifyUserID: modifyUserId,
+        // //檢查是否有重複c.ID
+        // if (existedIDs.has(item.ID)) {
+        //   lastId = item.ID;
+        //   continue;
+        // }
+        // //檢查FormsHead裡面是否有這筆個案資料
+        // if (!formsHeadIDs.has(item.PrincipalID)) {
+        //   lastId = item.ID;
+        //   continue;
+        // }
+        //如果有ID + PrincipalID
+        const res = await this.childsRepository.find({
+          where: {
+            ID: item.ID,
+            PrincipalID: item.PrincipalID
+          }
         })
-        existedIDs.add(item.PrincipalID);
+
+        if (!res) {
+          const processedCase = {
+            ...item
+          };
+
+          await this.childsRepository.save({
+            ...processedCase,
+            ID: item.ID,
+            PrincipalID: item.PrincipalID,
+          })
+        } else {
+          continue;
+        }
+
+
+        // const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
+
+
+        // ModifyUserID: modifyUserId,
+
+        // existedIDs.add(item.PrincipalID);
         lastId = item.ID;
       }
       // const prevLastId = lastId;
@@ -1395,13 +1423,12 @@ export class TaskService {
     const batchSize = 1000;
     let lastId: string | null = null;
 
-    //找Childs的FormsHeadID
-
-    const existRows = await this.referralRepsoitory
-      .createQueryBuilder('r')
-      .select(['r.ID'])
-      .getMany();
-    const existIDs = new Set(existRows.map(row => row.ID));
+    //找Referral的FormsHeadID
+    // const existRows = await this.referralRepsoitory
+    //   .createQueryBuilder('r')
+    //   .select(['r.ID'])
+    //   .getMany();
+    // const existIDs = new Set(existRows.map(row => row.ID));
 
     while (true) {
       let qb = this.oldreferralRepository
@@ -1448,36 +1475,39 @@ export class TaskService {
       if (result.length === 0) break;
 
       for (const item of result) {
-        if (existIDs.has(item.PrincipalID)) {
-          lastId = item.ID;
-          continue;
-        }
-
-        const processedCase = {
-          ...item
-        };
-
-        await this.referralRepsoitory.save({
-          ...processedCase,
-          PrincipalID: item.PrincipalID,
+        // if (existIDs.has(item.PrincipalID)) {
+        //   lastId = item.ID;
+        //   continue;
+        // }
+        //找到ID比對
+        const res = await this.referralRepsoitory.findOne({
+          where: {
+            ID: item.ID,
+            PrincipalID: item.PrincipalID
+          }
         })
-        existIDs.add(item.PrincipalID);
+        //如果沒有則儲存
+        if (!res) {
+          const processedCase = {
+            ...item
+          };
+
+          await this.referralRepsoitory.save({
+            ...processedCase,
+            PrincipalID: item.PrincipalID,
+          })
+        }
+        // existIDs.add(item.PrincipalID);
         lastId = item.ID;
       }
     }
     console.log('ReferralTransforOneByOne 全部轉換完成！');
   }
 
+  //圖片
   async Module_FileTransforOneByOne() {
     const batchSize = 1000;
     let lastId: string | null = null;
-
-    const existRows = await this.modulefileRepsoitory
-      .createQueryBuilder('m')
-      .select(['m.ItemID'])
-      .getMany();
-
-    const exixtIDs = new Set(existRows.map(row => row.ID)); //找出不重複ID
 
     while (true) {
       let qb = this.oldmoduleRepository
@@ -1494,7 +1524,180 @@ export class TaskService {
           'm.Sort as Sort',
           'm.WebID as WebID',
         ])
+        .orderBy('m.ID', 'DESC')
+        .limit(batchSize);
+
+      if (lastId) {
+        qb = qb.where('m.ID < :lastId', { lastId });
+      }
+
+      const result = await qb.getRawMany();
+      if (result.length === 0) break;
+
+      for (const item of result) {
+
+        //找到ID比對
+        const res = await this.modulefileRepsoitory.findOne({
+          where: {
+            ID: item.ID
+          }
+        });
+
+        //如果沒有則儲存
+        if (!res) {
+          //內容
+          const processedCase = {
+            ...item,
+          }
+
+          await this.modulefileRepsoitory.save({
+            ...processedCase
+          });
+
+        } else {
+          continue;
+        }
+
+        lastId = item.ID
+      }
     }
+    console.log('Module_FileTransforOneByOne 全部轉換完成！')
+  }
+
+  async ModuleImageTransforOneByOne() {
+    const batchSize = 1000;
+    let lastId: string | null = null;
+
+    while (true) {
+      let qb = this.oldmoduleimageRepository
+        .createQueryBuilder('mi')
+        .leftJoin('FormsHead', 'f', 'mi.ItemID = f.ID')
+        .select([
+          'mi.ID as ID',
+          'mi.ItemID as ItemID',
+          'mi.ImageDescription as ImageDescription',
+          'mi.ImageName as ImageName',
+          'mi.ImageSummary as ImageSummary',
+          'mi.LinkURL as LinkURL',
+          'mi.WebControlID as WebControlID',
+          'mi.CreateDate as CreateDate',
+          'mi.Sort as Sort',
+        ])
+        .orderBy('mi.ID', 'DESC')
+        .limit(batchSize);
+      if (lastId) {
+        qb = qb.where('mi.ID < :lastId', { lastId });
+      }
+
+      const result = await qb.getRawMany();
+      if (result.length === 0) break;
+
+      for (const item of result) {
+
+        //找到ID比對
+        const res = await this.modulefileRepsoitory.findOne({
+          where: {
+            ID: item.ID
+          }
+        });
+
+        //如果沒有則儲存
+        if (!res) {
+          //內容
+          const processedCase = {
+            ...item,
+          }
+
+          //存到Module_Image
+          await this.moduleimageRepsoitory.save({
+            ...processedCase
+          });
+
+        } else {
+          continue;
+        }
+        lastId = item.ID
+      }
+    }
+    console.log('Module_ImageTransforOneByOne 全部轉換完成！')
+  }
+
+  async HomeCareTransforOneByOne() {
+    const batchSize = 1000;
+    let lastId: string | null = null;
+
+    //轉換MID
+    const organList = await this.hospitalOrganRepository.find({ select: ['OrganCode', 'OrganSno'] });
+    const organCodeMap = new Map(organList.map(o => [o.OrganCode, o.OrganSno]));
+
+    while (true) {
+      let qb = this.oldhomecareRepository
+        .createQueryBuilder('h')
+        .leftJoin('MedicalInstitution', 'mi', 'h.MID = mi.ID')
+        .leftJoin('FormsHead', 'f', 'h.PrincipalID = f.ID')
+        .select([
+          'h.ID as ID',
+          'h.PrincipalID as PrincipalID',
+          'h.Subject as Subject',
+          'h.Method as Method',
+          'h.ExcuteDate as ExcuteDate',
+          'h.CreateDate as CreateDate',
+          'h.Sort as Sort',
+          'h.QID as QID',
+          'h.MID as MID',
+          'h.Development as Development',
+          'h.Nutrition as Nutrition',
+          'h.Behavior as Behavior',
+          'h.ParentChild as ParentChild',
+          'h.Safety as Safety',
+          'h.DevelopmentTxt as DevelopmentTxt',
+          'h.NutritionTxt as NutritionTxt',
+          'h.BehaviorTxt as BehaviorTxt',
+          'h.ParentChildTxt as ParentChildTxt',
+          'h.SafetyTxt as SafetyTxt',
+          'mi.Code AS MCode',
+        ])
+        .orderBy('h.ID', 'DESC')
+        .limit(batchSize);
+      if (lastId) {
+        qb = qb.where('h.ID < :lastId', { lastId });
+      }
+
+      const result = await qb.getRawMany();
+      if (result.length === 0) break;
+
+      for (const item of result) {
+
+        //找到ID比對
+        const res = await this.homecareRepsoitory.findOne({
+          where: {
+            ID: item.ID
+          }
+        });
+
+        //如果沒有則儲存
+        if (!res) {
+          //內容
+          const processedCase = {
+            ...item,
+          }
+
+          const mId = processedCase.MID ? organCodeMap.get(processedCase.MID) ?? null : null;
+
+          //存到HomeCare
+          await this.homecareRepsoitory.save({
+            ...processedCase,
+            IsDel: 0,
+            MID: mId,
+          });
+
+        } else {
+          continue;
+        }
+        lastId = item.ID
+      }
+    }
+
   }
   // async FormsHeadTransformOneByOne() {
   //   const batchSize = 1000;

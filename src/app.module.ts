@@ -96,6 +96,9 @@ import { Video } from './entities/videos/videos.entity';
 import { LBWInfant } from './entities/LBWInfant/LBWInfant.entity';
 import { BirthNotification } from './entities/BirthNotification/BirthNotification.entity';
 import { OldReferral } from './entities/old_db/entity/oldreferral.entity';
+import { OldModuleImage } from './entities/old_db/entity/oldmoduleimage.entity';
+import { OldModuleFile } from './entities/old_db/entity/module_file.entity';
+import { OldHomeCare } from './entities/old_db/entity/oldhomecare.entity';
 
 @Module({
 })
@@ -126,6 +129,9 @@ export class AppModule {
             Child,
             MedicalInstitution,
             OldReferral,
+            OldModuleFile,
+            OldModuleImage,
+            OldHomeCare,
           ],
           options: {
             encrypt: config.secondary.encrypt || false, // 預設為 false，可根據需求從配置中設定
