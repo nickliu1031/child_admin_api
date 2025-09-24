@@ -36,11 +36,15 @@ import { OldModuleFile } from '../old_db/entity/module_file.entity';
 import { OldModuleImage } from '../old_db/entity/oldmoduleimage.entity';
 import { OldHomeCare } from '../old_db/entity/oldhomecare.entity';
 import { HomeCare } from '../HomeCare/HomeCare.entity';
+import { OldChildCareRecords } from '../old_db/entity/oldchildcarerecords.entity';
+import { ChildCareRecords } from '../ChildCareRecords/ChildCareRecords.entity';
+import { QuestionMatch } from '../QuestionMatch/QuestionMatch.entity';
+import { OldQuestionMatch } from '../old_db/entity/oldquestionmatch.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, PriorityList, Account, QSCourseELearning, QSCourseELearningSection, QSLearningRecord, QSLearningScore, LBWInfant, BirthNotification, KidsCaseBase, T_CHMSSDATA, T_ReferralData, Childs, Referral, ModuleFile, ModuleImage, HomeCare]),
-    TypeOrmModule.forFeature([FormsHead, Child, MedicalInstitution, OldReferral, OldModuleImage, OldModuleFile, OldHomeCare], 'oldConnection'),
+    TypeOrmModule.forFeature([ApplyJoinContact, CaseAcceptList, PriorityList, Account, QSCourseELearning, QSCourseELearningSection, QSLearningRecord, QSLearningScore, LBWInfant, BirthNotification, KidsCaseBase, T_CHMSSDATA, T_ReferralData, Childs, Referral, ModuleFile, ModuleImage, HomeCare, ChildCareRecords, QuestionMatch]),
+    TypeOrmModule.forFeature([FormsHead, Child, MedicalInstitution, OldReferral, OldModuleImage, OldModuleFile, OldHomeCare, OldChildCareRecords, OldQuestionMatch], 'oldConnection'),
     VerificationModule,
     ScheduleModule.forRoot(), // 啟用排程模組
     HttpModule,

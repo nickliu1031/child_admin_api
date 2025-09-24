@@ -99,6 +99,8 @@ import { OldReferral } from './entities/old_db/entity/oldreferral.entity';
 import { OldModuleImage } from './entities/old_db/entity/oldmoduleimage.entity';
 import { OldModuleFile } from './entities/old_db/entity/module_file.entity';
 import { OldHomeCare } from './entities/old_db/entity/oldhomecare.entity';
+import { OldChildCareRecords } from './entities/old_db/entity/oldchildcarerecords.entity';
+import { OldQuestionMatch } from './entities/old_db/entity/oldquestionmatch.entity';
 
 @Module({
 })
@@ -132,6 +134,8 @@ export class AppModule {
             OldModuleFile,
             OldModuleImage,
             OldHomeCare,
+            OldChildCareRecords,
+            OldQuestionMatch,
           ],
           options: {
             encrypt: config.secondary.encrypt || false, // 預設為 false，可根據需求從配置中設定

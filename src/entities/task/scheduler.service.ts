@@ -35,7 +35,9 @@ export class SchedulerService implements OnModuleInit {
         // await this.TaskService.ReferralTransforOneByOne();
         // await this.TaskService.Module_FileTransforOneByOne();
         // await this.TaskService.ModuleImageTransforOneByOne();
-        await this.TaskService.HomeCareTransforOneByOne();
+        // await this.TaskService.HomeCareTransforOneByOne();
+        // await this.TaskService.ChildCareRecordsTransforOneByOne();
+        await this.TaskService.QuestionMatchTranforOneByOne();
       } catch (error) {
         console.error('查詢失敗', error);
       }

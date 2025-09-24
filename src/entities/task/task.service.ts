@@ -27,11 +27,15 @@ import { ModuleFile } from '../Module_File/Module_File.entiry';
 import { ModuleImage } from '../Module_Image/Module_Image.entity';
 import { Referral } from '../referral/referral.entity';
 import { HomeCare } from '../HomeCare/HomeCare.entity';
+import { ChildCareRecords } from '../ChildCareRecords/ChildCareRecords.entity';
+import { QuestionMatch } from './../QuestionMatch/QuestionMatch.entity';
 import { Child } from '../old_db/entity/child.entity';
 import { OldReferral } from '../old_db/entity/oldreferral.entity';
 import { OldModuleFile } from '../old_db/entity/module_file.entity';
 import { OldModuleImage } from '../old_db/entity/oldmoduleimage.entity';
 import { OldHomeCare } from '../old_db/entity/oldhomecare.entity';
+import { OldChildCareRecords } from '../old_db/entity/oldchildcarerecords.entity';
+import { OldQuestionMatch } from '../old_db/entity/oldquestionmatch.entity';
 //#endregion
 
 //#region 教育訓練
@@ -70,6 +74,10 @@ export class TaskService {
     private oldmoduleimageRepository: Repository<OldModuleImage>,
     @InjectRepository(OldHomeCare, 'oldConnection')
     private oldhomecareRepository: Repository<OldHomeCare>,
+    @InjectRepository(OldChildCareRecords, 'oldConnection')
+    private oldchildcarerecordsRepository: Repository<OldChildCareRecords>,
+    @InjectRepository(OldQuestionMatch, 'oldConnection')
+    private oldquestionmatchRepository: Repository<OldQuestionMatch>,
     @InjectRepository(ApplyJoinContact)
     private readonly applyJoinContactRepository: Repository<ApplyJoinContact>,
     @InjectRepository(PriorityList)
@@ -112,6 +120,10 @@ export class TaskService {
     private readonly moduleimageRepsoitory: Repository<ModuleImage>,
     @InjectRepository(HomeCare)
     private readonly homecareRepsoitory: Repository<HomeCare>,
+    @InjectRepository(ChildCareRecords)
+    private readonly childcarerecordsRepsoitory: Repository<ChildCareRecords>,
+    @InjectRepository(QuestionMatch)
+    private readonly questionmatchRepsoitory: Repository<QuestionMatch>,
   ) {
     setTimeout(() => {
       this.fetchPreventiveCare()
@@ -1697,8 +1709,151 @@ export class TaskService {
         lastId = item.ID
       }
     }
-
+    console.log('HomeCareTransforOneByOne 全部轉換完成！');
   }
+  async ChildCareRecordsTransforOneByOne() {
+    const batchSize = 1000;
+    let lastId: string | null = null;
+
+    //轉換MID、account、
+    const organList = await this.hospitalOrganRepository.find({ select: ['OrganCode', 'OrganSno'] });
+    const accountList = await this.accountRepository.find({ select: ['USERNAME', 'ACCOUNT_ID'] });
+    const organCodeMap = new Map(organList.map(o => [o.OrganCode, o.OrganSno]));
+    const accountNameMap = new Map(accountList.map(a => [a.USERNAME, a.ACCOUNT_ID]));
+
+    while (true) {
+      let qb = this.oldchildcarerecordsRepository
+        .createQueryBuilder('ccr')
+        .leftJoin('MedicalInstitution', 'mi', 'ccr.MID = mi.ID')
+        .leftJoin('FormsHead', 'f', 'ccr.FormsHeadID = f.ID')
+        .leftJoin('Users', 'o_users', 'ccr.OwnerID = o_users.ID')
+        .leftJoin('Users', 'u_users', 'ccr.CreateUserID = u_users.ID')
+        .select([
+          'ccr.ID as ID',
+          'ccr.FormsHeadID as FormsHeadID',
+          'ccr.OwnerID as OwnerID',
+          'ccr.MID as MID',
+          'ccr.ManagementDate as ManagementDate',
+          'ccr.ManagementMethod as ManagementMethod',
+          'ccr.OtherDescription as OtherDescription',
+          'ccr.Remarks as Remarks',
+          'ccr.CreateUserID as CreateUserID',
+          'ccr.CreateDate as CreateDate',
+          'ccr.ModifyUserID as ModifyUserID',
+          'ccr.ModifyDate as ModifyDate',
+          'mi.Code AS MCode',
+          'o_users.Account AS OwnerCode',
+          'u_users.Account AS CreateCode',
+        ])
+        .orderBy('ccr.ID', 'DESC')
+        .limit(batchSize);
+      if (lastId) {
+        qb = qb.where('ccr.ID < :lastId', { lastId });
+      }
+
+      const result = await qb.getRawMany();
+      if (result.length === 0) break;
+
+      for (const item of result) {
+
+        //找到ID比對
+        const res = await this.homecareRepsoitory.findOne({
+          where: {
+            ID: item.ID
+          }
+        });
+
+        //如果沒有則儲存
+        if (!res) {
+          //內容
+          const processedCase = {
+            ...item,
+          }
+
+          const mId = processedCase.MID ? organCodeMap.get(processedCase.MID) ?? null : null;
+          const ownerId = processedCase.OwnerCode ? accountNameMap.get(processedCase.OwnerCode) ?? null : null;
+          const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
+          const createUserId = processedCase.CreateCode ? accountNameMap.get(processedCase.CreateCode) ?? 0 : null;  //如果沒有帳號先塞0
+
+
+          //存到HomeCare
+          await this.childcarerecordsRepsoitory.save({
+            ...processedCase,
+            IsDel: 0,
+            MID: mId,
+            OwnerID: ownerId,
+            ModifyUserID: modifyUserId,
+            CreateUserID: createUserId,
+          });
+
+        } else {
+          continue;
+        }
+        lastId = item.ID
+      }
+    }
+    console.log('ChildCareRecordsTransforOneByOne 全部轉換完成！');
+  };
+
+  async QuestionMatchTranforOneByOne() {
+    const batchSize = 1000;
+    let lastId: string | null = null;
+
+    while (true) {
+      let qb = this.oldquestionmatchRepository
+        .createQueryBuilder('qm')
+        .leftJoin('FormsHead', 'f', 'qm.UserID = f.ID')
+        .select([
+          'qm.ID as ID',
+          'qm.UserID as UserID',
+          'qm.QID as QID',
+          'qm.Answer as Answer',
+          'qm.CreateDate as CreateDate',
+          'qm.IsLock as IsLock',
+          'qm.VisitDate as VisitDate',
+          'qm.QTypes as QTypes',
+          'qm.NotApplicableText as NotApplicableText',
+          'qm.Distance as Distance',
+          'qm.DistanceMemo as DistanceMemo',
+          '0 as IsDel'
+        ])
+        .orderBy('qm.ID', 'DESC')
+        .limit(batchSize);
+      if (lastId) {
+        qb = qb.where('qm.ID < :lastId', { lastId });
+      }
+
+      const result = await qb.getRawMany();
+      if (result.length === 0) break;
+
+      for (const item of result) {
+
+        //找到ID比對
+        const res = await this.homecareRepsoitory.findOne({
+          where: {
+            ID: item.ID
+          }
+        });
+
+        //如果沒有則儲存
+        if (!res) {
+          //內容
+          const processedCase = {
+            ...item,
+          }
+          //存到HomeCare
+          await this.questionmatchRepsoitory.save({
+            ...processedCase,
+          });
+
+        } else {
+          continue;
+        }
+        lastId = item.ID
+      }
+    }
+    console.log('QuestionMatchTranforOneByOne 全部轉換完成！');
+  };
   // async FormsHeadTransformOneByOne() {
   //   const batchSize = 1000;
   //   let lastId: string | null = null;
