@@ -22,6 +22,20 @@ import * as XLSX from 'xlsx';
 //#region 個案資料移轉
 import { KidsCaseBase } from '../kidsCaseBase/kids-case-base.entity';
 import { HospitalOrgan } from '../hospitalorgan/hospital-organ.entity';
+import { Childs } from '../childs/childs.entity';
+import { ModuleFile } from '../Module_File/Module_File.entiry';
+import { ModuleImage } from '../Module_Image/Module_Image.entity';
+import { Referral } from '../referral/referral.entity';
+import { HomeCare } from '../HomeCare/HomeCare.entity';
+import { ChildCareRecords } from '../ChildCareRecords/ChildCareRecords.entity';
+import { QuestionMatch } from './../QuestionMatch/QuestionMatch.entity';
+import { Child } from '../old_db/entity/child.entity';
+import { OldReferral } from '../old_db/entity/oldreferral.entity';
+import { OldModuleFile } from '../old_db/entity/module_file.entity';
+import { OldModuleImage } from '../old_db/entity/oldmoduleimage.entity';
+import { OldHomeCare } from '../old_db/entity/oldhomecare.entity';
+import { OldChildCareRecords } from '../old_db/entity/oldchildcarerecords.entity';
+import { OldQuestionMatch } from '../old_db/entity/oldquestionmatch.entity';
 //#endregion
 
 //#region 教育訓練
@@ -39,10 +53,7 @@ import { LBWInfant } from '../LBWInfant/LBWInfant.entity'; //低體重
 import { BirthNotification } from '../BirthNotification/BirthNotification.entity'; // 出生通報
 import { T_CHMSSDATA } from '../T_CHMSSDATA/T_CHMSSDATA.entity'; //預防保健 第5次
 import { T_ReferralData } from '../T_ReferralData/T_ReferralData.entity'; //預防保健 1~4、6次
-import { Child } from '../old_db/entity/child.entity';
-import { Childs } from '../childs/childs.entity';
-import { Referral } from '../referral/referral.entity';
-import { OldReferral } from '../old_db/entity/oldreferral.entity';
+
 //#endregion
 
 @Injectable()
@@ -57,6 +68,16 @@ export class TaskService {
     private oldchildsRepository: Repository<Child>,
     @InjectRepository(OldReferral, 'oldConnection')
     private oldreferralRepository: Repository<OldReferral>,
+    @InjectRepository(OldModuleFile, 'oldConnection')
+    private oldmoduleRepository: Repository<OldReferral>,
+    @InjectRepository(OldModuleImage, 'oldConnection')
+    private oldmoduleimageRepository: Repository<OldModuleImage>,
+    @InjectRepository(OldHomeCare, 'oldConnection')
+    private oldhomecareRepository: Repository<OldHomeCare>,
+    @InjectRepository(OldChildCareRecords, 'oldConnection')
+    private oldchildcarerecordsRepository: Repository<OldChildCareRecords>,
+    @InjectRepository(OldQuestionMatch, 'oldConnection')
+    private oldquestionmatchRepository: Repository<OldQuestionMatch>,
     @InjectRepository(ApplyJoinContact)
     private readonly applyJoinContactRepository: Repository<ApplyJoinContact>,
     @InjectRepository(PriorityList)
@@ -93,6 +114,16 @@ export class TaskService {
     private readonly childsRepository: Repository<Childs>,
     @InjectRepository(Referral)
     private readonly referralRepsoitory: Repository<Referral>,
+    @InjectRepository(ModuleFile)
+    private readonly modulefileRepsoitory: Repository<ModuleFile>,
+    @InjectRepository(ModuleImage)
+    private readonly moduleimageRepsoitory: Repository<ModuleImage>,
+    @InjectRepository(HomeCare)
+    private readonly homecareRepsoitory: Repository<HomeCare>,
+    @InjectRepository(ChildCareRecords)
+    private readonly childcarerecordsRepsoitory: Repository<ChildCareRecords>,
+    @InjectRepository(QuestionMatch)
+    private readonly questionmatchRepsoitory: Repository<QuestionMatch>,
   ) {
     setTimeout(() => {
       this.fetchPreventiveCare()
@@ -1107,6 +1138,17 @@ export class TaskService {
     const batchSize = 1000;
     let lastId: string | null = null;
 
+    // 新增：讀取 last_formshead_id.txt
+    try {
+      const txtPath = path.join(process.cwd(), 'last_formshead_id.txt');
+      if (fs.existsSync(txtPath)) {
+        const fileContent = fs.readFileSync(txtPath, { encoding: 'utf8' }).trim();
+        if (fileContent) lastId = fileContent;
+      }
+    } catch (err) {
+      console.error('讀取 last_formshead_id.txt 失敗:', err);
+    }
+
     // 只查一次對照表
     const cityAreaList = await this.applyJoinContactRepository.query(`
     SELECT AreaType, AreaCode, AreaName FROM CityArea
@@ -1125,6 +1167,7 @@ export class TaskService {
     // const existedIds = new Set(existedRows.map(row => row.ID));
 
     while (true) {
+      console.log('FormsHead lastId:' + lastId)
       // 步驟1：抓一批 FormsHead 資料
       let qb = this.formsHeadRepository
         .createQueryBuilder('fh')
@@ -1216,11 +1259,11 @@ export class TaskService {
           'm_users.Account AS ModifyCode',
           'c_users.Account AS CreateCode'
         ])
-        .orderBy('fh.ID', 'DESC')
+        .orderBy('fh.ID', 'ASC')
         .limit(batchSize);
 
       if (lastId) {
-        qb = qb.where('fh.ID < :lastId', { lastId });
+        qb = qb.where('fh.ID > :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
@@ -1275,7 +1318,7 @@ export class TaskService {
             CreateUserID: createUserId,
           });
         } else {
-          continue;
+          // continue;
         }
 
         // existedIds.add(item.ID); // 寫入後同步加進 Set，避免重複
@@ -1283,31 +1326,51 @@ export class TaskService {
       }
     }
 
+    if (lastId) {
+      try {
+        const txtPath = path.join(process.cwd(), 'last_formshead_id.txt');
+        fs.writeFileSync(txtPath, lastId, { encoding: 'utf8' });
+      } catch (err) {
+        console.error('寫入 lastId 到 txt 檔案失敗:', err);
+      }
+    }
+
     console.log('FormsHeadTransformOneByOne 全部轉換完成！');
   }
-
   async ChildsTransformOneByOne() {
     const batchSize = 1000;
     let lastId: string | null = null;
 
-    //只找一次對照表
-    const accountList = await this.accountRepository.find({ select: ['USERNAME', 'ACCOUNT_ID'] });
+    // 讀取 last_Childs_id.txt
+    try {
+      const txtPath = path.join(process.cwd(), 'last_Childs_id.txt');
+      if (fs.existsSync(txtPath)) {
+        const fileContent = fs.readFileSync(txtPath, { encoding: 'utf8' }).trim();
+        if (fileContent) lastId = fileContent;
+      }
+    } catch (err) {
+      console.error('讀取 last_Childs_id.txt 失敗:', err);
+    }
 
-    const accountNameMap = new Map(accountList.map(a => [a.USERNAME, a.ACCOUNT_ID]));
-    //找Childs的FormsHeadID
-    const existRows = await this.childsRepository
-      .createQueryBuilder('cd')
-      .select(['cd.ID'])
-      .getMany();
-    const existedIDs = new Set(existRows.map(row => row.ID))
+    // //只找一次對照表
+    // const accountList = await this.accountRepository.find({ select: ['USERNAME', 'ACCOUNT_ID'] });
 
-    const formsHeadRows = await this.formsHeadRepository
-      .createQueryBuilder('f')
-      .select(['f.ID'])
-      .getMany();
-    const formsHeadIDs = new Set(formsHeadRows.map(row => row.ID));
+    // const accountNameMap = new Map(accountList.map(a => [a.USERNAME, a.ACCOUNT_ID]));
+    // //找Childs的FormsHeadID
+    // const existRows = await this.childsRepository
+    //   .createQueryBuilder('cd')
+    //   .select(['cd.ID'])
+    //   .getMany();
+    // const existedIDs = new Set(existRows.map(row => row.ID))
+
+    // const formsHeadRows = await this.formsHeadRepository
+    //   .createQueryBuilder('f')
+    //   .select(['f.ID'])
+    //   .getMany();
+    // const formsHeadIDs = new Set(formsHeadRows.map(row => row.ID));
 
     while (true) {
+      console.log('Childs lastId:' + lastId)
       let qb = this.oldchildsRepository
         .createQueryBuilder('c')
         .leftJoin('Users', 'm_users', 'c.ModifyUserID = m_users.ID')
@@ -1342,62 +1405,89 @@ export class TaskService {
           'c.CaseSourceText6 as CaseSourceText6',
           'm_users.Account as ModifyCode'
         ])
-        .orderBy('c.ID', 'DESC')
+        .orderBy('c.ID', 'ASC')
         .limit(batchSize);
       if (lastId) {
-        qb = qb.where('c.ID < :lastId', { lastId });
+        qb = qb.where('c.ID > :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
       if (result.length === 0) break;
 
       for (const item of result) {
-        //檢查是否有重複c.ID
-        if (existedIDs.has(item.ID)) {
-          lastId = item.ID;
-          continue;
-        }
-        //檢查FormsHead裡面是否有這筆個案資料
-        if (!formsHeadIDs.has(item.PrincipalID)) {
-          lastId = item.ID;
-          continue;
-        }
-
-        const processedCase = {
-          ...item
-        };
-
-        const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
-
-        await this.childsRepository.save({
-          ...processedCase,
-          ID: item.ID,
-          PrincipalID: item.PrincipalID,
-          ModifyUserID: modifyUserId,
+        // //檢查是否有重複c.ID
+        // if (existedIDs.has(item.ID)) {
+        //   lastId = item.ID;
+        //   continue;
+        // }
+        // //檢查FormsHead裡面是否有這筆個案資料
+        // if (!formsHeadIDs.has(item.PrincipalID)) {
+        //   lastId = item.ID;
+        //   continue;
+        // }
+        //如果有ID + PrincipalID
+        const res = await this.childsRepository.findOne({
+          where: {
+            ID: item.ID,
+            PrincipalID: item.PrincipalID
+          }
         })
-        existedIDs.add(item.PrincipalID);
+
+        if (!res) {
+          const processedCase = {
+            ...item
+          };
+
+          await this.childsRepository.save({
+            ...processedCase,
+            ID: item.ID,
+            PrincipalID: item.PrincipalID,
+          })
+        } else {
+          // lastId = item.ID;
+          // continue;
+        }
+
         lastId = item.ID;
       }
-      // const prevLastId = lastId;
-      // lastId = result[result.length - 1].ID;
-      // console.log(`(Childs)lastId 變更：${prevLastId} => ${lastId}`);
+
     }
+
+    if (lastId) {
+      try {
+        const txtPath = path.join(process.cwd(), 'last_Childs_id.txt');
+        fs.writeFileSync(txtPath, lastId, { encoding: 'utf8' });
+      } catch (err) {
+        console.error('寫入 lastId 到 txt 檔案失敗:', err);
+      }
+    }
+
     console.log('ChildsTransformOneByOne 全部轉換完成！');
   }
-
   async ReferralTransforOneByOne() {
     const batchSize = 1000;
     let lastId: string | null = null;
 
-    //找Childs的FormsHeadID
+    // 讀取 last_Referral_id.txt
+    try {
+      const txtPath = path.join(process.cwd(), 'last_Referral_id.txt');
+      if (fs.existsSync(txtPath)) {
+        const fileContent = fs.readFileSync(txtPath, { encoding: 'utf8' }).trim();
+        if (fileContent) lastId = fileContent;
+      }
+    } catch (err) {
+      console.error('讀取 last_Referral_id.txt 失敗:', err);
+    }
 
-    const existRows = await this.referralRepsoitory
-      .createQueryBuilder('r')
-      .select(['r.ID'])
-      .getMany();
-    const existIDs = new Set(existRows.map(row => row.ID));
+    //找Referral的FormsHeadID
+    // const existRows = await this.referralRepsoitory
+    //   .createQueryBuilder('r')
+    //   .select(['r.ID'])
+    //   .getMany();
+    // const existIDs = new Set(existRows.map(row => row.ID));
 
     while (true) {
+      console.log('Referral lastId:' + lastId)
       let qb = this.oldreferralRepository
         .createQueryBuilder('r')
         .leftJoin('FormsHead', 'f', 'r.PrincipalID = f.ID')
@@ -1432,35 +1522,486 @@ export class TaskService {
           'r.SDMemo as SDMemo',
           'r.SuspectedMemo as SuspectedMemo',
         ])
-        .orderBy('r.ID', 'DESC')
+        .orderBy('r.ID', 'ASC')
         .limit(batchSize);
       if (lastId) {
-        qb = qb.where('r.ID < :lastId', { lastId });
+        qb = qb.where('r.ID > :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
       if (result.length === 0) break;
 
       for (const item of result) {
-        if (existIDs.has(item.PrincipalID)) {
-          lastId = item.ID;
-          continue;
-        }
-
-        const processedCase = {
-          ...item
-        };
-
-        await this.referralRepsoitory.save({
-          ...processedCase,
-          PrincipalID: item.PrincipalID,
+        // if (existIDs.has(item.PrincipalID)) {
+        //   lastId = item.ID;
+        //   continue;
+        // }
+        //找到ID比對
+        const res = await this.referralRepsoitory.findOne({
+          where: {
+            ID: item.ID,
+            PrincipalID: item.PrincipalID
+          }
         })
-        existIDs.add(item.PrincipalID);
+        //如果沒有則儲存
+        if (!res) {
+          const processedCase = {
+            ...item
+          };
+
+          await this.referralRepsoitory.save({
+            ...processedCase,
+            PrincipalID: item.PrincipalID,
+          })
+        }
         lastId = item.ID;
+      }
+    }
+    if (lastId) {
+      try {
+        const txtPath = path.join(process.cwd(), 'last_Referral_id.txt');
+        fs.writeFileSync(txtPath, lastId, { encoding: 'utf8' });
+      } catch (err) {
+        console.error('寫入 lastId 到 txt 檔案失敗:', err);
       }
     }
     console.log('ReferralTransforOneByOne 全部轉換完成！');
   }
+  //圖片
+  async Module_FileTransforOneByOne() {
+    const batchSize = 1000;
+    let lastId: string | null = null;
+
+    // 讀取 last_Module_File_id.txt
+    try {
+      const txtPath = path.join(process.cwd(), 'last_Module_File_id.txt');
+      if (fs.existsSync(txtPath)) {
+        const fileContent = fs.readFileSync(txtPath, { encoding: 'utf8' }).trim();
+        if (fileContent) lastId = fileContent;
+      }
+    } catch (err) {
+      console.error('讀取 last_Module_File_id.txt 失敗:', err);
+    }
+
+    while (true) {
+      console.log('Module_File lastId:' + lastId)
+      let qb = this.oldmoduleRepository
+        .createQueryBuilder('m')
+        .leftJoin('FormsHead', 'f', 'm.ItemID = f.ID')
+        .select([
+          'm.ID as ID',
+          'm.ItemID as ItemID',
+          'm.FileDescription as FileDescription',
+          'm.FileName as FileName',
+          'm.WebControlID as WebControlID',
+          'm.FileSize as FileSize',
+          'm.CreateDate as CreateDate',
+          'm.Sort as Sort',
+          'm.WebID as WebID',
+        ])
+        .orderBy('m.ID', 'ASC')
+        .limit(batchSize);
+
+      if (lastId) {
+        qb = qb.where('m.ID > :lastId', { lastId });
+      }
+
+      const result = await qb.getRawMany();
+      if (result.length === 0) break;
+
+      for (const item of result) {
+
+        //找到ID比對
+        const res = await this.modulefileRepsoitory.findOne({
+          where: {
+            ID: item.ID
+          }
+        });
+
+        //如果沒有則儲存
+        if (!res) {
+          //內容
+          const processedCase = {
+            ...item,
+          }
+
+          await this.modulefileRepsoitory.save({
+            ...processedCase
+          });
+
+        } else {
+          // continue;
+        }
+
+        lastId = item.ID
+      }
+    }
+    if (lastId) {
+      try {
+        const txtPath = path.join(process.cwd(), 'last_Module_File_id.txt');
+        fs.writeFileSync(txtPath, lastId, { encoding: 'utf8' });
+      } catch (err) {
+        console.error('寫入 lastId 到 txt 檔案失敗:', err);
+      }
+    }
+
+    console.log('Module_FileTransforOneByOne 全部轉換完成！')
+  }
+  async ModuleImageTransforOneByOne() {
+    const batchSize = 1000;
+    let lastId: string | null = null;
+
+    // 讀取 last_ModuleImage_id.txt
+    try {
+      const txtPath = path.join(process.cwd(), 'last_ModuleImage_id.txt');
+      if (fs.existsSync(txtPath)) {
+        const fileContent = fs.readFileSync(txtPath, { encoding: 'utf8' }).trim();
+        if (fileContent) lastId = fileContent;
+      }
+    } catch (err) {
+      console.error('讀取 last_ModuleImage_id.txt 失敗:', err);
+    }
+
+    while (true) {
+      console.log('ModuleImage lastId:' + lastId)
+      let qb = this.oldmoduleimageRepository
+        .createQueryBuilder('mi')
+        .leftJoin('FormsHead', 'f', 'mi.ItemID = f.ID')
+        .select([
+          'mi.ID as ID',
+          'mi.ItemID as ItemID',
+          'mi.ImageDescription as ImageDescription',
+          'mi.ImageName as ImageName',
+          'mi.ImageSummary as ImageSummary',
+          'mi.LinkURL as LinkURL',
+          'mi.WebControlID as WebControlID',
+          'mi.CreateDate as CreateDate',
+          'mi.Sort as Sort',
+        ])
+        .orderBy('mi.ID', 'ASC')
+        .limit(batchSize);
+      if (lastId) {
+        qb = qb.where('mi.ID > :lastId', { lastId });
+      }
+
+      const result = await qb.getRawMany();
+      if (result.length === 0) break;
+
+      for (const item of result) {
+
+        //找到ID比對
+        const res = await this.modulefileRepsoitory.findOne({
+          where: {
+            ID: item.ID
+          }
+        });
+
+        //如果沒有則儲存
+        if (!res) {
+          //內容
+          const processedCase = {
+            ...item,
+          }
+
+          //存到Module_Image
+          await this.moduleimageRepsoitory.save({
+            ...processedCase
+          });
+
+        } else {
+          // continue;
+        }
+        lastId = item.ID
+      }
+    }
+    if (lastId) {
+      try {
+        const txtPath = path.join(process.cwd(), 'last_ModuleImage_id.txt');
+        fs.writeFileSync(txtPath, lastId, { encoding: 'utf8' });
+      } catch (err) {
+        console.error('寫入 lastId 到 txt 檔案失敗:', err);
+      }
+    }
+    console.log('Module_ImageTransforOneByOne 全部轉換完成！')
+  }
+  async HomeCareTransforOneByOne() {
+    const batchSize = 1000;
+    let lastId: string | null = null;
+
+    try {
+      const txtPath = path.join(process.cwd(), 'last_HomeCare_id.txt');
+      if (fs.existsSync(txtPath)) {
+        const fileContent = fs.readFileSync(txtPath, { encoding: 'utf8' }).trim();
+        if (fileContent) lastId = fileContent;
+      }
+    } catch (err) {
+      console.error('讀取 last_HomeCare_id.txt 失敗:', err);
+    }
+
+    //轉換MID
+    const organList = await this.hospitalOrganRepository.find({ select: ['OrganCode', 'OrganSno'] });
+    const organCodeMap = new Map(organList.map(o => [o.OrganCode, o.OrganSno]));
+
+    while (true) {
+      console.log('HomeCare lastId:' + lastId)
+      let qb = this.oldhomecareRepository
+        .createQueryBuilder('h')
+        .leftJoin('MedicalInstitution', 'mi', 'h.MID = mi.ID')
+        .leftJoin('FormsHead', 'f', 'h.PrincipalID = f.ID')
+        .select([
+          'h.ID as ID',
+          'h.PrincipalID as PrincipalID',
+          'h.Subject as Subject',
+          'h.Method as Method',
+          'h.ExcuteDate as ExcuteDate',
+          'h.CreateDate as CreateDate',
+          'h.Sort as Sort',
+          'h.QID as QID',
+          'h.MID as MID',
+          'h.Development as Development',
+          'h.Nutrition as Nutrition',
+          'h.Behavior as Behavior',
+          'h.ParentChild as ParentChild',
+          'h.Safety as Safety',
+          'h.DevelopmentTxt as DevelopmentTxt',
+          'h.NutritionTxt as NutritionTxt',
+          'h.BehaviorTxt as BehaviorTxt',
+          'h.ParentChildTxt as ParentChildTxt',
+          'h.SafetyTxt as SafetyTxt',
+          'mi.Code AS MCode',
+        ])
+        .orderBy('h.ID', 'ASC')
+        .limit(batchSize);
+      if (lastId) {
+        qb = qb.where('h.ID > :lastId', { lastId });
+      }
+
+      const result = await qb.getRawMany();
+      if (result.length === 0) break;
+
+      for (const item of result) {
+
+        //找到ID比對
+        const res = await this.homecareRepsoitory.findOne({
+          where: {
+            ID: item.ID
+          }
+        });
+
+        //如果沒有則儲存
+        if (!res) {
+          //內容
+          const processedCase = {
+            ...item,
+          }
+
+          const mId = processedCase.MID ? organCodeMap.get(processedCase.MID) ?? null : null;
+
+          //存到HomeCare
+          await this.homecareRepsoitory.save({
+            ...processedCase,
+            IsDel: 0,
+            MID: mId,
+          });
+
+        } else {
+          // continue;
+        }
+        lastId = item.ID
+      }
+    }
+    if (lastId) {
+      try {
+        const txtPath = path.join(process.cwd(), 'last_HomeCare_id.txt');
+        fs.writeFileSync(txtPath, lastId, { encoding: 'utf8' });
+      } catch (err) {
+        console.error('寫入 lastId 到 txt 檔案失敗:', err);
+      }
+    }
+    console.log('HomeCareTransforOneByOne 全部轉換完成！');
+  }
+  async ChildCareRecordsTransforOneByOne() {
+    const batchSize = 1000;
+    let lastId: string | null = null;
+
+    // 讀取 last_ChildCareRecords_id.txt
+    try {
+      const txtPath = path.join(process.cwd(), 'last_ChildCareRecords_id.txt');
+      if (fs.existsSync(txtPath)) {
+        const fileContent = fs.readFileSync(txtPath, { encoding: 'utf8' }).trim();
+        if (fileContent) lastId = fileContent;
+      }
+    } catch (err) {
+      console.error('讀取 last_ChildCareRecords_id.txt 失敗:', err);
+    }
+
+    //轉換MID、account、
+    const organList = await this.hospitalOrganRepository.find({ select: ['OrganCode', 'OrganSno'] });
+    const accountList = await this.accountRepository.find({ select: ['USERNAME', 'ACCOUNT_ID'] });
+    const organCodeMap = new Map(organList.map(o => [o.OrganCode, o.OrganSno]));
+    const accountNameMap = new Map(accountList.map(a => [a.USERNAME, a.ACCOUNT_ID]));
+
+    while (true) {
+      console.log('ChildCareRecords lastId:' + lastId)
+      let qb = this.oldchildcarerecordsRepository
+        .createQueryBuilder('ccr')
+        .leftJoin('MedicalInstitution', 'mi', 'ccr.MID = mi.ID')
+        .leftJoin('FormsHead', 'f', 'ccr.FormsHeadID = f.ID')
+        .leftJoin('Users', 'o_users', 'ccr.OwnerID = o_users.ID')
+        .leftJoin('Users', 'u_users', 'ccr.CreateUserID = u_users.ID')
+        .select([
+          'ccr.ID as ID',
+          'ccr.FormsHeadID as FormsHeadID',
+          'ccr.OwnerID as OwnerID',
+          'ccr.MID as MID',
+          'ccr.ManagementDate as ManagementDate',
+          'ccr.ManagementMethod as ManagementMethod',
+          'ccr.OtherDescription as OtherDescription',
+          'ccr.Remarks as Remarks',
+          'ccr.CreateUserID as CreateUserID',
+          'ccr.CreateDate as CreateDate',
+          'ccr.ModifyUserID as ModifyUserID',
+          'ccr.ModifyDate as ModifyDate',
+          'mi.Code AS MCode',
+          'o_users.Account AS OwnerCode',
+          'u_users.Account AS CreateCode',
+        ])
+        .orderBy('ccr.ID', 'ASC')
+        .limit(batchSize);
+      if (lastId) {
+        qb = qb.where('ccr.ID > :lastId', { lastId });
+      }
+
+      const result = await qb.getRawMany();
+      if (result.length === 0) break;
+
+      for (const item of result) {
+
+        //找到ID比對
+        const res = await this.homecareRepsoitory.findOne({
+          where: {
+            ID: item.ID
+          }
+        });
+
+        //如果沒有則儲存
+        if (!res) {
+          //內容
+          const processedCase = {
+            ...item,
+          }
+
+          const mId = processedCase.MID ? organCodeMap.get(processedCase.MID) ?? null : null;
+          const ownerId = processedCase.OwnerCode ? accountNameMap.get(processedCase.OwnerCode) ?? null : null;
+          const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
+          const createUserId = processedCase.CreateCode ? accountNameMap.get(processedCase.CreateCode) ?? 0 : null;  //如果沒有帳號先塞0
+
+
+          //存到HomeCare
+          await this.childcarerecordsRepsoitory.save({
+            ...processedCase,
+            IsDel: 0,
+            MID: mId,
+            OwnerID: ownerId,
+            ModifyUserID: modifyUserId,
+            CreateUserID: createUserId,
+          });
+
+        } else {
+          // continue;
+        }
+        lastId = item.ID
+      }
+    }
+    if (lastId) {
+      try {
+        const txtPath = path.join(process.cwd(), 'last_ChildCareRecords_id.txt');
+        fs.writeFileSync(txtPath, lastId, { encoding: 'utf8' });
+      } catch (err) {
+        console.error('寫入 lastId 到 txt 檔案失敗:', err);
+      }
+    }
+    console.log('ChildCareRecordsTransforOneByOne 全部轉換完成！');
+  };
+  async QuestionMatchTranforOneByOne() {
+    const batchSize = 1000;
+    let lastId: string | null = null;
+
+    // 讀取 last_QuestionMatch_id.txt
+    try {
+      const txtPath = path.join(process.cwd(), 'last_QuestionMatch_id.txt');
+      if (fs.existsSync(txtPath)) {
+        const fileContent = fs.readFileSync(txtPath, { encoding: 'utf8' }).trim();
+        if (fileContent) lastId = fileContent;
+      }
+    } catch (err) {
+      console.error('讀取 last_QuestionMatch_id.txt 失敗:', err);
+    }
+
+    while (true) {
+      console.log('QuestionMatch lastId:' + lastId)
+      let qb = this.oldquestionmatchRepository
+        .createQueryBuilder('qm')
+        .leftJoin('FormsHead', 'f', 'qm.UserID = f.ID')
+        .select([
+          'qm.ID as ID',
+          'qm.UserID as UserID',
+          'qm.QID as QID',
+          'qm.Answer as Answer',
+          'qm.CreateDate as CreateDate',
+          'qm.IsLock as IsLock',
+          'qm.VisitDate as VisitDate',
+          'qm.QTypes as QTypes',
+          'qm.NotApplicableText as NotApplicableText',
+          'qm.Distance as Distance',
+          'qm.DistanceMemo as DistanceMemo',
+          '0 as IsDel'
+        ])
+        .orderBy('qm.ID', 'ASC')
+        .limit(batchSize);
+      if (lastId) {
+        qb = qb.where('qm.ID > :lastId', { lastId });
+      }
+
+      const result = await qb.getRawMany();
+      if (result.length === 0) break;
+
+      for (const item of result) {
+
+        //找到ID比對
+        const res = await this.homecareRepsoitory.findOne({
+          where: {
+            ID: item.ID
+          }
+        });
+
+        //如果沒有則儲存
+        if (!res) {
+          //內容
+          const processedCase = {
+            ...item,
+          }
+          //存到HomeCare
+          await this.questionmatchRepsoitory.save({
+            ...processedCase,
+          });
+
+        } else {
+          // continue;
+        }
+        lastId = item.ID
+      }
+    }
+    if (lastId) {
+      try {
+        const txtPath = path.join(process.cwd(), 'last_QuestionMatch_id.txt');
+        fs.writeFileSync(txtPath, lastId, { encoding: 'utf8' });
+      } catch (err) {
+        console.error('寫入 lastId 到 txt 檔案失敗:', err);
+      }
+    }
+    console.log('QuestionMatchTranforOneByOne 全部轉換完成！');
+  };
   // async FormsHeadTransformOneByOne() {
   //   const batchSize = 1000;
   //   let lastId: string | null = null;

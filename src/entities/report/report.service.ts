@@ -9,16 +9,16 @@ import { CommonService } from '../../common/common.service';
 let pgSource: any;
 
 const list: any = [
-  {
-    name: '幼兒個案清單',
-    value: 'R01',
-    pages: [
-      {
-        name: '幼兒個案清單',
-        startRow: 6
-      }
-    ]
-  },
+  // {
+  //   name: '幼兒個案清單 no use',
+  //   value: 'R01',
+  //   pages: [
+  //     {
+  //       name: '幼兒個案清單',
+  //       startRow: 6
+  //     }
+  //   ]
+  // },
   {
     name: '各行政區資源布建情形',
     value: 'R02',
@@ -42,7 +42,11 @@ const list: any = [
     pages: [
       {
         name: '工作表1',
-        startRow: 6
+        startRow: 6,
+        sp: {
+          name: 'R03_Designated_Case_List',
+          params: []
+        }
       }
     ]
   },
@@ -55,10 +59,10 @@ const list: any = [
         startRow: 5,
         sp: {
           name: 'R04_NewBornChilds_Trans_Count',
-            params: [
-              { name: '@StartDate', from: 'sdate' },
-              { name: '@EndDate', from: 'edate' }
-            ]
+          params: [
+            { name: '@StartDate', from: 'sdate' },
+            { name: '@EndDate', from: 'edate' }
+          ]
         }
       }
     ]
@@ -86,7 +90,14 @@ const list: any = [
     pages: [
       {
         name: '各區院所收案數與品質成效',
-        startRow: 6
+        startRow: 6,
+        sp: {
+          name: 'R06_Hospital_Case_Intake_Report',
+          params: [
+            { name: '@StartDate', from: 'sdate' },
+            { name: '@EndDate', from: 'edate' }
+          ]
+        }
       }
     ]
   },
@@ -96,7 +107,14 @@ const list: any = [
     pages: [
       {
         name: '醫師於年度期程內之收案總數統計',
-        startRow: 6
+        startRow: 6,
+        sp: {
+          name: 'R07_Doctor_Case_Counts_Age_Group_Distribution',
+          params: [
+            { name: '@StartDate', from: 'sdate' },
+            { name: '@EndDate', from: 'edate' }
+          ]
+        }
       },
       {
         name: '個案收案時年齡分佈統計表',
@@ -110,7 +128,14 @@ const list: any = [
     pages: [
       {
         name: '幼兒個案管理細項統計',
-        startRow: 7
+        startRow: 7,
+        sp: {
+          name: 'R08_ChildCase_DetailList',
+          params: [
+            { name: '@StartDate', from: 'sdate' },
+            { name: '@EndDate', from: 'edate' }
+          ]
+        }
       }
     ]
   },
@@ -120,7 +145,11 @@ const list: any = [
     pages: [
       {
         name: '工作表1',
-        startRow: 6
+        startRow: 6,
+        sp: {
+          name: 'R09_Overtime_Case',
+          params: []
+        }
       }
     ]
   },
@@ -130,7 +159,14 @@ const list: any = [
     pages: [
       {
         name: '幼兒個案結案理由統計',
-        startRow: 6
+        startRow: 6,
+        sp: {
+          name: 'R10_CaseEnd_Reason',
+          params: [
+            { name: '@StartDate', from: 'sdate' },
+            { name: '@EndDate', from: 'edate' }
+          ]
+        }
       }
     ]
   },
@@ -140,7 +176,11 @@ const list: any = [
     pages: [
       {
         name: '工作表1',
-        startRow: 7
+        startRow: 7,
+        sp: {
+          name: 'R11_CaseReview_List',
+          params: []
+        }
       }
     ]
   },
@@ -150,32 +190,39 @@ const list: any = [
     pages: [
       {
         name: '工作表1',
-        startRow: 6
+        startRow: 6,
+        sp: {
+          name: 'R12_Case_DocChange_Count',
+          params: [
+            { name: '@StartDate', from: 'sdate' },
+            { name: '@EndDate', from: 'edate' }
+          ]
+        }
       }
     ]
   },
-  {
-    name: '通報轉介及居家訪視個案名單',
-    value: 'R13',
-    pages: [
-      {
-        name: '通報疑似發展遲緩個案名單',
-        startRow: 7
-      },
-      {
-        name: '脆家與兒少保通報轉介個案名單',
-        startRow: 7
-      },
-      {
-        name: '新生兒延長性黃疸轉介',
-        startRow: 7
-      },
-      {
-        name: '居家訪視個案名單',
-        startRow: 7
-      }
-    ]
-  }
+  // {
+  //   name: '通報轉介及居家訪視個案名單 no use',
+  //   value: 'R13',
+  //   pages: [
+  //     {
+  //       name: '通報疑似發展遲緩個案名單',
+  //       startRow: 7
+  //     },
+  //     {
+  //       name: '脆家與兒少保通報轉介個案名單',
+  //       startRow: 7
+  //     },
+  //     {
+  //       name: '新生兒延長性黃疸轉介',
+  //       startRow: 7
+  //     },
+  //     {
+  //       name: '居家訪視個案名單',
+  //       startRow: 7
+  //     }
+  //   ]
+  // }
 ]
 
 @Injectable()
@@ -306,11 +353,24 @@ async function processExcel(import_data: any) {
     sheet.getCell('A3').value = a3_str;
 
     if (n > 0) {
-      sheet.spliceRows(startRow, 0, ...Array(n).fill([]));
-      for (let i = 0; i < n; i++) {
-        const r = startRow + i;
-        writeRowSequential(sheet, r, data[i]);
-      }
+      // sheet.spliceRows(startRow, 0, ...Array(n).fill([]));
+
+      // 產生 n 個不同的空陣列
+      // const emptyRows = Array.from({ length: n }, () => []);
+      // sheet.spliceRows(startRow, 0, ...emptyRows);
+
+      // 用迴圈插入空列，避免展開過多參數造成堆疊溢位
+      // for (let i = 0; i < n; i++) {
+      //   sheet.spliceRows(startRow, 0, []);
+      // }
+      // for (let i = 0; i < n; i++) {
+      //   const r = startRow + i;
+      //   writeRowSequential(sheet, r, data[i]);
+      // }
+
+      // 先將所有資料轉成陣列（每一列一個陣列）
+      const rows = data.map(rec => Array.isArray(rec) ? rec : Object.values(rec ?? {}));
+      sheet.insertRows(startRow, rows);
     }
   }
 
@@ -335,7 +395,7 @@ function createCondition(type: string, import_data: any) {
 
   const condition: any = {};
 
-  if (['R01', 'R02', 'R04', 'R05', 'R06'].includes(type)) {
+  if (['R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08', 'R09', 'R10', 'R11' , 'R12', 'R13'].includes(type)) {
     let sdate = careStart;
     let edate = careEnd;
     if (schedule === 'customPeriod') {
@@ -351,35 +411,36 @@ function createCondition(type: string, import_data: any) {
     if (doc_name)
       condition.doc_name = doc_name;
 
-  } else if (['R03'].includes(type)) {
-    let sdate = careStart;
-    let edate = careEnd;
-    if (schedule === 'customPeriod') {
-      sdate = other_sdate;
-      edate = other_edate;
-    }
-    condition.sdate = sdate;
-    condition.edate = edate;
+  } 
+  // else if (['R03'].includes(type)) {
+  //   let sdate = careStart;
+  //   let edate = careEnd;
+  //   if (schedule === 'customPeriod') {
+  //     sdate = other_sdate;
+  //     edate = other_edate;
+  //   }
+  //   condition.sdate = sdate;
+  //   condition.edate = edate;
 
-  } else if (['R07'].includes(type)) {
-    let sdate = careStart;
-    if (schedule === 'customPeriod') {
-      sdate = other_sdate;
-    }
-    condition.sdate = sdate;
+  // } else if (['R07'].includes(type)) {
+  //   let sdate = careStart;
+  //   if (schedule === 'customPeriod') {
+  //     sdate = other_sdate;
+  //   }
+  //   condition.sdate = sdate;
 
-  } else if (['R08'].includes(type)) {
-    const sdate = other_sdate;
-    const edate = other_edate;
-    condition.sdate = sdate;
-    condition.edate = edate;
+  // } else if (['R08'].includes(type)) {
+  //   const sdate = other_sdate;
+  //   const edate = other_edate;
+  //   condition.sdate = sdate;
+  //   condition.edate = edate;
 
-  } else if (['R09'].includes(type)) {
-    if (OrganName)
-      condition.OrganName = OrganName;
-    if (doc_name)
-      condition.doc_name = doc_name;
-  }
+  // } else if (['R09'].includes(type)) {
+  //   if (OrganName)
+  //     condition.OrganName = OrganName;
+  //   if (doc_name)
+  //     condition.doc_name = doc_name;
+  // }
 
   return condition;
 }
