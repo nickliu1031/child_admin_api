@@ -190,12 +190,12 @@ export class CaseManagerBindingService {
                 'binding.DoctorId AS DoctorId',
                 'binding.CaseManagerId AS CaseManagerId',
                 'caseaccount.ACCOUNT_ID AS account_id',
-                'account.ACCOUNT_ID AS doctorid',
+                'account.ACCOUNT_ID AS docAccountId',
                 'docorgan.OrganCode AS docOrganCode',
                 'docorgan.OrganSno AS docOrganSno',
                 'docorgan.OrganName AS docOrganName',
                 'docorgan.OrganCityCode AS docOrganCityCode',
-                'docorgan.OrganAreaCode AS docOrganOrganAreaCode',
+                'docorgan.OrganAreaCode AS docOrganAreaCode',
                 'account.ROLE_TYPE AS docROLE_TYPE',
             ])
 
