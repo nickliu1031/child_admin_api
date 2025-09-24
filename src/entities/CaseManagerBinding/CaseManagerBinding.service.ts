@@ -171,6 +171,11 @@ export class CaseManagerBindingService {
                 'organ',
                 'organ.OrganCode = casemanager.OrganCode'
             )
+            .leftJoin(
+                'HospitalOrgan',
+                'docorgan',
+                'docorgan.OrganSno = account.unit_id'
+            )
             .select([
                 'binding.BindingId AS BindingId',
                 'casemanager.Account AS username',
@@ -184,7 +189,14 @@ export class CaseManagerBindingService {
                 'binding.UnbindingDT AS UnbindingDT',
                 'binding.DoctorId AS DoctorId',
                 'binding.CaseManagerId AS CaseManagerId',
-                'caseaccount.ACCOUNT_ID AS account_id'
+                'caseaccount.ACCOUNT_ID AS account_id',
+                'account.ACCOUNT_ID AS doctorid',
+                'docorgan.OrganCode AS docOrganCode',
+                'docorgan.OrganSno AS docOrganSno',
+                'docorgan.OrganName AS docOrganName',
+                'docorgan.OrganCityCode AS docOrganCityCode',
+                'docorgan.OrganAreaCode AS docOrganOrganAreaCode',
+                'account.ROLE_TYPE AS docROLE_TYPE',
             ])
 
         // 綁定醫師帳號

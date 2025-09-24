@@ -152,11 +152,28 @@ export class BirthNotificationService {
         'ho',
         'ho.OrganCode = lbw.NowHospID'
       )
+      .leftJoin(
+        'HospitalOrgan',
+        'ogn',
+        'ogn.OrganSno = fh.MID'
+      )
+      .leftJoin(
+        'ACCOUNT',
+        'acc',
+        'acc.ACCOUNT_ID = fh.OwnerID'
+      )
+      .leftJoin(
+        'CityArea',
+        'city',
+        'city.AreaName = bn.NBBIRTHADDRNAME'
+      )
       .select([
         'bn',
         'lbw',
         'fh',
-        'ho.OrganName AS ho_lbwNowHospName'
+        'ho.OrganName AS ho_lbwNowHospName',
+        'ogn.OrganName AS ogn_AssignOrgan',
+        'acc.C_NAME AS acc_AssignDoctor'
       ])
       .orderBy('fh.CreateDate', 'ASC')
       .andWhere('lbw.CaseSno IS NOT NULL');
@@ -173,7 +190,12 @@ export class BirthNotificationService {
     //   query1.andWhere('bn.NBBIRTHDAY <= :end', { end: data.BirthDay2 });
     // }
 
-    // 出生縣市
+    // 出生縣市(AreaCode)
+    if (data.city) {
+      query1.andWhere('city.AreaCode = :city', { city: data.city });
+    }
+
+    // 出生縣市(Name)
     if (data.NBBIRTHADDRNAME) {
       query1.andWhere('bn.NBBIRTHADDRNAME = :NBBIRTHADDRNAME', { NBBIRTHADDRNAME: data.NBBIRTHADDRNAME });
     }
