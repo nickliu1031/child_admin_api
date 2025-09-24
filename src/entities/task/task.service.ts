@@ -1247,11 +1247,11 @@ export class TaskService {
           'm_users.Account AS ModifyCode',
           'c_users.Account AS CreateCode'
         ])
-        .orderBy('fh.ID', 'DESC')
+        .orderBy('fh.ID', 'ASC')
         .limit(batchSize);
 
       if (lastId) {
-        qb = qb.where('fh.ID < :lastId', { lastId });
+        qb = qb.where('fh.ID > :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
@@ -1306,7 +1306,7 @@ export class TaskService {
             CreateUserID: createUserId,
           });
         } else {
-          continue;
+          // continue;
         }
 
         // existedIds.add(item.ID); // 寫入後同步加進 Set，避免重複
@@ -1339,6 +1339,7 @@ export class TaskService {
     // const formsHeadIDs = new Set(formsHeadRows.map(row => row.ID));
 
     while (true) {
+      console.log('lastId:'+lastId)
       let qb = this.oldchildsRepository
         .createQueryBuilder('c')
         .leftJoin('Users', 'm_users', 'c.ModifyUserID = m_users.ID')
@@ -1373,10 +1374,10 @@ export class TaskService {
           'c.CaseSourceText6 as CaseSourceText6',
           'm_users.Account as ModifyCode'
         ])
-        .orderBy('c.ID', 'DESC')
+        .orderBy('c.ID', 'ASC')
         .limit(batchSize);
       if (lastId) {
-        qb = qb.where('c.ID < :lastId', { lastId });
+        qb = qb.where('c.ID > :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
@@ -1412,21 +1413,13 @@ export class TaskService {
             PrincipalID: item.PrincipalID,
           })
         } else {
-          continue;
+          // lastId = item.ID;
+          // continue;
         }
 
-
-        // const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
-
-
-        // ModifyUserID: modifyUserId,
-
-        // existedIDs.add(item.PrincipalID);
         lastId = item.ID;
       }
-      // const prevLastId = lastId;
-      // lastId = result[result.length - 1].ID;
-      // console.log(`(Childs)lastId 變更：${prevLastId} => ${lastId}`);
+
     }
     console.log('ChildsTransformOneByOne 全部轉換完成！');
   }
@@ -1443,6 +1436,7 @@ export class TaskService {
     // const existIDs = new Set(existRows.map(row => row.ID));
 
     while (true) {
+      console.log('lastId:'+lastId)
       let qb = this.oldreferralRepository
         .createQueryBuilder('r')
         .leftJoin('FormsHead', 'f', 'r.PrincipalID = f.ID')
@@ -1477,10 +1471,10 @@ export class TaskService {
           'r.SDMemo as SDMemo',
           'r.SuspectedMemo as SuspectedMemo',
         ])
-        .orderBy('r.ID', 'DESC')
+        .orderBy('r.ID', 'ASC')
         .limit(batchSize);
       if (lastId) {
-        qb = qb.where('r.ID < :lastId', { lastId });
+        qb = qb.where('r.ID > :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
@@ -1509,7 +1503,6 @@ export class TaskService {
             PrincipalID: item.PrincipalID,
           })
         }
-        // existIDs.add(item.PrincipalID);
         lastId = item.ID;
       }
     }
@@ -1522,6 +1515,7 @@ export class TaskService {
     let lastId: string | null = null;
 
     while (true) {
+      console.log('lastId:'+lastId)
       let qb = this.oldmoduleRepository
         .createQueryBuilder('m')
         .leftJoin('FormsHead', 'f', 'm.ItemID = f.ID')
@@ -1536,11 +1530,11 @@ export class TaskService {
           'm.Sort as Sort',
           'm.WebID as WebID',
         ])
-        .orderBy('m.ID', 'DESC')
+        .orderBy('m.ID', 'ASC')
         .limit(batchSize);
 
       if (lastId) {
-        qb = qb.where('m.ID < :lastId', { lastId });
+        qb = qb.where('m.ID > :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
@@ -1567,7 +1561,7 @@ export class TaskService {
           });
 
         } else {
-          continue;
+          // continue;
         }
 
         lastId = item.ID
@@ -1581,6 +1575,7 @@ export class TaskService {
     let lastId: string | null = null;
 
     while (true) {
+      console.log('lastId:'+lastId)
       let qb = this.oldmoduleimageRepository
         .createQueryBuilder('mi')
         .leftJoin('FormsHead', 'f', 'mi.ItemID = f.ID')
@@ -1595,10 +1590,10 @@ export class TaskService {
           'mi.CreateDate as CreateDate',
           'mi.Sort as Sort',
         ])
-        .orderBy('mi.ID', 'DESC')
+        .orderBy('mi.ID', 'ASC')
         .limit(batchSize);
       if (lastId) {
-        qb = qb.where('mi.ID < :lastId', { lastId });
+        qb = qb.where('mi.ID > :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
@@ -1626,7 +1621,7 @@ export class TaskService {
           });
 
         } else {
-          continue;
+          // continue;
         }
         lastId = item.ID
       }
@@ -1643,6 +1638,7 @@ export class TaskService {
     const organCodeMap = new Map(organList.map(o => [o.OrganCode, o.OrganSno]));
 
     while (true) {
+      console.log('lastId:'+lastId)
       let qb = this.oldhomecareRepository
         .createQueryBuilder('h')
         .leftJoin('MedicalInstitution', 'mi', 'h.MID = mi.ID')
@@ -1669,10 +1665,10 @@ export class TaskService {
           'h.SafetyTxt as SafetyTxt',
           'mi.Code AS MCode',
         ])
-        .orderBy('h.ID', 'DESC')
+        .orderBy('h.ID', 'ASC')
         .limit(batchSize);
       if (lastId) {
-        qb = qb.where('h.ID < :lastId', { lastId });
+        qb = qb.where('h.ID > :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
@@ -1704,7 +1700,7 @@ export class TaskService {
           });
 
         } else {
-          continue;
+          // continue;
         }
         lastId = item.ID
       }
@@ -1722,6 +1718,7 @@ export class TaskService {
     const accountNameMap = new Map(accountList.map(a => [a.USERNAME, a.ACCOUNT_ID]));
 
     while (true) {
+      console.log('lastId:'+lastId)
       let qb = this.oldchildcarerecordsRepository
         .createQueryBuilder('ccr')
         .leftJoin('MedicalInstitution', 'mi', 'ccr.MID = mi.ID')
@@ -1745,10 +1742,10 @@ export class TaskService {
           'o_users.Account AS OwnerCode',
           'u_users.Account AS CreateCode',
         ])
-        .orderBy('ccr.ID', 'DESC')
+        .orderBy('ccr.ID', 'ASC')
         .limit(batchSize);
       if (lastId) {
-        qb = qb.where('ccr.ID < :lastId', { lastId });
+        qb = qb.where('ccr.ID > :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
@@ -1787,7 +1784,7 @@ export class TaskService {
           });
 
         } else {
-          continue;
+          // continue;
         }
         lastId = item.ID
       }
@@ -1800,6 +1797,7 @@ export class TaskService {
     let lastId: string | null = null;
 
     while (true) {
+      console.log('lastId:'+lastId)
       let qb = this.oldquestionmatchRepository
         .createQueryBuilder('qm')
         .leftJoin('FormsHead', 'f', 'qm.UserID = f.ID')
@@ -1817,10 +1815,10 @@ export class TaskService {
           'qm.DistanceMemo as DistanceMemo',
           '0 as IsDel'
         ])
-        .orderBy('qm.ID', 'DESC')
+        .orderBy('qm.ID', 'ASC')
         .limit(batchSize);
       if (lastId) {
-        qb = qb.where('qm.ID < :lastId', { lastId });
+        qb = qb.where('qm.ID > :lastId', { lastId });
       }
 
       const result = await qb.getRawMany();
@@ -1847,7 +1845,7 @@ export class TaskService {
           });
 
         } else {
-          continue;
+          // continue;
         }
         lastId = item.ID
       }

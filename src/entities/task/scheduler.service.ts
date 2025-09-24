@@ -30,13 +30,13 @@ export class SchedulerService implements OnModuleInit {
     const olddbtonewdb = this.commonService.get('olddbtonewdb');
     if (olddbtonewdb.start) {
       try {
-        // await this.TaskService.FormsHeadTransformOneByOne();
-        // await this.TaskService.ChildsTransformOneByOne();
-        // await this.TaskService.ReferralTransforOneByOne();
-        // await this.TaskService.Module_FileTransforOneByOne();
-        // await this.TaskService.ModuleImageTransforOneByOne();
-        // await this.TaskService.HomeCareTransforOneByOne();
-        // await this.TaskService.ChildCareRecordsTransforOneByOne();
+        await this.TaskService.FormsHeadTransformOneByOne();
+        await this.TaskService.ChildsTransformOneByOne();
+        await this.TaskService.ReferralTransforOneByOne();
+        await this.TaskService.Module_FileTransforOneByOne();
+        await this.TaskService.ModuleImageTransforOneByOne();
+        await this.TaskService.HomeCareTransforOneByOne();
+        await this.TaskService.ChildCareRecordsTransforOneByOne();
         await this.TaskService.QuestionMatchTranforOneByOne();
       } catch (error) {
         console.error('查詢失敗', error);
