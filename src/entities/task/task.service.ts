@@ -1317,6 +1317,9 @@ export class TaskService {
             ModifyUserID: modifyUserId,
             CreateUserID: createUserId,
           });
+
+
+          console.log('formshead id:' + item.ID)
         } else {
           // continue;
         }
@@ -1421,23 +1424,19 @@ export class TaskService {
         })
 
         if (!res) {
-          try {
-            const processedCase = {
-              ...item
-            };
-            const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
+          const processedCase = {
+            ...item
+          };
+          const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
 
-            await this.childsRepository.save({
-              ...processedCase,
-              ID: item.ID,
-              PrincipalID: item.PrincipalID,
-              ModifyUserID: modifyUserId
-            })
+          await this.childsRepository.save({
+            ...processedCase,
+            ID: item.ID,
+            PrincipalID: item.PrincipalID,
+            ModifyUserID: modifyUserId
+          })
 
-            console.log('Childs id:' + item.ID)
-          } catch (error: any) {
-            console.error(error.message)
-          }
+          console.log('Childs id:' + item.ID)
 
         } else {
           // lastId = item.ID;
@@ -1539,6 +1538,9 @@ export class TaskService {
             PrincipalID: item.PrincipalID
           }
         })
+
+        console.log('Referral id:' + item.ID)
+
         //如果沒有則儲存
         if (!res) {
           const processedCase = {
@@ -1800,6 +1802,7 @@ export class TaskService {
             MID: mId,
           });
 
+          console.log('homecare id:' + item.ID)
         } else {
           // continue;
         }
@@ -1903,6 +1906,8 @@ export class TaskService {
             CreateUserID: createUserId,
           });
 
+          console.log('ChildCareRecords id:' + item.ID)
+
         } else {
           // continue;
         }
@@ -1981,6 +1986,8 @@ export class TaskService {
           await this.questionmatchRepsoitory.save({
             ...processedCase,
           });
+
+          console.log('QuestionMatch id:' + item.ID)
 
         } else {
           // continue;

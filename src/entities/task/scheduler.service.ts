@@ -32,7 +32,7 @@ export class SchedulerService implements OnModuleInit {
       (async () => { // 不阻塞主執行緒
         try {
           // await this.TaskService.FormsHeadTransformOneByOne();
-          await this.TaskService.ChildsTransformOneByOne();
+          // await this.TaskService.ChildsTransformOneByOne();
           await this.TaskService.ReferralTransforOneByOne();
           await this.TaskService.Module_FileTransforOneByOne();
           await this.TaskService.ModuleImageTransforOneByOne();
@@ -152,4 +152,3 @@ export class SchedulerService implements OnModuleInit {
 // | | +-------- 日期 (1 - 31)
 // | +---------- 小時 (0 - 23)
 // +------------ 分鐘 (0 - 59)
-
