@@ -1352,22 +1352,8 @@ export class TaskService {
       console.error('讀取 last_Childs_id.txt 失敗:', err);
     }
 
-    // //只找一次對照表
-    // const accountList = await this.accountRepository.find({ select: ['USERNAME', 'ACCOUNT_ID'] });
-
-    // const accountNameMap = new Map(accountList.map(a => [a.USERNAME, a.ACCOUNT_ID]));
-    // //找Childs的FormsHeadID
-    // const existRows = await this.childsRepository
-    //   .createQueryBuilder('cd')
-    //   .select(['cd.ID'])
-    //   .getMany();
-    // const existedIDs = new Set(existRows.map(row => row.ID))
-
-    // const formsHeadRows = await this.formsHeadRepository
-    //   .createQueryBuilder('f')
-    //   .select(['f.ID'])
-    //   .getMany();
-    // const formsHeadIDs = new Set(formsHeadRows.map(row => row.ID));
+    const accountList = await this.accountRepository.find({ select: ['USERNAME', 'ACCOUNT_ID'] });
+    const accountNameMap = new Map(accountList.map(a => [a.USERNAME, a.ACCOUNT_ID]));
 
     while (true) {
       console.log('Childs lastId:' + lastId)
@@ -1426,6 +1412,7 @@ export class TaskService {
         //   continue;
         // }
         //如果有ID + PrincipalID
+
         const res = await this.childsRepository.findOne({
           where: {
             ID: item.ID,
@@ -1434,15 +1421,24 @@ export class TaskService {
         })
 
         if (!res) {
-          const processedCase = {
-            ...item
-          };
+          try {
+            const processedCase = {
+              ...item
+            };
+            const modifyUserId = processedCase.ModifyCode ? accountNameMap.get(processedCase.ModifyCode) ?? null : null;
 
-          await this.childsRepository.save({
-            ...processedCase,
-            ID: item.ID,
-            PrincipalID: item.PrincipalID,
-          })
+            await this.childsRepository.save({
+              ...processedCase,
+              ID: item.ID,
+              PrincipalID: item.PrincipalID,
+              ModifyUserID: modifyUserId
+            })
+
+            console.log('Childs id:' + item.ID)
+          } catch (error: any) {
+            console.error(error.message)
+          }
+
         } else {
           // lastId = item.ID;
           // continue;

@@ -31,7 +31,7 @@ export class SchedulerService implements OnModuleInit {
     if (olddbtonewdb.start) {
       (async () => { // 不阻塞主執行緒
         try {
-          await this.TaskService.FormsHeadTransformOneByOne();
+          // await this.TaskService.FormsHeadTransformOneByOne();
           await this.TaskService.ChildsTransformOneByOne();
           await this.TaskService.ReferralTransforOneByOne();
           await this.TaskService.Module_FileTransforOneByOne();
