@@ -71,6 +71,13 @@ export class AccountController {
     return this.accountService.accountMgmtOrganList(searchParams);
   }
 
+  // 院所Sno查醫師
+  @UseGuards(ApiAccessGuard)
+  @Post('accountMgmtDoctorList')
+  async accountMgmtDoctorList(@Body() searchParams: any) {
+    return this.accountService.accountMgmtDoctorList(searchParams);
+  }
+
   // 新增帳號
   @UseGuards(ApiAccessGuard)
   @Post('addAccount')

@@ -232,4 +232,7 @@ export class KidsCaseBase {
 
   @Column({ type: 'bit', nullable: true })
   IsDel: boolean;
+
+  @Column({ type: 'bit', nullable: true })
+  IsTemp: boolean;
 }
