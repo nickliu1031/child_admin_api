@@ -125,9 +125,6 @@ export class TaskService {
     @InjectRepository(QuestionMatch)
     private readonly questionmatchRepsoitory: Repository<QuestionMatch>,
   ) {
-    setTimeout(() => {
-      this.fetchPreventiveCare()
-    }, 5000);
   }
 
   //#region Main
@@ -2783,8 +2780,8 @@ export class TaskService {
       // 取得今天的起訖時間
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      const startTimestamp = today.getTime() / 1000; // 秒
-      const endTimestamp = startTimestamp + 86400;   // 秒
+      const startTimestamp = today.getTime(); // 秒
+      const endTimestamp = startTimestamp + 86400000;   // 秒
 
       console.log('fetchBirthNotification startTimestamp:' + startTimestamp)
       console.log('fetchBirthNotification endTimestamp:' + endTimestamp)
