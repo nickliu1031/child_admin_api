@@ -904,8 +904,10 @@ export class KidsCaseBaseService {
     } = options;
 
     // 模板與字型路徑
-    const pdfPath = path.join(__dirname, '../../../pdf_template/家長同意書_112_v1.pdf');
-    const fontPath = path.join(__dirname, '../../../pdf_template/kaiu.ttf');
+    const pdfPath = path.resolve(process.cwd(), './pdf_template/家長同意書_112_v1.pdf');
+    const fontPath = path.resolve(process.cwd(), './pdf_template/kaiu.ttf');
+    // const pdfPath = path.join(__dirname, '../../../pdf_template/家長同意書_112_v1.pdf');
+    // const fontPath = path.join(__dirname, '../../../pdf_template/kaiu.ttf');
 
     // 讀取
     const pdfBytes = fs.readFileSync(pdfPath);

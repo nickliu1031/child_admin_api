@@ -3,7 +3,9 @@ import { Response } from 'express';
 import * as fs from 'fs';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
-import { extname, join } from 'path';
+// import path, { extname, join } from 'path';
+import * as path from 'path';
+import { extname } from 'path';
 
 @Controller('fileupload')
 export class FileUploadController {
@@ -15,10 +17,12 @@ export class FileUploadController {
                 const ext = extname(file.originalname).toLowerCase();
                 if (['.pdf'].includes(ext)) {
                     // PDF 存入 File 資料夾
-                    callback(null, join(__dirname, '../../../', 'uploads/referralcard/File'));
+                    // callback(null, join(__dirname, '../../../', 'uploads/referralcard/File'));
+                    callback(null, path.resolve(__dirname, './uploads/referralcard/File'));
                 } else {
                     // 其他檔案存入 Image 資料夾
-                    callback(null, join(__dirname, '../../../', 'uploads/referralcard/Image'));
+                    // callback(null, join(__dirname, '../../../', 'uploads/referralcard/Image'));
+                    callback(null, path.resolve(__dirname, './uploads/referralcard/Image'));
                 }
             },
             filename: (req, file, callback) => {
@@ -45,9 +49,11 @@ export class FileUploadController {
 
         // 判斷檔案應該從哪個資料夾刪除
         if (['.pdf'].includes(ext)) {
-            filePath = join(__dirname, '../../../', 'uploads/referralcard/File', fileName);
+            // filePath = join(__dirname, '../../../', 'uploads/referralcard/File', fileName);
+            filePath = path.resolve(process.cwd(), './uploads/referralcard/File', fileName);
         } else if (['.png', '.jpg', '.jpeg', '.gif', '.bmp'].includes(ext)) {
-            filePath = join(__dirname, '../../../', 'uploads/referralcard/Image', fileName);
+            // filePath = join(__dirname, '../../../', 'uploads/referralcard/Image', fileName);
+            filePath = path.resolve(process.cwd(), './uploads/referralcard/Image', fileName);
         }
 
         if (fs.existsSync(filePath)) {
@@ -110,17 +116,19 @@ export class FileUploadController {
         if (!matches) return res.status(400).send({ success: false, message: '格式錯誤' });
         const buffer = Buffer.from(matches[1], 'base64');
         const fileName = `${Date.now()}.png`;
-        const filePath = join(__dirname, '../../../', 'uploads/signature', fileName);
+        // const filePath = join(__dirname, '../../../', 'uploads/signature', fileName);
+        const filePath = path.resolve(process.cwd(), './uploads/signature', fileName)
         fs.writeFileSync(filePath, buffer);
         return res.status(200).send({ success: true, fileName });
     }
 
     @Post('signature/delete')
     async deleteSignature(@Body('fileName') fileName: string) {
-        const filePath = join(__dirname, '../../../', 'uploads/signature', fileName);
+        // const filePath = join(__dirname, '../../../', 'uploads/signature', fileName);
+        const filePath = path.resolve(process.cwd(), './uploads/signature', fileName)
         if (fs.existsSync(filePath)) {
             fs.unlinkSync(filePath);
-            return { success: true } ;
+            return { success: true };
         } else {
             return { success: false, message: '找不到檔案' };
         }

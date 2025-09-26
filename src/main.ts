@@ -16,7 +16,7 @@ async function bootstrap() {
     next();
   });
 
-  const configPath = join(process.cwd(), 'config.json');
+  const configPath = join(process.cwd(), './config.json');
   const configData = await fs.readFile(configPath, 'utf8');
   const _config = JSON.parse(configData);
 
