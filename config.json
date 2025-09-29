@@ -91,5 +91,8 @@
   },
   "olddbtonewdb": {
     "start": false
+  },
+  "login": {
+    "allow": true
   }
 }

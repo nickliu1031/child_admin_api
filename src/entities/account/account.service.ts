@@ -690,6 +690,11 @@ export class AccountService {
       query.andWhere('organ.OrganRole IN (:...OrganType)', { OrganType: searchParams.OrganType });
     }
 
+    // 檢查 CityCode 是否為空字串，如果不是才加上條件
+    if (searchParams.OrganSno && searchParams.OrganSno !== 0) {
+      query.where('organ.OrganSno = :OrganSno', { OrganSno: searchParams.OrganSno });
+    }
+
     const result = await query.getRawMany();
     return result;
   }

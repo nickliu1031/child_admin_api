@@ -29,6 +29,11 @@ export class BirthNotificationService {
         'fh',
         'bn.NBMID = fh.MotherScCode AND bn.NBBIRTHDAY = fh.BirthDay AND bn.NBTI_SU = fh.Fetus + 1'
       )
+      .leftJoin(
+        'CityArea',
+        'city',
+        'bn.NBBIRTHADDRNAME = city.AreaName'
+      )
       // .leftJoin(
       //   'ApplyJoinContact',
       //   'ajc',
@@ -75,8 +80,12 @@ export class BirthNotificationService {
       query1.andWhere('bn.NBBIRTHDAY <= :end', { end: data.BirthDay2 });
     }
 
+    // if (data.NBBIRTHADDRNAME) {
+    //   query1.andWhere('bn.NBBIRTHADDRNAME = :NBBIRTHADDRNAME', { NBBIRTHADDRNAME: data.NBBIRTHADDRNAME });
+    // }
+
     if (data.NBBIRTHADDRNAME) {
-      query1.andWhere('bn.NBBIRTHADDRNAME = :NBBIRTHADDRNAME', { NBBIRTHADDRNAME: data.NBBIRTHADDRNAME });
+      query1.andWhere('city.AreaCode = :NBBIRTHADDRNAME', { NBBIRTHADDRNAME: data.NBBIRTHADDRNAME });
     }
 
     if (data.HOSTNAME) {

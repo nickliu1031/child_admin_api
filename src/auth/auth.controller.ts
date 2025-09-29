@@ -3,6 +3,7 @@ import { AuthService } from './auth.service';
 import { CaptchaService } from '../entities/captcha/captcha.service';
 import { AccountService } from '../entities/account/account.service';
 import { PasswordHistoryService } from '../entities/passwordHistory/passwordHistory.service';
+import { CommonService } from '../common/common.service';
 import * as bcrypt from 'bcrypt';
 
 @Controller('auth')
@@ -12,6 +13,7 @@ export class AuthController {
     private readonly accountService: AccountService,
     private readonly passwordHistoryService: PasswordHistoryService,
     private readonly captchaService: CaptchaService,
+    private readonly commonService: CommonService,
   ) { }
 
   @Post('login')
@@ -186,6 +188,13 @@ export class AuthController {
     await this.accountService.updateFailedLoginAttempts(loginLogInfo.username, 0);
 
     return this.authService.login(user);
+  }
+
+  @Post('loginCheck')
+  async loginCheck() {
+    const login = this.commonService.get('login');
+    console.log(login)
+    return { allow: login.allow };
   }
 
   @Post('logout')
