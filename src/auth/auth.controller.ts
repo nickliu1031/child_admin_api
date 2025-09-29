@@ -193,7 +193,6 @@ export class AuthController {
   @Post('loginCheck')
   async loginCheck() {
     const login = this.commonService.get('login');
-    console.log(login)
     return { allow: login.allow };
   }
 
