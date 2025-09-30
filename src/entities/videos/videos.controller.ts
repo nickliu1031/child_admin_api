@@ -18,8 +18,7 @@ export class videosController {
   @Post('video_upload')
   @UseInterceptors(FileInterceptor('file', {
     storage: diskStorage({
-      // destination: (process.env.TARGET_ENV) ? join(__dirname, '..', 'uploads/videos') : join(__dirname, '../../../', 'uploads/videos'),
-      destination: path.resolve(process.cwd(), './uploads/videos'),
+      destination: path.resolve(process.cwd(), '../uploads/videos'),
       filename: (req, file, callback) => {
         const fileName = `${new Date().getTime() + extname(file.originalname)}`;
         return callback(null, fileName)

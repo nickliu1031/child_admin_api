@@ -11,7 +11,7 @@ import { HospitalOrganModule } from './entities/hospitalorgan/hospital-organ.mod
 import { ApplyJoinContactModule } from './entities/applyjoincontact/apply-join-contact.module';
 import { CodeDtlModule } from './entities/codedtl/code-dtl.module';
 import { CaptchaModule } from './entities/captcha/captcha.module';
-import { join } from 'path';
+import { join, resolve } from 'path';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { VerificationModule } from './entities/verification/verification.module';
 import { AuthModule } from './auth/auth.module';
@@ -110,7 +110,7 @@ export class AppModule {
       module: AppModule,
       imports: [
         ServeStaticModule.forRoot({
-          rootPath: join(__dirname, '..', 'uploads'),
+          rootPath: resolve(process.cwd(), '..', 'uploads'),
           serveRoot: '/uploads',
         }),
         ConfigModule.forRoot({

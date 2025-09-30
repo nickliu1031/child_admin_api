@@ -1009,7 +1009,7 @@ export class KidsCaseBaseService {
     if (formData.SigFileName) {
       try {
         // 假設存放在 /uploads/signatures/ (依實際位置調整)
-        const sigPath = path.resolve(process.cwd(), './uploads/signature/', formData.SigFileName);
+        const sigPath = path.resolve(process.cwd(), '../uploads/signature/', formData.SigFileName);
         // 讀取圖片 buffer
         const imageBytes = fs.readFileSync(sigPath);
 
@@ -1065,7 +1065,8 @@ export class KidsCaseBaseService {
     const outBuffer = Buffer.from(outBytes);
 
     // 8) 儲存檔案到指定路徑
-    const saveDir = path.join(process.cwd(), './uploads/referralcard/File');
+    // const saveDir = path.join(process.cwd(), './uploads/referralcard/File');
+    const saveDir = path.resolve(process.cwd(), '../uploads/referralcard/File');
     if (!fs.existsSync(saveDir)) fs.mkdirSync(saveDir, { recursive: true });
     const fileName = `${Date.now()}.pdf`;
     const filePath = path.join(saveDir, fileName);
@@ -1081,7 +1082,8 @@ export class KidsCaseBaseService {
 
   saveSignatureFile(buffer: Buffer, originalName: string): string {
     const ext = path.extname(originalName).toLowerCase();
-    const dir = path.join(process.cwd(), './uploads/referralcard/File');
+    // const dir = path.join(process.cwd(), './uploads/referralcard/File');
+    const dir = path.resolve(process.cwd(), '../uploads/referralcard/File');
 
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
